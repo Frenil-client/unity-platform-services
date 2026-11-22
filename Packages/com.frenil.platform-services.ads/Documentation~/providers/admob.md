@@ -70,7 +70,12 @@ Android 표시 (검증함, 2026-11-22, BlueStacks 에뮬레이터): 위 APK를 �
 
 ## 함께 쓸 때
 
-`[미검증]` 다른 광고 제공사와 함께 설치할 때의 Gradle 충돌은 M4에서 확인해 적는다.
+Yandex Mobile Ads(UPM, Google EDM 요구)와 함께 설치해 확인했다. **검증함 (2026-11-22)**
+
+- "Change Dependency Manager?" 창에서 **Keep Unity's**를 고르면 Unity EDM 하나로 두 SDK의 의존성이 해석된다.
+- 두 SDK를 함께 넣은 APK가 Gradle 중복 클래스나 의존성 충돌 없이 빌드됐다.
+- BlueStacks에서 우선순위 대체를 양방향으로 확인했다: 순서 바꾸기, 1순위 실패시키기(테스트 씬의 실제 SDK 교차 검증), 1순위가 다시 불러오는 중일 때의 자연 대체.
+- 다른 미디에이션 SDK의 AdMob 어댑터와 Google Mobile Ads를 함께 설치하는 조합은 확인하지 않았다.
 
 ## 문제 해결
 
