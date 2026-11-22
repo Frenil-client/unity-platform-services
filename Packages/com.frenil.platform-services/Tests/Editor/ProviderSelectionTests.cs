@@ -5,7 +5,7 @@ namespace Frenil.PlatformServices.Tests
 {
     public sealed class ProviderSelectionTests
     {
-        private static readonly HashSet<string> s_compiled = new HashSet<string> { "admob", "applovin", "unity-ads" };
+        private static readonly HashSet<string> s_compiled = new HashSet<string> { "admob", "fake-a", "fake" };
 
         private static ProviderSelectionResult Resolve(CompositionMode mode, params string[] requested)
         {
@@ -15,9 +15,9 @@ namespace Frenil.PlatformServices.Tests
         [Test]
         public void Priority_KeepsProfileOrder()
         {
-            var result = Resolve(CompositionMode.Priority, "applovin", "admob", "unity-ads");
+            var result = Resolve(CompositionMode.Priority, "fake-a", "admob", "fake");
 
-            CollectionAssert.AreEqual(new[] { "applovin", "admob", "unity-ads" }, result.Selected);
+            CollectionAssert.AreEqual(new[] { "fake-a", "admob", "fake" }, result.Selected);
             Assert.IsEmpty(result.Warnings);
         }
 
@@ -43,7 +43,7 @@ namespace Frenil.PlatformServices.Tests
         [Test]
         public void Single_KeepsFirstOnly()
         {
-            var result = Resolve(CompositionMode.Single, "admob", "applovin", "unity-ads");
+            var result = Resolve(CompositionMode.Single, "admob", "fake-a", "fake");
 
             CollectionAssert.AreEqual(new[] { "admob" }, result.Selected);
             Assert.AreEqual(2, result.Warnings.Count);
@@ -52,9 +52,9 @@ namespace Frenil.PlatformServices.Tests
         [Test]
         public void Single_FirstNotCompiled_UsesNextCompiled()
         {
-            var result = Resolve(CompositionMode.Single, "ironsource", "applovin");
+            var result = Resolve(CompositionMode.Single, "ironsource", "fake-a");
 
-            CollectionAssert.AreEqual(new[] { "applovin" }, result.Selected);
+            CollectionAssert.AreEqual(new[] { "fake-a" }, result.Selected);
         }
 
         [Test]

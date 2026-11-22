@@ -828,6 +828,7 @@ PlayerSettings:
   scriptingDefineSymbols:
     Android: PS_SDK_ADMOB
     Standalone: PS_SDK_ADMOB
+    iPhone: 
   additionalCompilerArguments: {}
   platformArchitecture: {}
   scriptingBackend:

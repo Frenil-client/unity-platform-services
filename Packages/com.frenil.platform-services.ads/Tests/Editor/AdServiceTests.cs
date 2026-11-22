@@ -293,6 +293,28 @@ namespace Frenil.PlatformServices.Ads.Tests
         }
 
         [Test]
+        public void ProviderStatuses_ShowEachProviderInPriorityOrder()
+        {
+            var a = Fake("fake-a");
+            var b = Fake("fake-b");
+            var c = Fake("fake");
+            a.FailLoad = true;
+            c.FailInitialize = true;
+            var ads = Create(a, b, c);
+            Now(ads.LoadAsync(Placement));
+
+            var statuses = ads.GetProviderStatuses(Placement);
+
+            Assert.AreEqual(3, statuses.Count);
+            Assert.AreEqual("fake-a", statuses[0].ProviderId);
+            Assert.IsTrue(statuses[0].Initialized);
+            Assert.IsFalse(statuses[0].Ready, "불러오기 실패");
+            Assert.IsTrue(statuses[1].Ready);
+            Assert.AreEqual("fake", statuses[2].ProviderId);
+            Assert.IsFalse(statuses[2].Initialized, "초기화 실패한 제공사도 목록에 나온다");
+        }
+
+        [Test]
         public void AfterShowFinishes_NextShowIsAllowed()
         {
             var a = Fake("fake-a");

@@ -24,22 +24,46 @@ namespace Frenil.PlatformServices.Ads.Tests
         [Test]
         public void Catalog_ListsRealAndFakeProviders()
         {
-            foreach (var id in new[] { "admob", "unity-ads", "applovin", "fake", "fake-a", "fake-b" })
+            foreach (var id in new[] { "admob", "yandex", "fake", "fake-a", "fake-b" })
             {
                 Assert.IsNotNull(Find(id), id);
             }
         }
 
         [Test]
-        public void WithoutSdk_RealProvidersAreSdkMissing()
+        public void Yandex_InstalledByUpm_IsCompiled()
         {
-            // 이 저장소에는 Unity Ads, AppLovin SDK가 없다.
-            foreach (var id in new[] { "unity-ads", "applovin" })
+            // Yandex는 UPM 패키지(com.yandex.mobileads)라 versionDefines가 심볼을 자동으로 잡는다.
+            var state = ProviderStatus.Evaluate(Find("yandex"), Loaded(), null, null);
+
+            Assert.AreEqual(ProviderState.Installed, state);
+            Assert.IsTrue(Loaded().Contains("Frenil.PlatformServices.Ads.Yandex"));
+        }
+
+        [Test]
+        public void Catalog_DoesNotListRemovedProviders()
+        {
+            // Unity Ads(직접 연동 지원 종료), AppLovin MAX(신규 퍼블리셔 가입 중단)는 뺐다 (SPEC 14장).
+            Assert.IsNull(Find("unity-ads"));
+            Assert.IsNull(Find("applovin"));
+        }
+
+        [Test]
+        public void ProviderWithoutSdk_IsSdkMissing()
+        {
+            // SDK가 없어 어셈블리가 컴파일되지 않은 제공사. 실제 제공사 대신 가상의 제공사로 상태 판단만 확인한다.
+            var descriptor = new ProviderDescriptor
             {
-                var state = ProviderStatus.Evaluate(Find(id), Loaded(), null, null);
-                Assert.AreEqual(ProviderState.SdkMissing, state, id);
-                Assert.IsFalse(ProviderStatus.CanApply(state));
-            }
+                CategoryId = "ads",
+                ProviderId = "not-installed",
+                AssemblyName = "Frenil.PlatformServices.Ads.NotInstalled",
+                InstallKind = SdkInstallKind.Package,
+            };
+
+            var state = ProviderStatus.Evaluate(descriptor, Loaded(), null, null);
+
+            Assert.AreEqual(ProviderState.SdkMissing, state);
+            Assert.IsFalse(ProviderStatus.CanApply(state));
         }
 
         [Test]

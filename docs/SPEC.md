@@ -6,8 +6,9 @@
 |---|---|
 | 2026-11-22 | 첫 초안 (SDK 업체 기준 패키지 분할) |
 | 2026-11-22 | 기능 카테고리 기준 패키지 분할로 재작성. 카테고리 안 제공사 선택과 다중 적용 규칙, 제공사별 SDK 연결 매뉴얼, 3단 설정 창(5.4) 추가. 제공사는 `partial` 대신 제공사별 asmdef와 실행 시 등록으로 붙인다 |
+| 2026-11-22 | 광고 제공사에서 Unity Ads(직접 연동 지원 종료)와 AppLovin MAX(신규 퍼블리셔 가입 중단)를 뺐다 (14장). 두 번째 실제 광고 SDK로 Yandex Mobile Ads를 넣었다. 광고 엣지케이스 처리 규칙과 확인 방법(6.3) 추가 |
 
-이 문서는 계정, 분석, 광고, 결제, 저장, 업적 기능을 **카테고리 패키지**로 나누고, 각 카테고리 안에 AdMob, Unity Ads, AppLovin 같은 **제공사 어댑터**를 골라 붙이는 UPM 패키지 묶음의 범위, 구조, 동작 규칙, 배포 방식을 정의한다. 대상 플랫폼은 Android, Steam(Windows), WebGL이다. 최종 산출물은 게임 프로젝트가 Git URL로 필요한 카테고리만 설치하는 UPM 패키지, 제공사마다 SDK 설치부터 동작 확인까지 따라 할 수 있는 연결 매뉴얼, 그리고 그 패키지를 버전으로 고정해 쓰는 샘플 게임이다.
+이 문서는 계정, 분석, 광고, 결제, 저장, 업적 기능을 **카테고리 패키지**로 나누고, 각 카테고리 안에 AdMob, Yandex 같은 **제공사 어댑터**를 골라 붙이는 UPM 패키지 묶음의 범위, 구조, 동작 규칙, 배포 방식을 정의한다. 대상 플랫폼은 Android, Steam(Windows), WebGL이다. 최종 산출물은 게임 프로젝트가 Git URL로 필요한 카테고리만 설치하는 UPM 패키지, 제공사마다 SDK 설치부터 동작 확인까지 따라 할 수 있는 연결 매뉴얼, 그리고 그 패키지를 버전으로 고정해 쓰는 샘플 게임이다.
 
 `[확인]` 표시는 구현 첫 단계에서 실제로 확인한 뒤 이 문서를 고친다. 확인 결과가 다르면 범위를 줄이고, 줄인 사실을 README에 적는다.
 
@@ -16,7 +17,7 @@
 ## 1. 목표
 
 - 기능은 **카테고리 패키지**로 나눈다. 게임팀은 필요한 카테고리만 설치한다. 광고만 필요하면 공통 패키지와 광고 패키지만 받는다.
-- 카테고리 안에서 **제공사를 고른다.** 광고라면 AdMob, Unity Ads, AppLovin MAX 중 하나만 쓰거나 여러 개를 함께 쓴다. 여러 개를 쓸 때의 규칙(우선순위 대체, 동시 전송, 단일만 허용)은 카테고리가 정한다(5.3).
+- 카테고리 안에서 **제공사를 고른다.** 광고라면 여러 광고 SDK 중 하나만 쓰거나 여러 개를 함께 쓴다. 여러 개를 쓸 때의 규칙(우선순위 대체, 동시 전송, 단일만 허용)은 카테고리가 정한다(5.3).
 - 제공사마다 **외부 SDK 연결 매뉴얼**을 패키지 안에 둔다. 처음 보는 사람이 매뉴얼만 보고 SDK 설치, 키 설정, 활성화, 동작 확인까지 할 수 있어야 한다(4.4).
 - 게임 코드는 `IAuthService`, `IAnalyticsService`, `IAdService`, `IPurchaseService`, `ICloudSaveService`, `IAchievementService`만 알고, 어떤 제공사와 플랫폼 위에서 도는지는 모른다.
 - 같은 샘플 게임을 Android, Steam(Windows), WebGL로 빌드하고, 플랫폼마다 다른 제공사가 붙는다.
@@ -43,7 +44,7 @@
 
 | 공고 | 이 프로젝트에서 보여 줄 것 |
 |---|---|
-| 결제, 광고, 로그인 외부 SDK 연동 (Firebase, Adjust) | Firebase Auth와 Analytics, Adjust, AdMob, Unity Ads, AppLovin MAX, Unity IAP, Steamworks 어댑터. 이벤트 이름을 SDK별로 바꿔 보내는 매핑 |
+| 결제, 광고, 로그인 외부 SDK 연동 (Firebase, Adjust) | Firebase Auth와 Analytics, Adjust, AdMob, Yandex Mobile Ads, Unity IAP, Steamworks 어댑터. 이벤트 이름을 SDK별로 바꿔 보내는 매핑 |
 | Steam, WebGL 등 모바일 외 플랫폼 | Steam(480) 로그인과 업적, 오버레이 처리, WebGL에서 JS SDK 연결과 웹 결제 흉내 |
 | 사내 공용 프레임워크 제작과 유지보수 | 카테고리 패키지 분리, 제공사 선택과 다중 적용, SDK 연결 매뉴얼, 버전 규칙, CHANGELOG, 샘플 프로젝트의 버전 업그레이드 |
 | 멀티플랫폼 빌드 지원 | 한 Jenkins 파이프라인에서 Android, Windows, WebGL 빌드. Gradle 의존성 정리 기록 |
@@ -76,11 +77,10 @@
 | Firebase JS SDK (Auth, Analytics) | auth.firebase-web, analytics.firebase-web | WebGL | jslib에서 CDN 모듈을 불러온다. Unity SDK는 WebGL을 지원하지 않는다 `[확인]` | 없음(외부 SDK를 C#에서 참조하지 않으므로 항상 컴파일, WebGL에서만 등록) | 같은 Firebase 프로젝트의 웹 앱 설정. 웹 설정값은 공개돼도 되는 값이지만 저장소에는 예시 파일만 둔다 |
 | Adjust Unity SDK | analytics.adjust | Android | Git URL UPM `[확인: 공식 UPM 경로와 v5 API]` | versionDefines | Adjust 계정과 앱 토큰, sandbox 환경 `[확인: 개인이 무료로 받을 수 있는지. 안 되면 Adjust 어댑터는 컴파일과 매핑 테스트까지만]` |
 | Google Mobile Ads (AdMob) | ads.admob | Android | **확인(2026-11-22)**: 플러그인 11.7.0 `.unitypackage`를 `Assets/`에 임포트, EDM은 Unity 레지스트리 `com.unity.external-dependency-manager` 2.1.1. OpenUPM 경로는 미검증 | 심볼 `PS_SDK_ADMOB` (Assets 설치라 versionDefines로 감지 안 됨. 확인함) | 계정 없이 Google 공개 테스트 앱 ID와 테스트 광고 단위 ID 사용. 에디터 Play에서 대체 광고로 초기화·불러오기·표시·보상까지, Android APK(BlueStacks)에서 테스트 광고 표시까지 확인함 |
-| Unity Ads / LevelPlay | ads.unity-ads | Android | Unity 레지스트리 `[확인: com.unity.ads가 아직 지원되는지, LevelPlay(com.unity.services.levelplay)로 옮겨야 하는지. 옮기면 제공사 ID는 그대로 두고 매뉴얼과 어댑터만 바꾼다]` | versionDefines | Unity 대시보드 무료 계정의 Game ID, 테스트 모드 `[확인]` |
-| AppLovin MAX | ads.applovin | Android | AppLovin 제공 UPM 레지스트리 또는 .unitypackage `[확인]` | versionDefines 또는 심볼 `PS_SDK_APPLOVIN` | AppLovin 무료 계정의 SDK 키, 테스트 기기 등록 `[확인: 개인 계정 발급 가능 여부. 안 되면 컴파일과 가짜 SDK 테스트까지만]` |
+| Yandex Mobile Ads | ads.yandex | Android | **확인(2026-11-22)**: OpenUPM scoped registry(범위 `com.yandex`, `com.google.external-dependency-manager`)로 `com.yandex.mobileads` 8.6.0. Google EDM 의존은 Unity가 꺼진 자리표시 패키지로 채우고 Unity EDM이 동작 | versionDefines `PS_SDK_YANDEX` (UPM이라 자동, 확인함) | 앱 ID, SDK 키 없음. 데모 광고 단위 `demo-rewarded-yandex`. 에디터는 광고 표시 미지원. AdMob과 함께 APK 빌드, BlueStacks 데모 광고 표시까지 확인함 (계정 없이 동작) |
 | Unity IAP (`com.unity.purchasing`) | purchase.unity-iap | Android, 에디터 | Unity 레지스트리 `[확인: 5.x API]` | versionDefines | Play Console 없이 에디터 테스트 스토어. 실기기 실결제 테스트는 하지 않는다 |
 | Steamworks.NET | auth.steam, purchase.steam-sim, cloudsave.steam-cloud, achievements.steam | Windows | Git URL UPM `[확인: 태그]` | versionDefines | 계정 없이 AppID 480. `steam_appid.txt`를 빌드 폴더에 둔다. Steam 클라이언트 실행과 로그인 필요 |
-| External Dependency Manager | (공통) | Android | Firebase, AdMob, AppLovin이 함께 가져온다 | 해당 없음 | 없음 |
+| External Dependency Manager | (공통) | Android | Firebase, AdMob이 함께 가져온다. Yandex는 Google EDM을 요구하지만 Unity EDM 하나로 정리한다 | 해당 없음 | 없음 |
 
 ---
 
@@ -122,8 +122,7 @@
 | analytics | `adjust` | Android | Adjust Unity SDK |
 | analytics | `local-log` | 전체 | 없음. Steam처럼 분석 SDK가 없는 플랫폼에서 파일로 남긴다 |
 | ads | `admob` | Android | Google Mobile Ads |
-| ads | `unity-ads` | Android | Unity Ads 또는 LevelPlay `[확인]` |
-| ads | `applovin` | Android | AppLovin MAX |
+| ads | `yandex` | Android | Yandex Mobile Ads (에디터는 광고 표시 미지원) |
 | purchase | `unity-iap` | Android, 에디터 | Unity IAP |
 | purchase | `steam-sim` | Windows | Steamworks.NET (오버레이만 실제, 결제는 흉내) |
 | purchase | `web-sim` | WebGL | 없음 (정적 결제 페이지와 폴링) |
@@ -146,8 +145,7 @@ com.frenil.platform-services.ads/
 ├─ Providers/
 │  ├─ AdMob/             Frenil.PlatformServices.Ads.AdMob.asmdef + 어댑터 + 등록
 │  │  └─ Editor/         Frenil.PlatformServices.Ads.AdMob.Editor.asmdef (SDK 설정 파일 연결, 같은 조건부 컴파일)
-│  ├─ UnityAds/          Frenil.PlatformServices.Ads.UnityAds.asmdef
-│  ├─ AppLovin/          Frenil.PlatformServices.Ads.AppLovin.asmdef
+│  ├─ Yandex/           Frenil.PlatformServices.Ads.Yandex.asmdef (+ Editor/)
 │  └─ Fake/              Frenil.PlatformServices.Ads.Fake.asmdef (항상 컴파일)
 ├─ Editor/               제공사 카탈로그(ProviderDescriptor), 설정 창의 광고 화면 (SDK 참조 없음, 항상 컴파일)
 ├─ Tests/
@@ -157,8 +155,7 @@ com.frenil.platform-services.ads/
 │  ├─ index.md           카테고리 개요, 다중 제공사 규칙, 제공사 목록
 │  └─ providers/
 │     ├─ admob.md
-│     ├─ unity-ads.md
-│     └─ applovin.md
+│     └─ yandex.md
 └─ Samples~/QuickStart/
 ```
 
@@ -296,7 +293,7 @@ SDK 원문 오류 코드와 제공사 ID를 `Result`에 함께 담고 버리지 
 **선택**
 
 - 빌드 대상별 `PlatformServicesProfile` ScriptableObject가 카테고리마다 쓸 제공사 ID 목록과 제공사별 설정(앱 키, 광고 위치별 광고 단위 ID 등)을 가진다. 목록 순서가 우선순위다.
-- 예: Android 프로필은 auth `[firebase]`, analytics `[firebase, adjust]`, ads `[admob, applovin, unity-ads]`, purchase `[unity-iap]`, cloudsave `[local-file]`.
+- 예: Android 프로필은 auth `[firebase]`, analytics `[firebase, adjust]`, ads `[yandex, admob]`, purchase `[unity-iap]`, cloudsave `[local-file]`.
 - 프로필에 적었는데 컴파일되지 않은 제공사는 건너뛰고 개발 빌드에서 경고한다. 남는 제공사가 없으면 `IsSupported == false`인 빈 구현이 들어간다(null을 돌려주지 않는다).
 - 키 같은 비밀 값은 프로필에 직접 넣지 않고 커밋하지 않는 별도 에셋이나 빌드 시 주입으로 받는다(11장). 테스트 ID는 프로필에 넣어도 된다.
 
@@ -337,8 +334,8 @@ SDK 원문 오류 코드와 제공사 ID를 `Result`에 함께 담고 버리지 
 ```
 [1. 플랫폼]                 [2. 카테고리: 광고]           [3. 제공사: AdMob]
  광고   [v] ──클릭──▶        AdMob     [v] ──클릭──▶       [SDK 설치 매뉴얼]
- 결제   [ ]                  Unity Ads [ ]                  Android 앱 ID [________]
- 계정   [ ]                  AppLovin  [ ]                  iOS 앱 ID     [________]
+ 결제   [ ]                  Yandex    [ ]                  Android 앱 ID [________]
+ 계정   [ ]                  (fake ...)                     iOS 앱 ID     [________]
  ...                         (우선순위 순서 변경)           광고 위치별 광고 단위 ID
                                                             [Google Mobile Ads Settings]
 ```
@@ -375,7 +372,7 @@ SDK 원문 오류 코드와 제공사 ID를 `Result`에 함께 담고 버리지 
 - **SDK 설치 매뉴얼** 버튼: 설치된 패키지 안의 `Documentation~/providers/<id>.md`를 기본 프로그램으로 연다. 같은 문서의 GitHub 주소(현재 태그)도 함께 보여 준다. 매뉴얼에 SDK 다운로드 링크와 세팅 방법이 들어 있다(4.4).
 - **SDK 설치** 버튼: SDK가 UPM으로 설치되는 경우(Unity 레지스트리, Git URL, OpenUPM 같은 scoped registry)에만 보인다. `.unitypackage`로 받는 SDK는 버튼 대신 매뉴얼의 설치 절로 안내한다.
 - **설정 입력**: 제공사 카탈로그의 설정 항목대로 입력란을 만든다. AdMob이면 Android 앱 ID, iOS 앱 ID, 광고 위치별 광고 단위 ID, 테스트 모드. 값은 제공사별 설정 에셋(`Assets/PlatformServices/Settings/<카테고리>/<제공사>.asset`)에 저장하고 프로필이 참조한다. iOS 값은 지금 범위 밖이지만 입력과 저장은 받는다.
-- **SDK 설정 파일 연결**: SDK가 자체 설정 파일을 쓰는 경우(AdMob의 `GoogleMobileAdsSettings`, Firebase의 `google-services.json`, AppLovin의 설정 에셋) 그 파일을 찾아 선택하는 버튼을 둔다. 파일이 없으면 만드는 방법을 매뉴얼 해당 절로 안내한다.
+- **SDK 설정 파일 연결**: SDK가 자체 설정 파일을 쓰는 경우(AdMob의 `GoogleMobileAdsSettings`, Firebase의 `google-services.json`) 그 파일을 찾아 선택하는 버튼을 둔다. 파일이 없으면 만드는 방법을 매뉴얼 해당 절로 안내한다.
   - 이 창의 값과 SDK 설정 파일의 값이 다르면 경고하고, "SDK 설정에 반영" 버튼으로 이 창의 값을 SDK 설정에 쓴다. 기준 값은 이 창(설정 에셋)이다.
   - SDK 설정 파일을 읽고 쓰는 코드는 SDK 타입을 알아야 하므로 제공사의 Editor 어셈블리(`Providers/<제공사>/Editor/`, 런타임 어셈블리와 같은 조건부 컴파일)에 둔다. SDK가 없으면 이 버튼들은 비활성화된다.
   - `[확인]` 각 SDK 설정 파일의 위치와 형식(SDK 버전마다 바뀔 수 있어 매뉴얼에 검증한 버전을 적는다).
@@ -385,7 +382,7 @@ SDK 원문 오류 코드와 제공사 ID를 `Result`에 함께 담고 버리지 
 **비밀 값**
 
 - 테스트 ID와 공개돼도 되는 앱 ID는 설정 에셋에 저장해 커밋해도 된다.
-- 비밀 값(Adjust 앱 토큰, AppLovin SDK 키 등)은 입력란 옆에 "커밋 안 함"을 표시하고, `UserSettings/`처럼 커밋되지 않는 곳에 저장한다. CI는 Jenkins Credentials로 같은 값을 넣는다(11장).
+- 비밀 값(Adjust 앱 토큰, 광고 SDK 키 등)은 입력란 옆에 "커밋 안 함"을 표시하고, `UserSettings/`처럼 커밋되지 않는 곳에 저장한다. CI는 Jenkins Credentials로 같은 값을 넣는다(11장).
 
 ### 5.5 스레드와 앱 수명
 
@@ -434,7 +431,7 @@ analytics 패키지가 맡는다.
 
 | 플랫폼 | 제공사 |
 |---|---|
-| Android | `admob`, `unity-ads`, `applovin` 중 하나 또는 여러 개 |
+| Android | `admob`, `yandex` 중 하나 또는 여러 개 (Yandex는 에디터에서 빠진다) |
 | Steam, WebGL | 없음. `IsSupported == false`, 샘플 UI에서 광고 버튼 숨김 |
 
 **광고 위치(placement)**
@@ -454,8 +451,8 @@ analytics 패키지가 맡는다.
 
 **주의 (매뉴얼 "함께 쓸 때"에 싣는다)**
 
-- AdMob, AppLovin MAX, LevelPlay는 각자 미디에이션 플랫폼이다. 이 패키지의 우선순위 대체는 클라이언트에서 SDK를 고르는 것이고 SDK 내부 미디에이션을 대신하지 않는다. 실무에서는 미디에이션 SDK 하나를 쓰는 것이 기본이고, 다중 등록은 SDK 교체 기간의 대체나 비교 용도로 안내한다.
-- 한 미디에이션 SDK 안의 네트워크 어댑터와 다른 SDK를 함께 설치하면(예: AppLovin MAX의 AdMob 어댑터와 Google Mobile Ads 직접 설치) Android 라이브러리 중복이나 버전 충돌이 날 수 있다. 실제로 겪은 조합과 해결을 매뉴얼에 적는다.
+- AdMob 같은 광고 SDK는 대부분 자체 미디에이션 플랫폼이다. 이 패키지의 우선순위 대체는 클라이언트에서 SDK를 고르는 것이고 SDK 내부 미디에이션을 대신하지 않는다. 실무에서는 미디에이션 SDK 하나를 쓰는 것이 기본이고, 다중 등록은 SDK 교체 기간의 대체나 비교 용도로 안내한다.
+- 한 미디에이션 SDK 안의 네트워크 어댑터와 다른 SDK를 함께 설치하면(예: 다른 미디에이션 SDK의 AdMob 어댑터와 Google Mobile Ads 직접 설치) Android 라이브러리 중복이나 버전 충돌이 날 수 있다. 실제로 겪은 조합과 해결을 매뉴얼에 적는다.
 
 **동작 규칙**
 
@@ -502,7 +499,8 @@ analytics 패키지가 맡는다.
 | fake 제공사 (PlayMode, 실제 시간) | `AdTimingPlayModeTests` | 늦은 보상(허용 안/밖), 다른 스레드 콜백, 실제 시간 제한, 닫힘 누락 감시 |
 | 가짜 서버 (EditMode) | `AdRewardClaimerTests` (`testing` 패키지) | 응답 유실 후 재시도 "이미 지급됨", 처리 전 실패, 재시도 소진 → Pending → 재처리, 거절, 앱 재시작, 저장 후 전송 |
 | 샘플 씬 | `PlatformServicesTest` 광고 창의 엣지케이스 시나리오 20개 (`AdEdgeCaseScenarios`) | 버튼 하나로 fake 제공사·가짜 서버·시간 값을 그 상황으로 바꾸고, 순서와 기대 결과를 화면에 보여 준다. 보조 동작: 표시 2번 연속, 광고 만료, 대기 보상 재요청, 앱 재시작 흉내. 시연과 촬영용 (모의 실패) |
-| 실제 SDK | AdMob 에디터 대체 광고, BlueStacks | 완료·닫음, 테스트 광고 표시. 콜백 순서·누락은 실제 SDK로 재현할 수 없어 모의 실패로만 확인 |
+| 실제 SDK | AdMob 에디터 대체 광고, BlueStacks | 완료·닫음, 테스트 광고 표시(AdMob, Yandex). 콜백 순서·누락은 실제 SDK로 재현할 수 없어 모의 실패로만 확인 |
+| 실제 SDK 교차 검증 | 샘플 씬 광고 창의 "1·2순위 실패시키기", "순서 바꾸기" (`RealSdkCrossCheck`, `IAdUnitDebugOverride`, `IAdService.GetProviderStatuses`) | 실제 SDK 제공사의 광고 단위 ID를 실행 중에만(개발 빌드) 존재하지 않는 값으로 바꿔 **실제 SDK가 돌려준 불러오기 오류**로 다른 제공사에 대체되는지 본다. 제공사별 준비 상태를 화면에 표시한다. 표시 단계 실패는 실제 SDK로 만들 수 없다. **BlueStacks 확인함 (2026-11-22)**: 순서 바꾸기, 1순위 실패 → 2순위 표시(양방향), 1순위 AdMob 재로드 중 Yandex 자연 대체 |
 
 ### 6.4 결제 (purchase)
 
@@ -596,7 +594,7 @@ analytics 패키지가 맡는다.
 | 한정 상품 동시 결제 | 수량을 넘는 주문은 서버에서 거절 | Headless |
 | 광고 시청 완료 후 보상 응답 유실 | 같은 시청 ID로 한 번만 지급 | Headless, PlayMode |
 | 광고 1번 제공사 미준비 또는 표시 실패 | 2번 제공사로 표시, 결과에 2번 ID | Headless(우선순위 선택), PlayMode(fake-a, fake-b) |
-| 광고 제공사 실제 조합 | AdMob과 AppLovin을 함께 설치하고 빌드, 테스트 광고가 우선순위대로 뜬다 `[확인: 계정]` | Android 실기기 |
+| 광고 제공사 실제 조합 | AdMob과 Yandex를 함께 설치하고 빌드(확인함, 충돌 없음), 양방향 우선순위 대체까지 확인함 (BlueStacks: 순서 바꾸기, 1순위 실패시키기, AdMob 재로드 중 Yandex 자연 대체) | Android 실기기, BlueStacks |
 | 광고 미지원 플랫폼 | 버튼 숨김, 호출해도 `NotSupported` | PlayMode, 각 플랫폼 빌드 |
 | 동의 전 분석 이벤트 | 어떤 제공사로도 가지 않는다 | PlayMode |
 | 분석 제공사 하나 실패 | 나머지 제공사 전송은 계속 | PlayMode |
@@ -621,8 +619,8 @@ analytics 패키지가 맡는다.
 기록할 거리가 생기는 곳이다. 겪은 것은 `docs/platform-notes.md`에 원인, 확인 방법, 해결로 남기고, 해당 제공사 매뉴얼의 "문제 해결"과 연결한다.
 
 **Android**
-- Firebase, AdMob, Unity Ads, AppLovin, Adjust가 같은 Android 라이브러리(Play Services, AndroidX)를 다른 버전으로 요구할 수 있다. External Dependency Manager로 해결하고, 제공사 조합별로 해결 전후 Gradle 의존성 목록을 기록한다.
-- `AndroidManifest` 병합 충돌, AdMob 앱 ID 메타데이터, AppLovin SDK 키, 최소와 대상 SDK 버전, Custom Gradle 템플릿 사용 여부.
+- Firebase, AdMob, Adjust가 같은 Android 라이브러리(Play Services, AndroidX)를 다른 버전으로 요구할 수 있다. External Dependency Manager로 해결하고, 제공사 조합별로 해결 전후 Gradle 의존성 목록을 기록한다.
+- `AndroidManifest` 병합 충돌, AdMob 앱 ID 메타데이터, 최소와 대상 SDK 버전, Custom Gradle 템플릿 사용 여부.
 - 64비트(IL2CPP, ARM64), AAB 빌드. 제공사 등록 코드가 코드 제거로 빠지지 않는지(5.3).
 
 **Steam (Windows)**
@@ -686,7 +684,7 @@ analytics 패키지가 맡는다.
 | 릴리스 | 태그 작업에서 위 단계가 모두 성공해야 GitHub 릴리스를 만든다 | 릴리스 안 함 |
 | 알림 | 결과를 Webhook으로 메신저에 보낸다 (커밋, 단계별 결과, 빌드 크기) | |
 
-- 키와 설정 파일(`google-services.json`, Adjust 토큰, AppLovin SDK 키, Unity Game ID, Firebase 웹 설정)은 Jenkins Credentials로 넣고 저장소에 두지 않는다. 키가 없으면 해당 제공사를 프로필에서 빼고 fake 제공사로 빌드한다.
+- 키와 설정 파일(`google-services.json`, Adjust 토큰, Firebase 웹 설정)은 Jenkins Credentials로 넣고 저장소에 두지 않는다. 키가 없으면 해당 제공사를 프로필에서 빼고 fake 제공사로 빌드한다.
 - 실제 SDK를 붙인 빌드의 동작 확인은 사람이 기기에서 한다. CI는 컴파일과 fake 제공사 테스트까지 보장한다고 README에 적는다.
 
 ---
@@ -705,16 +703,16 @@ analytics 패키지가 맡는다.
 
 | 단계 | 내용 | 끝났다고 보는 기준 |
 |---|---|---|
-| M0 (1일) | `[확인]` 항목 확인: Adjust 계정, Firebase WebGL, Steam 480 Cloud와 업적, versionDefines와 defineConstraints와 .tgz, Unity Ads와 LevelPlay, AppLovin 계정, Git URL 의존 | 이 문서의 `[확인]` 갱신, 범위 조정 |
+| M0 (1일) | `[확인]` 항목 확인: Adjust 계정, Firebase WebGL, Steam 480 Cloud와 업적, versionDefines와 defineConstraints와 .tgz, Git URL 의존 | 이 문서의 `[확인]` 갱신, 범위 조정 |
 | M1 (2일) | 공통 패키지(결과 타입, 등록, 조합 방식, 프로필, 초기화 순서), 카테고리 패키지 뼈대와 fake 제공사, 미지급 대기열, 폴링 정책, 광고 우선순위 선택, FakeBackend, Headless 테스트 | 8장의 Headless 항목 통과, 빈 프로젝트에 ads만 설치해 컴파일 |
 | M2 (1.5일) | WebGL: 샘플 게임, Firebase JS 로그인과 분석, 웹 결제 흉내, GitHub Pages 배포 | 공개 주소에서 로그인, 이벤트 전송, 웹 결제 폴링 시연 |
 | M3 (1.5일) | Steam: 공유 초기화, 480 로그인, 업적, 오버레이 입력 정지, 결제 흐름 흉내 | Windows 빌드에서 시연 |
-| M4 (2.5일) | Android: Firebase, Unity IAP, Adjust, 광고 3개 제공사(AdMob, Unity Ads, AppLovin) 단일과 조합, Gradle 정리 | 실기기에서 로그인, 제공사별 광고 보상, 우선순위 대체, 테스트 결제 흐름 |
+| M4 (2.5일) | Android: Firebase, Unity IAP, Adjust, 광고 AdMob과 Yandex 단일과 조합, Gradle 정리 | 실기기에서 로그인, 제공사별 광고 보상, 우선순위 대체, 테스트 결제 흐름 |
 | M5 (1.5일) | 설정 창, 제공사 매뉴얼 전부 작성과 매뉴얼만으로 연결 검증, v0.1.0 태그, 빈 프로젝트에서 Git URL 설치, 업그레이드 확인 | 10.3 절차 1회 통과, 매뉴얼 검증 표시 |
 | M6 (1일) | Jenkins 세 플랫폼 파이프라인, 카테고리 조합 컴파일, Webhook 트리거와 알림 | 태그 푸시로 릴리스까지 자동 |
 | 선택 | Steam Cloud와 충돌 규칙, iOS 빌드, 전면 광고 형식 | |
 
-**줄일 때 순서:** 저장(6.5) → 광고 제공사 실제 연결을 AdMob 하나로(Unity Ads, AppLovin은 어댑터 컴파일과 fake 테스트, 매뉴얼은 `[미검증]` 표시) → Adjust 실제 전송(매핑 테스트만 남김) → Steam 결제 흉내 → Jenkins 릴리스 자동화(빌드까지만). 공통 패키지의 등록과 조합, 코어 대기열, 카테고리 분리, WebGL, Steam 로그인은 줄이지 않는다.
+**줄일 때 순서:** 저장(6.5) → 광고 제공사 실제 표시 확인을 AdMob 하나로(Yandex는 빌드까지, 여러 제공사 조합은 fake 테스트로) → Adjust 실제 전송(매핑 테스트만 남김) → Steam 결제 흉내 → Jenkins 릴리스 자동화(빌드까지만). 공통 패키지의 등록과 조합, 코어 대기열, 카테고리 분리, WebGL, Steam 로그인은 줄이지 않는다.
 
 ---
 
@@ -726,7 +724,9 @@ analytics 패키지가 맡는다.
 | 패키지 분할 | **결정(2026-11-22)**: 카테고리 패키지 + 카테고리 안의 제공사별 asmdef. 제공사별 별도 패키지는 패키지 수와 manifest 줄이 너무 늘어 택하지 않음 | 결정됨. M5에서 실제 설치 경험으로 다시 본다 |
 | 제공사를 공통 코드에 붙이는 방식 | **결정(2026-11-22)**: 제공사별 asmdef + 실행 시 등록. `partial` + `#if`로 공통 클래스에 붙이는 방식은 쓰지 않는 제공사 코드가 공통 어셈블리에 남아 택하지 않음. 소스 파일까지 프로젝트에서 없애야 하면 제공사별 패키지로 나누는 것을 다시 검토(설정 창이 설치를 대신하므로 manifest 부담은 줄어든다) | 결정됨 |
 | 설정 창 구성 | **결정(2026-11-22)**: 플랫폼(카테고리 목록) → 카테고리(제공사 목록) → 제공사(매뉴얼, 설정 입력, SDK 설정 파일 연결) 세 단계 (5.4) | 결정됨. 화면 배치는 M5에서 조정 |
-| Unity Ads 제공사의 SDK | `com.unity.ads` 또는 LevelPlay | M0 |
+| Unity Ads 제공사 | **결정(2026-11-22)**: 뺀다. 직접 연동(`com.unity.ads`) 지원이 2026-01-31에 끝났고(Unity 6.4 매뉴얼), 대안인 LevelPlay는 App Key와 광고 단위 인스턴스를 쓰는 별도 미디에이션 플랫폼이라 AdMob과 역할이 겹친다. 필요해지면 `levelplay` 제공사로 새로 추가한다 | 결정됨 |
+| AppLovin MAX 제공사 | **결정(2026-11-22)**: 뺀다. 가입 신청에 "신규 퍼블리셔 계정을 받지 않는다"는 회신을 받아 SDK 키와 광고 단위를 받을 수 없다. 설치 프로그램은 UPM 레지스트리 `https://unity.packages.applovin.com/`(범위 `com.applovin.mediation.ads`, `.adapters`, `.dsp`)와 Google EDM 의존성을 추가하며, Unity EDM과 둘 중 하나를 고르라는 창이 뜬다는 것까지 확인했다. 가입이 열리면 다시 검토한다 | 결정됨 |
+| 두 번째 실제 광고 SDK | **결정(2026-11-22)**: Yandex Mobile Ads. 계정, 앱 ID, SDK 키 없이 공개 데모 광고 단위(`demo-rewarded-yandex`)를 쓸 수 있는 거의 유일한 후보였다(Pangle·Meta는 계정 필요, LevelPlay는 App Key 필요, Google Ad Manager는 AdMob과 같은 SDK). 설치 방식(UPM)과 EDM 요구(Google EDM)가 AdMob과 달라 "서로 다른 SDK를 함께 붙일 때의 정리"를 보여 준다 | 결정됨 |
 | 광고 다중 제공사의 기본 방식 | 우선순위 대체. 번갈아 표시(라운드 로빈)는 필요가 생기면 방식만 추가 | M4 |
 | 사용자 ID 전달 | 공통 `IPlayerContext` | M1 |
 | Firebase 웹 로그인 방식 | 익명 로그인 기본, Google 팝업은 선택 | M2 |

@@ -9,8 +9,12 @@ namespace Frenil.PlatformServices.Ads.AdMob
     /// Android 앱 ID는 SDK 설정 파일(GoogleMobileAdsSettings)에도 같은 값이 들어가야 한다. 설정 창이 비교하고 반영한다.
     /// </summary>
     [CreateAssetMenu(menuName = "Frenil/Platform Services/Ads/AdMob Settings", fileName = "AdMobSettings")]
-    public sealed class AdMobSettings : ProviderSettings
+    public sealed class AdMobSettings : ProviderSettings, IAdUnitDebugOverride
     {
+        /// <summary>진단용. 저장하지 않는다 (IAdUnitDebugOverride).</summary>
+        [field: NonSerialized]
+        public string DebugAdUnitOverride { get; set; }
+
         /// <summary>Google 공개 테스트 앱 ID (Android). 계정 없이 테스트 광고를 받는다.</summary>
         public static readonly string TestAndroidAppId = "ca-app-pub-3940256099942544~3347511713";
 
@@ -55,6 +59,9 @@ namespace Frenil.PlatformServices.Ads.AdMob
             foreach (var entry in placements)
             {
                 if (entry == null || entry.Name != placement) continue;
+
+                var debugOverride = AdUnitDebugOverride.Resolve(DebugAdUnitOverride);
+                if (debugOverride != null) return debugOverride;
 
 #if UNITY_IOS
                 var configured = entry.IosAdUnitId;

@@ -1,13 +1,14 @@
 {
-    "name": "Frenil.PlatformServices.Ads.UnityAds",
-    "rootNamespace": "Frenil.PlatformServices.Ads.UnityAds",
+    "name": "Frenil.PlatformServices.Ads.Yandex.Editor",
+    "rootNamespace": "Frenil.PlatformServices.Ads.Yandex.Editor",
     "references": [
         "Frenil.PlatformServices.Core",
         "Frenil.PlatformServices",
-        "Frenil.PlatformServices.Ads"
+        "Frenil.PlatformServices.Editor",
+        "Frenil.PlatformServices.Ads",
+        "Frenil.PlatformServices.Ads.Yandex"
     ],
     "includePlatforms": [
-        "Android",
         "Editor"
     ],
     "excludePlatforms": [],
@@ -16,13 +17,13 @@
     "precompiledReferences": [],
     "autoReferenced": true,
     "defineConstraints": [
-        "PS_SDK_UNITYADS"
+        "PS_SDK_YANDEX"
     ],
     "versionDefines": [
         {
-            "name": "com.unity.ads",
+            "name": "com.yandex.mobileads",
             "expression": "",
-            "define": "PS_SDK_UNITYADS"
+            "define": "PS_SDK_YANDEX"
         }
     ],
     "noEngineReferences": false

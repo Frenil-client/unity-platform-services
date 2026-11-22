@@ -2,7 +2,7 @@
   "name": "com.frenil.platform-services.ads",
   "version": "0.1.0",
   "displayName": "Frenil Platform Services - Ads",
-  "description": "Rewarded ads category. Choose one or more providers (AdMob, Unity Ads, AppLovin MAX) and fall back by priority. Each provider compiles only when its SDK is installed. Requires com.frenil.platform-services.",
+  "description": "Rewarded ads category. Choose one or more providers (AdMob, Yandex Mobile Ads) and fall back by priority. Each provider compiles only when its SDK is installed. Requires com.frenil.platform-services.",
   "unity": "6000.3",
   "author": {
     "name": "Frenil"
@@ -10,7 +10,6 @@
   "keywords": [
     "ads",
     "admob",
-    "unity-ads",
-    "applovin"
+    "yandex"
   ]
 }

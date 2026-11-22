@@ -4,9 +4,8 @@
 
 | 제공사 | 플랫폼 | 필요한 계정 | 무료 테스트 | 함께 쓰기 |
 |---|---|---|---|---|
-| AdMob | Android | 없음 (Google 공개 테스트 ID) | 가능 (에디터 대체 광고 검증함) | `[미검증]` |
-| Unity Ads / LevelPlay | Android | Unity 대시보드 | `[미검증]` | `[미검증]` |
-| AppLovin MAX | Android | AppLovin | `[미검증]` | `[미검증]` |
+| AdMob | Android | 없음 (Google 공개 테스트 ID) | 가능 (에디터 대체 광고, BlueStacks 검증함) | Yandex와 APK 빌드, 양방향 우선순위 대체 검증함 (BlueStacks) |
+| Yandex Mobile Ads | Android | 없음 (데모 광고 단위, BlueStacks 검증함) | 기기·에뮬레이터만 (에디터 미지원) | AdMob과 APK 빌드, 양방향 우선순위 대체 검증함 (BlueStacks) |
 
 ## 여러 제공사 규칙
 
@@ -31,5 +30,5 @@
 
 ## 주의
 
-- AdMob, AppLovin MAX, LevelPlay는 각자 미디에이션 플랫폼이다. 이 패키지는 클라이언트에서 SDK를 고를 뿐 SDK 내부 미디에이션을 대신하지 않는다. 실무에서는 미디에이션 SDK 하나가 기본이고, 여러 개 등록은 SDK 교체 기간의 대체나 비교 용도다.
+- AdMob 같은 광고 SDK는 대부분 자체 미디에이션 플랫폼이다. 이 패키지는 클라이언트에서 SDK를 고를 뿐 SDK 내부 미디에이션을 대신하지 않는다. 실무에서는 미디에이션 SDK 하나가 기본이고, 여러 개 등록은 SDK 교체 기간의 대체나 비교 용도다.
 - 한 미디에이션 SDK의 네트워크 어댑터와 다른 SDK를 함께 설치하면 Android 라이브러리 중복이나 버전 충돌이 날 수 있다. 겪은 조합은 각 제공사 매뉴얼의 "함께 쓸 때"에 적는다.

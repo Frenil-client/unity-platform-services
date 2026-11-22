@@ -32,6 +32,11 @@ namespace PlatformServicesSample
         [SerializeField] private Button _processPendingButton;
         [SerializeField] private Button _restartButton;
 
+        [Header("실제 SDK 교차 검증")]
+        [SerializeField] private Button _failFirstButton;
+        [SerializeField] private Button _failSecondButton;
+        [SerializeField] private Button _swapButton;
+
         private readonly StringBuilder _builder = new StringBuilder();
         private bool _busy;
         private float _nextRefresh;
@@ -48,6 +53,10 @@ namespace PlatformServicesSample
             _expireButton.onClick.AddListener(ExpireLoadedAds);
             _processPendingButton.onClick.AddListener(() => _ = RunAsync(ProcessPendingAsync));
             _restartButton.onClick.AddListener(() => _ = RunAsync(RestartAsync));
+
+            _failFirstButton.onClick.AddListener(() => _ = RunAsync(() => CrossCheckAsync(RealSdkCrossCheck.ToggleFailAsync(0))));
+            _failSecondButton.onClick.AddListener(() => _ = RunAsync(() => CrossCheckAsync(RealSdkCrossCheck.ToggleFailAsync(1))));
+            _swapButton.onClick.AddListener(() => _ = RunAsync(() => CrossCheckAsync(RealSdkCrossCheck.SwapFirstTwoAsync())));
 
             BuildScenarioButtons();
         }
@@ -77,10 +86,9 @@ namespace PlatformServicesSample
             _builder.Clear();
             _builder.Append("지원: ").Append(ads.IsSupported ? "예" : "<color=#ffb74d>아니오</color>");
             _builder.Append("    상태: ").Append(ads.State);
-            _builder.Append("\n제공사 (우선순위): ")
-                .Append(ads.ActiveProviders.Count == 0 ? "없음" : string.Join(" > ", ads.ActiveProviders));
-            _builder.Append("\n'").Append(Placement).Append("' 준비됨: ")
+            _builder.Append("    '").Append(Placement).Append("' 준비됨: ")
                 .Append(ads.IsReady(Placement) ? "<color=#81c784>예</color>" : "아니오");
+            _builder.Append('\n').Append(RealSdkCrossCheck.Describe(ads, Placement));
             _builder.Append("\n대기 보상: ").Append(rewards == null ? "-" : rewards.Pending.Count.ToString())
                 .Append("건    서버 지급 ").Append(server.GrantCount).Append(" / 요청 ").Append(server.RequestCount);
             _builder.Append("\n사용자: ").Append(PlatformServices.Player.PlayerId ?? "<color=#ffb74d>없음</color>");
@@ -92,6 +100,33 @@ namespace PlatformServicesSample
             _showTwiceButton.interactable = interactable;
             _processPendingButton.interactable = !_busy && rewards != null;
             _restartButton.interactable = !_busy;
+
+            var entries = RealSdkCrossCheck.Entries();
+            UpdateFailButton(_failFirstButton, entries, 0);
+            UpdateFailButton(_failSecondButton, entries, 1);
+            _swapButton.interactable = !_busy && entries.Count >= 2;
+        }
+
+        private void UpdateFailButton(Button button, System.Collections.Generic.IReadOnlyList<ProviderEntry> entries, int rank)
+        {
+            var entry = rank < entries.Count ? entries[rank] : null;
+            button.interactable = !_busy && RealSdkCrossCheck.CanFail(entry);
+
+            var label = button.GetComponentInChildren<Text>(true);
+            if (label == null) return;
+            if (entry == null) label.text = $"{rank + 1}순위 없음";
+            else if (!RealSdkCrossCheck.CanFail(entry)) label.text = $"{rank + 1}순위 {entry.ProviderId} (fake)";
+            else label.text = RealSdkCrossCheck.IsFailing(entry)
+                ? $"{rank + 1}순위 {entry.ProviderId} 복구"
+                : $"{rank + 1}순위 {entry.ProviderId} 실패시키기";
+        }
+
+        private async Awaitable CrossCheckAsync(Awaitable<string> action)
+        {
+            _lastResult.text = "서비스를 다시 만드는 중...";
+            var message = await action;
+            SampleLog.Info("교차 검증: " + message);
+            _lastResult.text = message + "\n\n불러오기 → 보상형 표시로 확인하세요.";
         }
 
         /// <summary>버튼 동작 하나를 실행한다. 진행 중에는 다른 동작을 받지 않고, 예외는 기록에 남긴다.</summary>

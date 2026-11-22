@@ -9,8 +9,7 @@
 | ID | SDK | 플랫폼 | 매뉴얼 |
 |---|---|---|---|
 | `admob` | Google Mobile Ads | Android | [admob.md](Documentation~/providers/admob.md) |
-| `unity-ads` | Unity Ads 또는 LevelPlay | Android | [unity-ads.md](Documentation~/providers/unity-ads.md) |
-| `applovin` | AppLovin MAX | Android | [applovin.md](Documentation~/providers/applovin.md) |
+| `yandex` | Yandex Mobile Ads (UPM, OpenUPM) | Android | [yandex.md](Documentation~/providers/yandex.md) |
 | `fake`, `fake-a`, `fake-b` | 없음 | 전체 | 에디터와 테스트용. 설정 에셋 `FakeAdSettings`로 실패를 주입한다 |
 
 각 제공사는 해당 SDK가 설치돼 있을 때만 컴파일된다. SDK가 없는 제공사는 오류 없이 빠지고, 프로필에 적혀 있으면 개발 빌드에서 경고 후 건너뛴다.
@@ -22,7 +21,7 @@
 - 사용자가 중간에 닫으면 다음 제공사로 넘기지 않는다.
 - 결과의 `ProviderId`가 실제로 표시한 제공사, `WatchId`가 보상 지급 중복 방지 키다.
 
-AdMob, AppLovin MAX, LevelPlay는 각자 미디에이션 플랫폼이다. 이 패키지의 우선순위 대체는 SDK 내부 미디에이션을 대신하지 않는다. 자세한 주의점은 [index.md](Documentation~/index.md).
+AdMob 같은 광고 SDK는 대부분 자체 미디에이션 플랫폼이다. 이 패키지의 우선순위 대체는 SDK 내부 미디에이션을 대신하지 않는다. 자세한 주의점은 [index.md](Documentation~/index.md).
 
 ## 사용
 

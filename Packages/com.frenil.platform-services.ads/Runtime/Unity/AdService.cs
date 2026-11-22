@@ -66,6 +66,20 @@ namespace Frenil.PlatformServices.Ads
             return false;
         }
 
+        public IReadOnlyList<AdProviderStatus> GetProviderStatuses(string placement)
+        {
+            var list = new List<AdProviderStatus>(_providers.Count);
+            foreach (var provider in _providers)
+            {
+                var initialized = _active.Contains(provider);
+                var hasPlacement = initialized && provider.SupportsPlacement(placement);
+                list.Add(new AdProviderStatus(provider.ProviderId, initialized, hasPlacement,
+                    hasPlacement && provider.IsReady(placement)));
+            }
+
+            return list;
+        }
+
         public async Awaitable<Result> LoadAsync(string placement)
         {
             if (State != ServiceState.Ready) return NotInitialized();
@@ -270,6 +284,8 @@ namespace Frenil.PlatformServices.Ads
         }
 
         public bool IsReady(string placement) => false;
+
+        public IReadOnlyList<AdProviderStatus> GetProviderStatuses(string placement) => Array.Empty<AdProviderStatus>();
 
         public Awaitable<Result> LoadAsync(string placement) => Completed(NotSupportedResult());
 

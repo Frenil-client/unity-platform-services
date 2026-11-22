@@ -1,10 +1,11 @@
 {
-    "name": "Frenil.PlatformServices.Ads.AppLovin",
-    "rootNamespace": "Frenil.PlatformServices.Ads.AppLovin",
+    "name": "Frenil.PlatformServices.Ads.Yandex",
+    "rootNamespace": "Frenil.PlatformServices.Ads.Yandex",
     "references": [
         "Frenil.PlatformServices.Core",
         "Frenil.PlatformServices",
-        "Frenil.PlatformServices.Ads"
+        "Frenil.PlatformServices.Ads",
+        "YandexMobileAds"
     ],
     "includePlatforms": [
         "Android",
@@ -16,13 +17,13 @@
     "precompiledReferences": [],
     "autoReferenced": true,
     "defineConstraints": [
-        "PS_SDK_APPLOVIN"
+        "PS_SDK_YANDEX"
     ],
     "versionDefines": [
         {
-            "name": "com.applovin.mediation.ads",
+            "name": "com.yandex.mobileads",
             "expression": "",
-            "define": "PS_SDK_APPLOVIN"
+            "define": "PS_SDK_YANDEX"
         }
     ],
     "noEngineReferences": false

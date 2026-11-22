@@ -208,6 +208,7 @@ namespace PlatformServicesSample
         /// </summary>
         public static async Awaitable<string> ApplyAsync(AdEdgeCaseScenario scenario)
         {
+            RealSdkCrossCheck.ClearAll();
             AdsModule.LoadTimeoutSeconds = scenario.LoadTimeoutSeconds;
             RewardedShowTracker.RewardGraceSeconds = scenario.RewardGraceSeconds;
             RewardedShowTracker.CloseTimeoutSeconds = scenario.CloseTimeoutSeconds;
@@ -259,6 +260,7 @@ namespace PlatformServicesSample
         /// </summary>
         public static async Awaitable<int> SimulateRestartAsync()
         {
+            RealSdkCrossCheck.ClearAll();
             SampleBackend.AdRewards.ResetScenario();
             var rewards = PlatformAds.ConfigureRewards(SampleBackend.AdRewards);
             rewards.Granted += grant => SampleLog.Info($"대기 중이던 광고 보상 지급 확인: {grant.Amount} ({grant.WatchId})");
