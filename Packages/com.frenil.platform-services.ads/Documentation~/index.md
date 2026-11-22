@@ -4,7 +4,7 @@
 
 | 제공사 | 플랫폼 | 필요한 계정 | 무료 테스트 | 함께 쓰기 |
 |---|---|---|---|---|
-| AdMob | Android | 없음 (Google 공개 테스트 ID) | 가능 | `[미검증]` |
+| AdMob | Android | 없음 (Google 공개 테스트 ID) | 가능 (에디터 대체 광고 검증함) | `[미검증]` |
 | Unity Ads / LevelPlay | Android | Unity 대시보드 | `[미검증]` | `[미검증]` |
 | AppLovin MAX | Android | AppLovin | `[미검증]` | `[미검증]` |
 
@@ -14,6 +14,20 @@
 - 불러오기: 위치마다 준비되지 않은 제공사가 불러온다. 표시했거나 표시에 실패한 제공사는 바로 다시 불러온다.
 - 표시: 우선순위 순서로 준비된 첫 제공사. 실패하면 같은 요청 안에서 다음 준비된 제공사. 모두 실패하면 `Sdk` 오류(시도한 제공사 목록과 마지막 원문 코드).
 - 중간에 닫음: 성공 결과(`Outcome == Closed`). 다음 제공사로 넘기지 않는다.
+
+## 엣지케이스
+
+| 상황 | 처리 |
+|---|---|
+| 불러오기 콜백이 안 옴 | 30초(`AdsModule.LoadTimeoutSeconds`) 뒤 `Network` 오류, 다른 제공사는 계속 |
+| 표시 중 표시 호출 | `NotReady`로 거절 |
+| 불러온 광고 만료 | 표시 요청 때 다시 불러 둔다 |
+| 보상 콜백이 닫힘보다 늦음 | 닫힌 뒤 0.5초(`RewardedShowTracker.RewardGraceSeconds`) 안이면 `Completed`. 더 늦으면 `Closed` (알려진 한계) |
+| 닫힘 콜백이 안 옴 | 300초(`RewardedShowTracker.CloseTimeoutSeconds`) 뒤 보상을 받았으면 `Completed`, 아니면 `CLOSE_TIMEOUT` |
+| 보상 지급 응답 없음 | 같은 시청 ID로 3회 자동 재시도, 다 쓰면 `Pending`. 대기열은 디스크에 남아 `ProcessPendingAsync`로 다시 보낸다 |
+| 서버 거절 | `Backend` 오류, 재시도 안 함 |
+
+새 제공사는 SDK 콜백을 `RewardedShowTracker`의 `OnRewarded`, `OnClosed`, `OnFailed`로 넘기면 위 규칙을 그대로 따른다.
 
 ## 주의
 

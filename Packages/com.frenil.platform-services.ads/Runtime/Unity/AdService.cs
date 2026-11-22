@@ -10,11 +10,19 @@ namespace Frenil.PlatformServices.Ads
         private readonly List<AdProviderBase> _providers;
         private readonly List<AdProviderBase> _active = new List<AdProviderBase>();
         private readonly List<string> _activeIds = new List<string>();
+        private readonly HashSet<(AdProviderBase provider, string placement)> _loading =
+            new HashSet<(AdProviderBase, string)>();
 
-        public AdService(IReadOnlyList<AdProviderBase> providers)
+        private readonly float _loadTimeoutSeconds;
+        private readonly Func<float, Awaitable> _delay;
+        private bool _showing;
+
+        public AdService(IReadOnlyList<AdProviderBase> providers, float loadTimeoutSeconds, Func<float, Awaitable> delay = null)
             : base(null)
         {
             _providers = new List<AdProviderBase>(providers);
+            _loadTimeoutSeconds = loadTimeoutSeconds;
+            _delay = delay ?? AwaitableUtil.RealtimeDelay;
         }
 
         public override IReadOnlyList<string> ActiveProviders => _activeIds;
@@ -25,7 +33,7 @@ namespace Frenil.PlatformServices.Ads
             _activeIds.Clear();
 
             var running = new List<(AdProviderBase provider, Awaitable<Result> task)>(_providers.Count);
-            foreach (var provider in _providers) running.Add((provider, StartSafe(provider)));
+            foreach (var provider in _providers) running.Add((provider, StartSafe(provider, null)));
 
             ServiceError firstError = null;
             foreach (var (provider, task) in running)
@@ -70,7 +78,7 @@ namespace Frenil.PlatformServices.Ads
             foreach (var provider in candidates)
             {
                 if (provider.IsReady(placement)) anyReady = true;
-                else running.Add((provider, StartSafe(provider, placement)));
+                else if (!_loading.Contains((provider, placement))) running.Add((provider, LoadTrackedAsync(provider, placement)));
             }
 
             ServiceError lastError = null;
@@ -89,18 +97,46 @@ namespace Frenil.PlatformServices.Ads
         {
             if (State != ServiceState.Ready) return Result<AdShowResult>.Fail(NotInitialized().Error);
 
+            // 버튼 연타 등으로 표시가 겹치면 광고가 두 번 뜰 수 있다. 진행 중이면 거절한다.
+            if (_showing)
+            {
+                return Result<AdShowResult>.Fail(ErrorKind.NotReady, "Another rewarded ad is being shown.");
+            }
+
             var candidates = Candidates(placement);
             if (candidates.Count == 0) return Result<AdShowResult>.Fail(NoPlacement(placement).Error);
 
+            _showing = true;
+            try
+            {
+                return await ShowWithFallbackAsync(placement, candidates);
+            }
+            finally
+            {
+                _showing = false;
+            }
+        }
+
+        private async Awaitable<Result<AdShowResult>> ShowWithFallbackAsync(string placement, List<AdProviderBase> candidates)
+        {
             var tried = new HashSet<int>();
             var triedIds = new List<string>();
             var ready = new List<bool>(candidates.Count);
             ServiceError lastError = null;
 
+            // 이번 요청은 시작 때 준비돼 있던 제공사만 고른다.
+            // 준비되지 않은 제공사(불러온 광고가 만료된 경우 포함)는 다음 요청을 위해 다시 불러 둔다.
+            var eligible = new List<bool>(candidates.Count);
+            foreach (var provider in candidates) eligible.Add(provider.IsReady(placement));
+            for (var i = 0; i < candidates.Count; i++)
+            {
+                if (!eligible[i]) _ = ReloadAsync(candidates[i], placement);
+            }
+
             while (true)
             {
                 ready.Clear();
-                foreach (var provider in candidates) ready.Add(provider.IsReady(placement));
+                for (var i = 0; i < candidates.Count; i++) ready.Add(eligible[i] && candidates[i].IsReady(placement));
 
                 var index = AdPriority.PickNext(ready, tried);
                 if (index < 0) break;
@@ -126,7 +162,7 @@ namespace Frenil.PlatformServices.Ads
                 if (shown.IsSuccess)
                 {
                     var value = shown.Value;
-                    var watchId = AdWatchId.Create(chosen.ProviderId, value.SdkToken);
+                    var watchId = AdWatchId.Create(chosen.ProviderId, value.SdkToken, Guid.NewGuid().ToString("N"));
                     return Result<AdShowResult>.Ok(
                         new AdShowResult(placement, chosen.ProviderId, value.Outcome, watchId, triedIds));
                 }
@@ -158,13 +194,34 @@ namespace Frenil.PlatformServices.Ads
             return list;
         }
 
-        private static async Awaitable ReloadAsync(AdProviderBase provider, string placement)
+        /// <summary>제공사 불러오기에 시간 제한을 걸고, 같은 제공사·위치를 동시에 두 번 불러오지 않게 표시한다.</summary>
+        private async Awaitable<Result> LoadTrackedAsync(AdProviderBase provider, string placement)
         {
-            var result = await AwaitSafe(provider, StartSafe(provider, placement));
+            var key = (provider, placement);
+            _loading.Add(key);
+            try
+            {
+                var timeout = _loadTimeoutSeconds;
+                return await AwaitableUtil.WithTimeout(
+                    StartSafe(provider, placement),
+                    timeout,
+                    () => Result.Fail(ErrorKind.Network, $"Load timed out after {timeout:0.#}s.", provider.ProviderId),
+                    _delay);
+            }
+            finally
+            {
+                _loading.Remove(key);
+            }
+        }
+
+        private async Awaitable ReloadAsync(AdProviderBase provider, string placement)
+        {
+            if (_loading.Contains((provider, placement))) return;
+            var result = await AwaitSafe(provider, LoadTrackedAsync(provider, placement));
             if (!result.IsSuccess) LogWarning($"Provider '{provider.ProviderId}' failed to reload '{placement}': {result.Error}");
         }
 
-        private static Awaitable<Result> StartSafe(AdProviderBase provider, string placement = null)
+        private static Awaitable<Result> StartSafe(AdProviderBase provider, string placement)
         {
             try
             {
@@ -173,9 +230,7 @@ namespace Frenil.PlatformServices.Ads
             catch (Exception e)
             {
                 Debug.LogException(e);
-                var source = new AwaitableCompletionSource<Result>();
-                source.SetResult(Result.Fail(ErrorKind.Sdk, e.Message, provider.ProviderId));
-                return source.Awaitable;
+                return AwaitableUtil.Completed(Result.Fail(ErrorKind.Sdk, e.Message, provider.ProviderId));
             }
         }
 

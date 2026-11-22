@@ -37,6 +37,16 @@ namespace Frenil.PlatformServices
         }
 
         /// <summary>
+        /// 타입으로 서비스를 찾는다. 디버그 화면처럼 카테고리 타입을 컴파일 시점에 모르는 곳에서 쓴다.
+        /// 카테고리 패키지가 설치되지 않았으면 false.
+        /// </summary>
+        public static bool TryGet(Type serviceType, out IPlatformService service)
+        {
+            EnsureBuilt();
+            return s_services.TryGetValue(serviceType, out service);
+        }
+
+        /// <summary>
         /// 프로필로 서비스를 만든다. 이미 만들었으면 버리고 다시 만든다.
         /// profile이 null이면 Resources의 PlatformServicesConfig에서 현재 빌드 대상의 프로필을 읽는다.
         /// </summary>

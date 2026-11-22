@@ -13,14 +13,21 @@ namespace Frenil.PlatformServices.Ads.Tests
     {
         private const string Placement = "reward_daily";
 
+        /// <summary>끝나지 않는 지연. "광고가 아직 화면에 떠 있는" 상태를 만든다.</summary>
+        private static readonly System.Func<float, Awaitable> Hanging = _ => new AwaitableCompletionSource().Awaitable;
+
         private static FakeAdProvider Fake(string id)
         {
-            return new FakeAdProvider(new ProviderContext(AdsCategory.Id, id, null, new PlayerContext()));
+            return new FakeAdProvider(new ProviderContext(AdsCategory.Id, id, null, new PlayerContext()))
+            {
+                Delay = AwaitableUtil.ImmediateDelay,
+            };
         }
 
+        /// <summary>시간 제한과 보상 대기도 즉시 지나가는 지연을 쓴다.</summary>
         private static IAdService Create(params FakeAdProvider[] providers)
         {
-            var service = (IAdService)new AdsModule().CreateService(new List<IProvider>(providers));
+            var service = new AdService(new List<AdProviderBase>(providers), 30f, AwaitableUtil.ImmediateDelay);
             Assert.IsTrue(Now(service.InitializeAsync()).IsSuccess);
             return service;
         }
@@ -172,6 +179,128 @@ namespace Frenil.PlatformServices.Ads.Tests
 
             Assert.IsFalse(ads.IsSupported);
             Assert.AreEqual(ErrorKind.NotSupported, Now(ads.ShowRewardedAsync(Placement)).Error.Kind);
+        }
+
+        // ---------------------------------------------------------------- 엣지케이스
+
+        [Test]
+        public void LoadCallbackNeverArrives_TimesOut_OtherProviderStillLoads()
+        {
+            var a = Fake("fake-a");
+            var b = Fake("fake-b");
+            a.LoadNeverCompletes = true;
+            var ads = Create(a, b);
+
+            Assert.IsTrue(Now(ads.LoadAsync(Placement)).IsSuccess, "b가 준비되면 성공");
+            var shown = Now(ads.ShowRewardedAsync(Placement));
+
+            Assert.AreEqual("fake-b", shown.Value.ProviderId);
+        }
+
+        [Test]
+        public void LoadCallbackNeverArrives_OnlyProvider_GivesNetworkError()
+        {
+            var a = Fake("fake-a");
+            a.LoadNeverCompletes = true;
+            var ads = Create(a);
+
+            var result = Now(ads.LoadAsync(Placement));
+
+            Assert.AreEqual(ErrorKind.Network, result.Error.Kind);
+            Assert.AreEqual("fake-a", result.Error.ProviderId);
+            StringAssert.Contains("timed out", result.Error.Message);
+        }
+
+        [Test]
+        public void ShowWhileShowing_IsRejected()
+        {
+            var a = Fake("fake-a");
+            var b = Fake("fake-b");
+            a.ShowDurationSeconds = 5f;
+            a.Delay = Hanging;
+            var ads = Create(a, b);
+            Now(ads.LoadAsync(Placement));
+
+            var first = ads.ShowRewardedAsync(Placement);
+            Assert.IsFalse(first.GetAwaiter().IsCompleted, "첫 광고가 아직 떠 있다");
+
+            var second = Now(ads.ShowRewardedAsync(Placement));
+
+            Assert.AreEqual(ErrorKind.NotReady, second.Error.Kind);
+            StringAssert.Contains("being shown", second.Error.Message);
+            Assert.AreEqual(0, b.ShowCount, "두 번째 광고를 띄우지 않는다");
+        }
+
+        [Test]
+        public void ExpiredAd_IsNotShown_AndIsReloadedForNextRequest()
+        {
+            var a = Fake("fake-a");
+            var ads = Create(a);
+            Now(ads.LoadAsync(Placement));
+            var loadsBefore = a.LoadCount;
+
+            a.Expire(Placement);
+            var result = Now(ads.ShowRewardedAsync(Placement));
+
+            Assert.AreEqual(ErrorKind.NotReady, result.Error.Kind);
+            Assert.Greater(a.LoadCount, loadsBefore, "표시 요청 때 다시 불러온다");
+            Assert.IsTrue(ads.IsReady(Placement));
+            Assert.IsTrue(Now(ads.ShowRewardedAsync(Placement)).IsSuccess);
+        }
+
+        [Test]
+        public void SameSdkToken_StillGivesUniqueWatchIds()
+        {
+            var a = Fake("fake-a");
+            a.FixedSdkToken = "Placeholder Response ID";
+            var ads = Create(a);
+
+            Now(ads.LoadAsync(Placement));
+            var first = Now(ads.ShowRewardedAsync(Placement)).Value;
+            var second = Now(ads.ShowRewardedAsync(Placement)).Value;
+
+            Assert.AreNotEqual(first.WatchId, second.WatchId);
+            StringAssert.Contains("Placeholder Response ID", first.WatchId);
+        }
+
+        [Test]
+        public void CloseNeverArrives_WithoutReward_FailsWithCloseTimeout()
+        {
+            var a = Fake("fake-a");
+            a.CloseNeverArrives = true;
+            a.ShowOutcome = AdShowOutcome.Closed;
+            var ads = Create(a);
+            Now(ads.LoadAsync(Placement));
+
+            var result = Now(ads.ShowRewardedAsync(Placement));
+
+            Assert.AreEqual(ErrorKind.Sdk, result.Error.Kind);
+            Assert.AreEqual("CLOSE_TIMEOUT", result.Error.SdkCode);
+        }
+
+        [Test]
+        public void CloseNeverArrives_AfterReward_IsCompleted()
+        {
+            var a = Fake("fake-a");
+            a.CloseNeverArrives = true;
+            var ads = Create(a);
+            Now(ads.LoadAsync(Placement));
+
+            var result = Now(ads.ShowRewardedAsync(Placement));
+
+            Assert.IsTrue(result.IsSuccess);
+            Assert.AreEqual(AdShowOutcome.Completed, result.Value.Outcome);
+        }
+
+        [Test]
+        public void AfterShowFinishes_NextShowIsAllowed()
+        {
+            var a = Fake("fake-a");
+            var ads = Create(a);
+            Now(ads.LoadAsync(Placement));
+
+            Assert.IsTrue(Now(ads.ShowRewardedAsync(Placement)).IsSuccess);
+            Assert.IsTrue(Now(ads.ShowRewardedAsync(Placement)).IsSuccess, "표시가 끝나면 진행 중 표시가 풀린다");
         }
     }
 }

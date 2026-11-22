@@ -42,6 +42,21 @@
       "source": "embedded",
       "dependencies": {}
     },
+    "com.frenil.platform-services.testing": {
+      "version": "file:com.frenil.platform-services.testing",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {}
+    },
+    "com.frenil.uisystem": {
+      "version": "https://github.com/Frenil-client/unity-ui-system.git?path=/Assets/UISystem#v0.3.1",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {
+        "com.unity.ugui": "2.0.0"
+      },
+      "hash": "6c80884cb4b9580e09c089a2a045720ba63b4636"
+    },
     "com.unity.ai.navigation": {
       "version": "2.0.10",
       "depth": 0,
@@ -86,6 +101,15 @@
       "depth": 1,
       "source": "builtin",
       "dependencies": {}
+    },
+    "com.unity.external-dependency-manager": {
+      "version": "2.1.1",
+      "depth": 0,
+      "source": "registry",
+      "dependencies": {
+        "com.unity.modules.uielements": "1.0.0"
+      },
+      "url": "https://packages.unity.com"
     },
     "com.unity.ide.rider": {
       "version": "3.0.39",

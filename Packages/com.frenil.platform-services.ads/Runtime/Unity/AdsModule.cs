@@ -8,6 +8,9 @@ namespace Frenil.PlatformServices.Ads
     /// <summary>광고 카테고리를 공통 패키지에 알린다.</summary>
     public sealed class AdsModule : ICategoryModule
     {
+        /// <summary>제공사 하나의 불러오기를 기다리는 최대 시간(초). 넘으면 Network 오류로 보고 다음 요청 때 다시 불러온다.</summary>
+        public static float LoadTimeoutSeconds { get; set; } = 30f;
+
         public string CategoryId => AdsCategory.Id;
 
         public Type ServiceType => typeof(IAdService);
@@ -25,7 +28,7 @@ namespace Frenil.PlatformServices.Ads
                 else throw new InvalidOperationException($"Provider '{provider.ProviderId}' is not an {nameof(AdProviderBase)}.");
             }
 
-            return new AdService(adProviders);
+            return new AdService(adProviders, LoadTimeoutSeconds);
         }
 
         public IPlatformService CreateUnsupported() => new UnsupportedAdService();
@@ -39,5 +42,34 @@ namespace Frenil.PlatformServices.Ads
     public static class PlatformAds
     {
         public static IAdService Service => PlatformServices.Get<IAdService>();
+
+        /// <summary>보상 지급 요청기. ConfigureRewards 전이면 null.</summary>
+        public static AdRewardClaimer Rewards { get; private set; }
+
+        /// <summary>
+        /// 게임 서버의 보상 지급 API를 연결한다. store를 비우면 persistentDataPath의 파일에 대기열을 저장한다.
+        /// 연결한 뒤 Rewards.ProcessPendingAsync()로 지난 실행에서 남은 보상을 보낸다.
+        /// </summary>
+        public static AdRewardClaimer ConfigureRewards(IAdRewardBackend backend, IRewardClaimStore store = null,
+            RewardClaimPolicy policy = null)
+        {
+            Rewards = new AdRewardClaimer(backend, store ?? new FileRewardClaimStore(), policy);
+            return Rewards;
+        }
+
+        /// <summary>현재 사용자(PlatformServices.Player)로 보상을 요청한다.</summary>
+        public static Awaitable<Result<AdRewardGrant>> ClaimRewardAsync(AdShowResult shown)
+        {
+            if (Rewards == null)
+            {
+                return AwaitableUtil.Completed(Result<AdRewardGrant>.Fail(ErrorKind.NotSupported,
+                    "No reward backend. Call PlatformAds.ConfigureRewards first."));
+            }
+
+            return Rewards.ClaimAsync(shown, PlatformServices.Player.PlayerId);
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetOnPlay() => Rewards = null;
     }
 }

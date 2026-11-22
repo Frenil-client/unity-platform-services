@@ -39,6 +39,8 @@ namespace Frenil.PlatformServices
 
         public static bool IsInstalled(string categoryId) => s_modules.ContainsKey(categoryId);
 
+        public static bool TryGet(string categoryId, out ICategoryModule module) => s_modules.TryGetValue(categoryId, out module);
+
         public static IEnumerable<ICategoryModule> Modules => s_modules.Values;
 
         internal static void Unregister(string categoryId) => s_modules.Remove(categoryId);

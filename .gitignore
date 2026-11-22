@@ -1,3 +1,7 @@
+# 샘플 씬·프리팹 자동 생성 빌더 (개인 도구, 산출물만 커밋)
+/[Aa]ssets/[Ss]ample/[Ee]ditor/
+/[Aa]ssets/[Ss]ample/[Ee]ditor.meta
+
 # Unity 생성 폴더
 /[Ll]ibrary/
 /[Tt]emp/

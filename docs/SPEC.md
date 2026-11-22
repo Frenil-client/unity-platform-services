@@ -75,7 +75,7 @@
 | Firebase Unity SDK (Auth, Analytics) | auth.firebase, analytics.firebase | Android | Google 제공 .tgz를 manifest에 등록 `[확인: 최신 버전과 Unity 6 지원]` | versionDefines `[확인: .tgz 설치에서 동작]` | 무료 Firebase 프로젝트. `google-services.json`은 커밋하지 않는다 |
 | Firebase JS SDK (Auth, Analytics) | auth.firebase-web, analytics.firebase-web | WebGL | jslib에서 CDN 모듈을 불러온다. Unity SDK는 WebGL을 지원하지 않는다 `[확인]` | 없음(외부 SDK를 C#에서 참조하지 않으므로 항상 컴파일, WebGL에서만 등록) | 같은 Firebase 프로젝트의 웹 앱 설정. 웹 설정값은 공개돼도 되는 값이지만 저장소에는 예시 파일만 둔다 |
 | Adjust Unity SDK | analytics.adjust | Android | Git URL UPM `[확인: 공식 UPM 경로와 v5 API]` | versionDefines | Adjust 계정과 앱 토큰, sandbox 환경 `[확인: 개인이 무료로 받을 수 있는지. 안 되면 Adjust 어댑터는 컴파일과 매핑 테스트까지만]` |
-| Google Mobile Ads (AdMob) | ads.admob | Android | OpenUPM 우선, 안 되면 .unitypackage `[확인]` | versionDefines 또는 심볼 `PS_SDK_ADMOB` | 계정 없이 Google 공개 테스트 앱 ID와 테스트 광고 단위 ID 사용 |
+| Google Mobile Ads (AdMob) | ads.admob | Android | **확인(2026-11-22)**: 플러그인 11.7.0 `.unitypackage`를 `Assets/`에 임포트, EDM은 Unity 레지스트리 `com.unity.external-dependency-manager` 2.1.1. OpenUPM 경로는 미검증 | 심볼 `PS_SDK_ADMOB` (Assets 설치라 versionDefines로 감지 안 됨. 확인함) | 계정 없이 Google 공개 테스트 앱 ID와 테스트 광고 단위 ID 사용. 에디터 Play에서 대체 광고로 초기화·불러오기·표시·보상까지, Android APK(BlueStacks)에서 테스트 광고 표시까지 확인함 |
 | Unity Ads / LevelPlay | ads.unity-ads | Android | Unity 레지스트리 `[확인: com.unity.ads가 아직 지원되는지, LevelPlay(com.unity.services.levelplay)로 옮겨야 하는지. 옮기면 제공사 ID는 그대로 두고 매뉴얼과 어댑터만 바꾼다]` | versionDefines | Unity 대시보드 무료 계정의 Game ID, 테스트 모드 `[확인]` |
 | AppLovin MAX | ads.applovin | Android | AppLovin 제공 UPM 레지스트리 또는 .unitypackage `[확인]` | versionDefines 또는 심볼 `PS_SDK_APPLOVIN` | AppLovin 무료 계정의 SDK 키, 테스트 기기 등록 `[확인: 개인 계정 발급 가능 여부. 안 되면 컴파일과 가짜 SDK 테스트까지만]` |
 | Unity IAP (`com.unity.purchasing`) | purchase.unity-iap | Android, 에디터 | Unity 레지스트리 `[확인: 5.x API]` | versionDefines | Play Console 없이 에디터 테스트 스토어. 실기기 실결제 테스트는 하지 않는다 |
@@ -472,6 +472,38 @@ analytics 패키지가 맡는다.
 
 - 광고 중에는 게임 오디오를 멈추고 시간 흐름(방치 보상 계산)은 유지한다.
 
+**엣지케이스 처리 규칙** (2026-11-22 구현)
+
+| 상황 | 처리 | 값 |
+|---|---|---|
+| 불러오기 콜백이 안 옴 | 제공사별 시간 제한 뒤 `Network` 오류, 다른 제공사는 계속 | `AdsModule.LoadTimeoutSeconds` 30초 |
+| 같은 제공사·위치 동시 불러오기 | 진행 중이면 다시 걸지 않는다 | |
+| 표시 중 표시 호출 | `NotReady`("being shown")로 거절, 두 번째 광고를 띄우지 않는다 | |
+| 불러온 광고 만료 | 표시 요청 때 준비되지 않은 제공사를 다시 불러 둔다. 이번 요청은 시작 때 준비돼 있던 제공사만 고른다 | |
+| 보상 콜백이 닫힘보다 늦음 | 닫힌 뒤 허용 시간 안에 오면 `Completed` | `RewardedShowTracker.RewardGraceSeconds` 0.5초 |
+| 닫힘 콜백이 안 옴 | 감시 시간 뒤 보상을 받았으면 `Completed`, 아니면 `Sdk`(`CLOSE_TIMEOUT`) | `RewardedShowTracker.CloseTimeoutSeconds` 300초 |
+| SDK 콜백이 다른 스레드 | `MainThread.Post`로 넘긴 뒤 처리 | |
+| SDK 시청 값이 고유하지 않음 | 시청 ID = `제공사:SDK값:클라이언트 고유값` | AdMob 에디터 대체 광고는 응답 ID가 항상 같음(확인함) |
+| 보상 지급 | 요청을 디스크에 먼저 저장 → 서버 요청 → 확인된 것만 삭제 (`AdRewardClaimer`) | `persistentDataPath/platform-services/ad-reward-claims.txt` |
+| 지급 응답 없음 | 같은 시청 ID로 자동 재시도, 다 쓰면 `Pending`과 대기열 유지 | 요청 시간 제한 10초, 자동 3회, 대기 2초·4초 (최대 30초) |
+| 서버 거절(한도 등) | `Backend` 오류, 대기열에서 삭제, 재시도 안 함 | |
+| 앱 재시작 | 초기화 뒤 `ProcessPendingAsync`로 남은 요청을 보내고 지급 확인마다 `Granted` 알림 | 지금은 게임 코드가 부른다 |
+| 사용자 ID 없음 | `NotReady`, 서버에 보내지 않음 | |
+
+- 알려진 한계: 허용 시간(0.5초)보다 늦게 온 보상 콜백은 받지 않고 `Closed`로 처리한다. 값은 조정할 수 있다.
+- 아직 하지 않은 것: 광고 중 앱 백그라운드·복귀 처리와 오디오 정지(수명 처리 `ILifecycleSource`와 함께), 광고 동의(UMP), 초기화 5단계의 자동 `ProcessPendingAsync`(카테고리 초기화 뒤 단계가 공통 패키지에 없음).
+
+**엣지케이스 확인 방법**
+
+| 계층 | 도구 | 확인한 것 |
+|---|---|---|
+| 순수 로직 (EditMode) | `RewardClaimQueueTests`, `AdPriorityTests` | 대기열 중복, 대기 시간, 재시도 소진, 거절, 저장·복원, 시청 ID 고유 |
+| fake 제공사 (EditMode, 즉시 지연) | `AdServiceTests` | 불러오기 콜백 누락, 표시 중복, 만료, 시청 값 고정, 닫힘 누락 |
+| fake 제공사 (PlayMode, 실제 시간) | `AdTimingPlayModeTests` | 늦은 보상(허용 안/밖), 다른 스레드 콜백, 실제 시간 제한, 닫힘 누락 감시 |
+| 가짜 서버 (EditMode) | `AdRewardClaimerTests` (`testing` 패키지) | 응답 유실 후 재시도 "이미 지급됨", 처리 전 실패, 재시도 소진 → Pending → 재처리, 거절, 앱 재시작, 저장 후 전송 |
+| 샘플 씬 | `PlatformServicesTest` 광고 창의 엣지케이스 시나리오 20개 (`AdEdgeCaseScenarios`) | 버튼 하나로 fake 제공사·가짜 서버·시간 값을 그 상황으로 바꾸고, 순서와 기대 결과를 화면에 보여 준다. 보조 동작: 표시 2번 연속, 광고 만료, 대기 보상 재요청, 앱 재시작 흉내. 시연과 촬영용 (모의 실패) |
+| 실제 SDK | AdMob 에디터 대체 광고, BlueStacks | 완료·닫음, 테스트 광고 표시. 콜백 순서·누락은 실제 SDK로 재현할 수 없어 모의 실패로만 확인 |
+
 ### 6.4 결제 (purchase)
 
 **공통 규칙** (실무 Gamebase 구조를 다시 구현하되, 실무에서 확인하지 못한 영속화를 추가)
@@ -547,6 +579,7 @@ analytics 패키지가 맡는다.
 | 오프라인 시작 | 네트워크 상태 주입 |
 
 - 개발 빌드에는 디버그 패널을 넣어 카테고리별 제공사 교체와 시나리오를 고르고 실행 결과를 화면에 남긴다. 촬영과 시연에 쓴다.
+  - 광고: 샘플 씬 광고 창의 시나리오 목록으로 구현함 (2026-11-22). 시나리오를 적용할 때마다 서비스를 다시 만들고, 초기화 전에 fake 제공사를 설정해 초기화 실패까지 재현한다. 제공사 교체는 아직 설정 창에서 한다.
 - **모의 실패로 확인한 것과 실제 SDK, 실제 기기에서 확인한 것은 결과 기록에서 따로 적는다.** (Lobby Flow와 같은 원칙)
 
 ---

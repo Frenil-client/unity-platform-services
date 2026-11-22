@@ -31,9 +31,22 @@ namespace Frenil.PlatformServices.Ads.Tests
         }
 
         [Test]
-        public void WatchId_IncludesProvider()
+        public void WatchId_IncludesProviderTokenAndNonce()
         {
-            Assert.AreEqual("admob:abc", AdWatchId.Create("admob", "abc"));
+            Assert.AreEqual("admob:abc:n1", AdWatchId.Create("admob", "abc", "n1"));
+        }
+
+        [Test]
+        public void WatchId_MissingToken_UsesDash()
+        {
+            Assert.AreEqual("admob:-:n1", AdWatchId.Create("admob", null, "n1"));
+        }
+
+        [Test]
+        public void WatchId_SameTokenDifferentNonce_Differs()
+        {
+            // AdMob 에디터 대체 광고처럼 SDK 값이 매번 같아도 시청 ID는 달라야 한다.
+            Assert.AreNotEqual(AdWatchId.Create("admob", "Placeholder", "a"), AdWatchId.Create("admob", "Placeholder", "b"));
         }
     }
 }

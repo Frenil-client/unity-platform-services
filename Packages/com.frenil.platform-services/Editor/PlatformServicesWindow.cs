@@ -675,8 +675,26 @@ namespace Frenil.PlatformServices.Editor
                 return;
             }
 
-            var index = profile == null ? -1 : PlatformServicesAssets.IndexOf(entries, descriptor.ProviderId);
-            extension.DrawSdkSection(index >= 0 ? entries[index].Settings : null);
+            // 적용 여부와 상관없이 이 제공사의 설정 에셋을 넘긴다. 적용 전에도 테스트 ID 채우기, SDK 반영을 할 수 있게 한다.
+            // 설정 에셋이 없을 때만 프로필 항목에 연결된 설정을 쓴다.
+            var settingsType = descriptor.ResolveSettingsType();
+            ProviderSettings settings = settingsType == null
+                ? null
+                : PlatformServicesAssets.FindSettings(descriptor.CategoryId, descriptor.ProviderId, settingsType);
+
+            if (settings == null && profile != null)
+            {
+                var index = PlatformServicesAssets.IndexOf(entries, descriptor.ProviderId);
+                if (index >= 0) settings = entries[index].Settings;
+            }
+
+            if (settings == null && settingsType != null)
+            {
+                EditorGUILayout.HelpBox("설정 에셋이 없습니다. 위 '설정' 영역에서 '설정 에셋 만들기'를 누르거나 제공사를 적용하세요.",
+                    MessageType.Info);
+            }
+
+            extension.DrawSdkSection(settings);
         }
 
         private static void OpenManual(CategoryInfo category, ProviderDescriptor descriptor)

@@ -26,14 +26,28 @@ AdMob, AppLovin MAX, LevelPlay는 각자 미디에이션 플랫폼이다. 이 �
 
 ## 사용
 
+게임 asmdef는 `Frenil.PlatformServices.Core`, `Frenil.PlatformServices`, `Frenil.PlatformServices.Ads.Core`, `Frenil.PlatformServices.Ads`를 참조한다 (결과 타입과 보상 대기열 타입이 Core 어셈블리에 있다).
+
 ```csharp
+// 시작 때 한 번: 게임 서버의 보상 API를 연결하고, 지난 실행에서 남은 보상을 보낸다.
+var rewards = PlatformAds.ConfigureRewards(myRewardBackend);   // IAdRewardBackend 구현
+rewards.Granted += grant => ShowRewardPopup(grant);            // 나중에 확인된 보상
+await PlatformServices.InitializeAsync();
+await rewards.ProcessPendingAsync();
+
+// 광고 버튼
 var ads = PlatformAds.Service;
 if (!ads.IsSupported) { HideAdButton(); return; }
 
 await ads.LoadAsync("reward_daily");
-var result = await ads.ShowRewardedAsync("reward_daily");
-if (result.IsSuccess && result.Value.Outcome == AdShowOutcome.Completed)
-{
-    // result.Value.WatchId로 서버에 보상을 요청한다.
-}
+var shown = await ads.ShowRewardedAsync("reward_daily");
+if (!shown.IsSuccess || shown.Value.Outcome != AdShowOutcome.Completed) return;
+
+// 서버가 지급을 확인한 뒤에만 보상을 보여 준다.
+var claim = await PlatformAds.ClaimRewardAsync(shown.Value);
+if (claim.IsSuccess) ShowRewardPopup(claim.Value);
+else if (claim.Error.Kind == ErrorKind.Pending) ShowToast("확인 중입니다. 확인되면 지급됩니다.");
 ```
+
+- 서버는 같은 시청 ID(`WatchId`)를 한 번만 지급하고, 다시 오면 "이미 지급됨"으로 성공을 돌려줘야 한다.
+- 엣지케이스 처리 규칙과 값은 [index.md](Documentation~/index.md)에 있다.

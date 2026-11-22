@@ -1,0 +1,26 @@
+{
+    "name": "Frenil.PlatformServices.Ads.Tests.Runtime",
+    "rootNamespace": "Frenil.PlatformServices.Ads.Tests",
+    "references": [
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.Ads.Core",
+        "Frenil.PlatformServices.Ads",
+        "Frenil.PlatformServices.Ads.Fake",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

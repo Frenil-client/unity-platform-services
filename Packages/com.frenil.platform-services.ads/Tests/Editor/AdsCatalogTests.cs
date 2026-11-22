@@ -33,12 +33,25 @@ namespace Frenil.PlatformServices.Ads.Tests
         [Test]
         public void WithoutSdk_RealProvidersAreSdkMissing()
         {
-            foreach (var id in new[] { "admob", "unity-ads", "applovin" })
+            // 이 저장소에는 Unity Ads, AppLovin SDK가 없다.
+            foreach (var id in new[] { "unity-ads", "applovin" })
             {
                 var state = ProviderStatus.Evaluate(Find(id), Loaded(), null, null);
                 Assert.AreEqual(ProviderState.SdkMissing, state, id);
                 Assert.IsFalse(ProviderStatus.CanApply(state));
             }
+        }
+
+        [Test]
+        public void AdMob_SdkInAssets_IsSymbolMissingOrInstalled()
+        {
+            // AdMob SDK는 .unitypackage로 Assets/에 있다. 심볼이 없으면 "심볼 필요", 있으면 컴파일돼 "설치됨".
+            var descriptor = Find("admob");
+            Assert.IsTrue(descriptor.IsSdkTypePresent(), "GoogleMobileAds.Api.MobileAds 타입을 찾지 못함");
+
+            var state = ProviderStatus.Evaluate(descriptor, Loaded(), null, null);
+            var compiled = Loaded().Contains("Frenil.PlatformServices.Ads.AdMob");
+            Assert.AreEqual(compiled ? ProviderState.Installed : ProviderState.SymbolMissing, state);
         }
 
         [Test]

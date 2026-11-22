@@ -1,0 +1,10 @@
+{
+  "name": "com.frenil.platform-services.testing",
+  "version": "0.1.0",
+  "displayName": "Frenil Platform Services - Testing",
+  "description": "Fake backend and failure scenarios for platform service categories. Each category part compiles only when that category package is installed. Requires com.frenil.platform-services.",
+  "unity": "6000.3",
+  "author": {
+    "name": "Frenil"
+  }
+}

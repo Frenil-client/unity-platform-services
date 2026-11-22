@@ -1,0 +1,24 @@
+{
+    "name": "PlatformServices.Sample",
+    "rootNamespace": "PlatformServicesSample",
+    "references": [
+        "UISystem.Runtime",
+        "UnityEngine.UI",
+        "Unity.InputSystem",
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.Ads.Core",
+        "Frenil.PlatformServices.Ads",
+        "Frenil.PlatformServices.Ads.Fake",
+        "Frenil.PlatformServices.Testing.Ads"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

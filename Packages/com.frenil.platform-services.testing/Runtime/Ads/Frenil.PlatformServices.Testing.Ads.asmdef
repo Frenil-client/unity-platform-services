@@ -1,0 +1,27 @@
+{
+    "name": "Frenil.PlatformServices.Testing.Ads",
+    "rootNamespace": "Frenil.PlatformServices.Testing.Ads",
+    "references": [
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.Ads.Core",
+        "Frenil.PlatformServices.Ads"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "PS_HAS_ADS"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.frenil.platform-services.ads",
+            "expression": "",
+            "define": "PS_HAS_ADS"
+        }
+    ],
+    "noEngineReferences": false
+}

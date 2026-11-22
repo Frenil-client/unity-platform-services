@@ -24,14 +24,19 @@ namespace Frenil.PlatformServices.Ads
         }
     }
 
-    /// <summary>시청 ID. 서버 중복 지급 방지 키로 쓴다.</summary>
+    /// <summary>
+    /// 시청 ID. 서버 중복 지급 방지 키로 쓴다. 형식: "제공사:SDK값:클라이언트 고유값".
+    /// SDK값이 고유하지 않을 수 있어(예: AdMob 에디터 대체 광고는 응답 ID가 항상 같다) 클라이언트 고유값을 항상 붙인다.
+    /// 같은 시청의 재요청은 같은 시청 ID를 다시 쓰므로 서버 중복 방지는 그대로 동작한다.
+    /// </summary>
     public static class AdWatchId
     {
-        public static string Create(string providerId, string sdkToken)
+        public static string Create(string providerId, string sdkToken, string nonce)
         {
             if (string.IsNullOrEmpty(providerId)) throw new ArgumentException("Provider id is empty.", nameof(providerId));
-            if (string.IsNullOrEmpty(sdkToken)) throw new ArgumentException("SDK token is empty.", nameof(sdkToken));
-            return providerId + ":" + sdkToken;
+            if (string.IsNullOrEmpty(nonce)) throw new ArgumentException("Nonce is empty.", nameof(nonce));
+            var token = string.IsNullOrEmpty(sdkToken) ? "-" : sdkToken;
+            return providerId + ":" + token + ":" + nonce;
         }
     }
 }
