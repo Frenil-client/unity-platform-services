@@ -1,0 +1,17 @@
+{
+    "name": "Frenil.PlatformServices.Achievements",
+    "rootNamespace": "Frenil.PlatformServices.Achievements",
+    "references": [
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

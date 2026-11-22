@@ -1,0 +1,21 @@
+{
+    "name": "Frenil.PlatformServices.Ads.Editor",
+    "rootNamespace": "Frenil.PlatformServices.Ads.Editor",
+    "references": [
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.Editor",
+        "Frenil.PlatformServices.Ads"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

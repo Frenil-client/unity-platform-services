@@ -1,8 +1,13 @@
 # unity-platform-services SPEC (초안)
 
-작성일: 2026-11-22. 상태: 초안, 구현 전.
+작성일: 2026-11-22. 상태: 초안, M1(구조 개발) 진행 중.
 
-이 문서는 로그인, 분석, 광고, 결제, 저장 SDK를 공통 인터페이스 뒤에 두고 Android, Steam(Windows), WebGL 세 플랫폼에 어댑터로 붙이는 UPM 패키지 묶음의 범위, 구조, 동작 규칙, 배포 방식을 정의한다. 최종 산출물은 게임 프로젝트가 Git URL로 설치하는 UPM 패키지와, 그 패키지를 버전으로 고정해 쓰는 샘플 게임이다.
+| 날짜 | 변경 |
+|---|---|
+| 2026-11-22 | 첫 초안 (SDK 업체 기준 패키지 분할) |
+| 2026-11-22 | 기능 카테고리 기준 패키지 분할로 재작성. 카테고리 안 제공사 선택과 다중 적용 규칙, 제공사별 SDK 연결 매뉴얼, 3단 설정 창(5.4) 추가. 제공사는 `partial` 대신 제공사별 asmdef와 실행 시 등록으로 붙인다 |
+
+이 문서는 계정, 분석, 광고, 결제, 저장, 업적 기능을 **카테고리 패키지**로 나누고, 각 카테고리 안에 AdMob, Unity Ads, AppLovin 같은 **제공사 어댑터**를 골라 붙이는 UPM 패키지 묶음의 범위, 구조, 동작 규칙, 배포 방식을 정의한다. 대상 플랫폼은 Android, Steam(Windows), WebGL이다. 최종 산출물은 게임 프로젝트가 Git URL로 필요한 카테고리만 설치하는 UPM 패키지, 제공사마다 SDK 설치부터 동작 확인까지 따라 할 수 있는 연결 매뉴얼, 그리고 그 패키지를 버전으로 고정해 쓰는 샘플 게임이다.
 
 `[확인]` 표시는 구현 첫 단계에서 실제로 확인한 뒤 이 문서를 고친다. 확인 결과가 다르면 범위를 줄이고, 줄인 사실을 README에 적는다.
 
@@ -10,10 +15,13 @@
 
 ## 1. 목표
 
-- 게임 코드는 `IAuthService`, `IAnalyticsService`, `IAdService`, `IPurchaseService`, `ICloudSaveService`만 알고, 어떤 SDK와 플랫폼 위에서 도는지는 모른다.
-- 같은 샘플 게임을 Android, Steam(Windows), WebGL로 빌드하고, 플랫폼마다 다른 SDK 어댑터가 붙는다.
-- 플랫폼이 지원하지 않는 기능은 `#if`가 아니라 `IsSupported`로 묻는다. 새 플랫폼은 어댑터 패키지 하나를 더하는 것으로 끝나야 한다.
-- 실패 상황(응답 지연, 콜백 누락, 지급 전 앱 종료, 결과를 돌려주지 않는 웹 결제)을 가짜 구현으로 골라 재현하고, 테스트로 고정한다.
+- 기능은 **카테고리 패키지**로 나눈다. 게임팀은 필요한 카테고리만 설치한다. 광고만 필요하면 공통 패키지와 광고 패키지만 받는다.
+- 카테고리 안에서 **제공사를 고른다.** 광고라면 AdMob, Unity Ads, AppLovin MAX 중 하나만 쓰거나 여러 개를 함께 쓴다. 여러 개를 쓸 때의 규칙(우선순위 대체, 동시 전송, 단일만 허용)은 카테고리가 정한다(5.3).
+- 제공사마다 **외부 SDK 연결 매뉴얼**을 패키지 안에 둔다. 처음 보는 사람이 매뉴얼만 보고 SDK 설치, 키 설정, 활성화, 동작 확인까지 할 수 있어야 한다(4.4).
+- 게임 코드는 `IAuthService`, `IAnalyticsService`, `IAdService`, `IPurchaseService`, `ICloudSaveService`, `IAchievementService`만 알고, 어떤 제공사와 플랫폼 위에서 도는지는 모른다.
+- 같은 샘플 게임을 Android, Steam(Windows), WebGL로 빌드하고, 플랫폼마다 다른 제공사가 붙는다.
+- 플랫폼이나 설치 상태 때문에 쓸 수 없는 기능은 `#if`가 아니라 `IsSupported`로 묻는다. **새 제공사는 카테고리 패키지에 제공사 폴더 하나(asmdef, 어댑터, 매뉴얼)를 더하는 것으로 끝나야 한다.** 새 카테고리는 패키지 하나를 더하는 것으로 끝나야 한다.
+- 실패 상황(응답 지연, 콜백 누락, 지급 전 앱 종료, 결과를 돌려주지 않는 웹 결제, 한 제공사만 실패)을 가짜 구현으로 골라 재현하고, 테스트로 고정한다.
 - 패키지는 버전 태그로 배포하고, 샘플 프로젝트가 태그로 고정해 설치한다. 버전을 올려 개선점을 받는 과정까지 확인한다.
 - Jenkins에서 테스트를 통과해야 세 플랫폼 빌드와 릴리스 태그가 나간다. WebGL 빌드는 웹에 올려 누구나 열어 볼 수 있게 한다.
 
@@ -21,12 +29,13 @@
 
 | 항목 | 이유와 대신 하는 것 |
 |---|---|
-| Nintendo Switch 등 콘솔 | 개발자 계약과 개발 기기가 없다. 만들지 않았다고 README에 적고, 어댑터 구조로 확장 방법만 설명한다 |
+| Nintendo Switch 등 콘솔 | 개발자 계약과 개발 기기가 없다. 만들지 않았다고 README에 적고, 카테고리와 제공사 구조로 확장 방법만 설명한다 |
 | 실제 결제 | 스토어 등록과 퍼블리셔 키가 없다. Unity IAP 테스트 스토어, 가짜 서버로 흐름만 재현한다. README 첫 부분에 "실결제 없음"을 적는다 |
 | 실제 게임 서버 | 프로세스 안에서 도는 가짜 서버(`FakeBackend`)가 지급, 검증, 중복 방지를 흉내 낸다. 서버 구현 경험으로 말하지 않는다 |
 | Steam 출시와 SteamPipe 업로드 | Valve 테스트 앱(AppID 480)만 쓴다. 자기 앱이 없어 업로드는 하지 않는다 |
 | iOS | 기본 범위 밖. Mac과 Xcode로 여유가 있을 때 선택 단계로 한다 `[확인: 진행 여부]` |
-| 광고 수익화, 미디에이션 | AdMob 테스트 광고 ID로 보상형 광고 하나만 다룬다 |
+| 광고 수익 최적화, SDK 내부 미디에이션 설정 | 제공사별 테스트 광고(테스트 ID, 테스트 모드)로 보상형 광고만 다룬다. 여러 제공사를 함께 쓸 때는 클라이언트에서 제공사를 고르는 우선순위 대체만 한다. 각 SDK 대시보드의 워터폴, 비딩 설정은 매뉴얼에 안내만 한다 |
+| 전면, 배너 광고 | 보상형만 구현한다. `IAdService`는 형식을 더할 수 있게 만들고, 추가 방법을 광고 패키지 README에 적는다 |
 
 ---
 
@@ -34,12 +43,12 @@
 
 | 공고 | 이 프로젝트에서 보여 줄 것 |
 |---|---|
-| 결제, 광고, 로그인 외부 SDK 연동 (Firebase, Adjust) | Firebase Auth와 Analytics, Adjust, AdMob, Unity IAP, Steamworks 어댑터. 이벤트 이름을 SDK별로 바꿔 보내는 매핑 |
+| 결제, 광고, 로그인 외부 SDK 연동 (Firebase, Adjust) | Firebase Auth와 Analytics, Adjust, AdMob, Unity Ads, AppLovin MAX, Unity IAP, Steamworks 어댑터. 이벤트 이름을 SDK별로 바꿔 보내는 매핑 |
 | Steam, WebGL 등 모바일 외 플랫폼 | Steam(480) 로그인과 업적, 오버레이 처리, WebGL에서 JS SDK 연결과 웹 결제 흉내 |
-| 사내 공용 프레임워크 제작과 유지보수 | 코어 패키지와 어댑터 패키지 분리, 버전 규칙, CHANGELOG, 샘플 프로젝트의 버전 업그레이드 |
+| 사내 공용 프레임워크 제작과 유지보수 | 카테고리 패키지 분리, 제공사 선택과 다중 적용, SDK 연결 매뉴얼, 버전 규칙, CHANGELOG, 샘플 프로젝트의 버전 업그레이드 |
 | 멀티플랫폼 빌드 지원 | 한 Jenkins 파이프라인에서 Android, Windows, WebGL 빌드. Gradle 의존성 정리 기록 |
 | Git UPM, Webhook, Jenkins | Git URL과 태그 설치, 푸시 트리거와 빌드 결과 알림 |
-| AI 도구 활용 사례 | `docs/AI.md`에 작업마다 직접 정한 것, 맡긴 것, 확인한 것을 남긴다 (11장) |
+| AI 도구 활용 사례 | `docs/AI.md`에 작업마다 직접 정한 것, 맡긴 것, 확인한 것을 남긴다 (12장) |
 
 실무 경력과 섞지 않는다. 실무 SDK 연동은 모바일(Gamebase, GPGS, Firebase, AdMob, 감마니아 웹 결제)이고, 이 프로젝트는 그 경험을 모바일 외 플랫폼과 공용 패키지 형태로 옮겨 본 개인 작업이다.
 
@@ -51,7 +60,7 @@
 |---|---|
 | Unity | 6000.3.9f1 (Lobby Flow와 같은 버전) |
 | 직렬화 | Force Text, Visible Meta Files |
-| 비동기 | Unity 6 `Awaitable`. UniTask 의존성을 넣지 않는다(설치하는 게임팀에 추가 의존을 강요하지 않기 위해). 순수 로직 계층은 비동기를 쓰지 않는다(5.6) |
+| 비동기 | Unity 6 `Awaitable`. UniTask 의존성을 넣지 않는다(설치하는 게임팀에 추가 의존을 강요하지 않기 위해). 순수 로직 계층은 비동기를 쓰지 않는다(5.7) |
 | UI(샘플만) | `com.frenil.uisystem` (Git URL). 패키지 자체는 UI에 의존하지 않는다 |
 | 빌드 대상 | Android, Windows(Steam), WebGL. iOS는 선택 |
 | CI | 개발 PC의 Jenkins (Lobby Flow와 같은 환경) |
@@ -59,15 +68,19 @@
 
 ### 3.1 외부 SDK와 설치 경로
 
-| SDK | 쓰는 곳 | 설치 경로 | 계정과 키 |
-|---|---|---|---|
-| Firebase Unity SDK (Auth, Analytics) | Android | Google 제공 .tgz를 manifest에 등록 `[확인: 최신 버전과 Unity 6 지원]` | 무료 Firebase 프로젝트. `google-services.json`은 커밋하지 않는다 |
-| Firebase JS SDK (Auth, Analytics) | WebGL | jslib에서 CDN 모듈을 불러온다. Unity SDK는 WebGL을 지원하지 않는다 `[확인]` | 같은 Firebase 프로젝트의 웹 앱 설정. 웹 설정값은 공개돼도 되는 값이지만 저장소에는 예시 파일만 둔다 |
-| Adjust Unity SDK | Android | Git URL UPM `[확인: 공식 UPM 경로와 v5 API]` | Adjust 계정과 앱 토큰, sandbox 환경 `[확인: 개인이 무료로 받을 수 있는지. 안 되면 Adjust 어댑터는 컴파일과 매핑 테스트까지만]` |
-| Google Mobile Ads (AdMob) | Android | OpenUPM 또는 .unitypackage `[확인]` | 계정 없이 Google 공개 테스트 앱 ID와 테스트 광고 단위 ID 사용 |
-| Unity IAP (`com.unity.purchasing`) | Android, 에디터 | Unity 레지스트리 `[확인: 5.x API]` | Play Console 없이 에디터 테스트 스토어. 실기기 실결제 테스트는 하지 않는다 |
-| Steamworks.NET | Windows | Git URL UPM `[확인: 태그]` | 계정 없이 AppID 480. `steam_appid.txt`를 빌드 폴더에 둔다. Steam 클라이언트 실행과 로그인 필요 |
-| External Dependency Manager | Android | Firebase, AdMob이 함께 가져온다 | 없음 |
+"감지"는 제공사 asmdef가 SDK 설치 여부를 아는 방법이다(4.3). 패키지로 설치되는 SDK는 `versionDefines`로 자동 감지하고, `Assets/`로 들어오는 SDK는 Scripting Define Symbol을 넣어 알린다.
+
+| SDK | 카테고리.제공사 | 플랫폼 | 설치 경로 | 감지 | 계정과 키 |
+|---|---|---|---|---|---|
+| Firebase Unity SDK (Auth, Analytics) | auth.firebase, analytics.firebase | Android | Google 제공 .tgz를 manifest에 등록 `[확인: 최신 버전과 Unity 6 지원]` | versionDefines `[확인: .tgz 설치에서 동작]` | 무료 Firebase 프로젝트. `google-services.json`은 커밋하지 않는다 |
+| Firebase JS SDK (Auth, Analytics) | auth.firebase-web, analytics.firebase-web | WebGL | jslib에서 CDN 모듈을 불러온다. Unity SDK는 WebGL을 지원하지 않는다 `[확인]` | 없음(외부 SDK를 C#에서 참조하지 않으므로 항상 컴파일, WebGL에서만 등록) | 같은 Firebase 프로젝트의 웹 앱 설정. 웹 설정값은 공개돼도 되는 값이지만 저장소에는 예시 파일만 둔다 |
+| Adjust Unity SDK | analytics.adjust | Android | Git URL UPM `[확인: 공식 UPM 경로와 v5 API]` | versionDefines | Adjust 계정과 앱 토큰, sandbox 환경 `[확인: 개인이 무료로 받을 수 있는지. 안 되면 Adjust 어댑터는 컴파일과 매핑 테스트까지만]` |
+| Google Mobile Ads (AdMob) | ads.admob | Android | OpenUPM 우선, 안 되면 .unitypackage `[확인]` | versionDefines 또는 심볼 `PS_SDK_ADMOB` | 계정 없이 Google 공개 테스트 앱 ID와 테스트 광고 단위 ID 사용 |
+| Unity Ads / LevelPlay | ads.unity-ads | Android | Unity 레지스트리 `[확인: com.unity.ads가 아직 지원되는지, LevelPlay(com.unity.services.levelplay)로 옮겨야 하는지. 옮기면 제공사 ID는 그대로 두고 매뉴얼과 어댑터만 바꾼다]` | versionDefines | Unity 대시보드 무료 계정의 Game ID, 테스트 모드 `[확인]` |
+| AppLovin MAX | ads.applovin | Android | AppLovin 제공 UPM 레지스트리 또는 .unitypackage `[확인]` | versionDefines 또는 심볼 `PS_SDK_APPLOVIN` | AppLovin 무료 계정의 SDK 키, 테스트 기기 등록 `[확인: 개인 계정 발급 가능 여부. 안 되면 컴파일과 가짜 SDK 테스트까지만]` |
+| Unity IAP (`com.unity.purchasing`) | purchase.unity-iap | Android, 에디터 | Unity 레지스트리 `[확인: 5.x API]` | versionDefines | Play Console 없이 에디터 테스트 스토어. 실기기 실결제 테스트는 하지 않는다 |
+| Steamworks.NET | auth.steam, purchase.steam-sim, cloudsave.steam-cloud, achievements.steam | Windows | Git URL UPM `[확인: 태그]` | versionDefines | 계정 없이 AppID 480. `steam_appid.txt`를 빌드 폴더에 둔다. Steam 클라이언트 실행과 로그인 필요 |
+| External Dependency Manager | (공통) | Android | Firebase, AdMob, AppLovin이 함께 가져온다 | 해당 없음 | 없음 |
 
 ---
 
@@ -75,50 +88,160 @@
 
 ### 4.1 분할 기준
 
-게임팀은 필요한 어댑터만 설치한다. 코어는 외부 SDK를 하나도 참조하지 않는다. 어댑터 하나를 설치하지 않아도 나머지는 컴파일된다.
+두 단계로 나눈다. **1단계는 카테고리 패키지**, **2단계는 카테고리 안의 제공사 어셈블리**다.
 
-| 패키지 | 내용 | 외부 의존 |
+- 게임팀은 공통 패키지와 필요한 카테고리 패키지만 설치한다. 카테고리 패키지끼리는 서로 참조하지 않는다. 광고 패키지 하나만 설치해도 컴파일된다.
+- 제공사 어댑터는 카테고리 패키지 안에 제공사별 asmdef로 들어 있다. 해당 SDK가 설치돼 있을 때만 컴파일된다(4.3). 게임팀은 원하는 SDK를 설치하고 프로필에 제공사를 등록하는 것으로 고른다.
+- 공통 패키지는 외부 SDK를 하나도 필수로 참조하지 않는다. SDK가 없어도 컴파일된다.
+
+| 패키지 | 내용 | 필수 의존 |
 |---|---|---|
-| `com.frenil.platform-services` | 서비스 인터페이스, 결과와 오류 타입, 설치 진입점, 미지급 대기열, 폴링 정책, 이벤트 매핑 표, 수명 처리 | 없음 |
-| `com.frenil.platform-services.testing` | 가짜 구현 전부, `FakeBackend`, 시나리오 주입, 디버그 패널 | 코어 |
-| `com.frenil.platform-services.firebase` | Firebase Auth와 Analytics 어댑터 (Android) | 코어, Firebase Unity SDK |
-| `com.frenil.platform-services.firebase-web` | jslib와 Firebase JS SDK 어댑터, WebGL 저장 동기화 | 코어 |
-| `com.frenil.platform-services.adjust` | Adjust 어댑터, 이벤트 토큰 매핑 | 코어, Adjust SDK |
-| `com.frenil.platform-services.admob` | 보상형 광고 어댑터 | 코어, Google Mobile Ads |
-| `com.frenil.platform-services.unity-iap` | Unity IAP 결제 어댑터 | 코어, Unity IAP |
-| `com.frenil.platform-services.steam` | Steam 로그인, 업적, 오버레이, Cloud, 결제 흐름 흉내 | 코어, Steamworks.NET |
+| `com.frenil.platform-services` | 공통: `Result`, 오류 범주, 서비스 상태, 제공사 등록과 조합, 프로필, 초기화 순서, 수명 처리, 메인 스레드 전달, 플레이어 식별(`IPlayerContext`), 공유 SDK 초기화(Firebase, Steamworks), 설정 창 | 없음 |
+| `com.frenil.platform-services.auth` | 계정: `IAuthService`, 서버 검증 흐름 | 공통 |
+| `com.frenil.platform-services.analytics` | 분석: `IAnalyticsService`, `AnalyticsSchema`, 이벤트 매핑, 수집 동의 | 공통 |
+| `com.frenil.platform-services.ads` | 광고: `IAdService`, 다중 제공사 우선순위 대체, 보상 대기열, 광고 위치(placement) 매핑 | 공통 |
+| `com.frenil.platform-services.purchase` | 결제: `IPurchaseService`, 미지급 대기열, 결제 상태 전이, 웹 결제 폴링 정책 | 공통 |
+| `com.frenil.platform-services.cloudsave` | 저장: `ICloudSaveService`, 저장 형식 버전, 충돌 규칙 | 공통 |
+| `com.frenil.platform-services.achievements` | 업적: `IAchievementService` | 공통 |
+| `com.frenil.platform-services.testing` | `FakeBackend`, 시나리오 주입, 디버그 패널. 카테고리별 부분은 해당 카테고리 패키지가 설치돼 있을 때만 컴파일 | 공통 |
 
-- 레지스트리에 없는 SDK(.tgz, .unitypackage로 들어오는 것)는 `package.json`의 `dependencies`에 적을 수 없다. 어댑터 README에 "설치 전제"로 적고, asmdef의 `versionDefines`와 `defineConstraints`로 SDK가 없으면 어댑터 어셈블리가 컴파일되지 않게 한다. 이 방식이 .tgz 설치 SDK에도 동작하는지 첫 단계에서 확인한다 `[확인]`.
-- 어댑터 패키지는 같은 저장소에 두고 버전을 함께 올린다(5장). 따로 올리는 이득보다 호환 조합을 관리하는 비용이 크다고 본다.
+- 광고 보상과 결제 지급은 서버 요청에 사용자 ID가 필요하다. 이를 위해 광고, 결제 패키지가 계정 패키지를 요구하지 않는다. 공통 패키지의 `IPlayerContext`에서 현재 사용자 ID를 읽는다. 계정 패키지가 설치돼 있으면 로그인 결과로 채우고, 없으면 게임 코드가 직접 채운다.
+- 모든 패키지는 같은 저장소에 두고 버전을 함께 올린다(10장). 따로 올리는 이득보다 호환 조합을 관리하는 비용이 크다고 본다.
 
-### 4.2 저장소 구조
+### 4.2 카테고리별 제공사
+
+모든 카테고리에 SDK 없이 항상 컴파일되는 `fake` 제공사가 있다. 에디터와 테스트, CI 빌드에서 쓴다.
+
+| 카테고리 | 제공사 ID | 플랫폼 | 외부 SDK |
+|---|---|---|---|
+| auth | `firebase` | Android | Firebase Unity SDK |
+| auth | `firebase-web` | WebGL | Firebase JS SDK (jslib) |
+| auth | `steam` | Windows | Steamworks.NET |
+| analytics | `firebase` | Android | Firebase Unity SDK |
+| analytics | `firebase-web` | WebGL | Firebase JS SDK (jslib) |
+| analytics | `adjust` | Android | Adjust Unity SDK |
+| analytics | `local-log` | 전체 | 없음. Steam처럼 분석 SDK가 없는 플랫폼에서 파일로 남긴다 |
+| ads | `admob` | Android | Google Mobile Ads |
+| ads | `unity-ads` | Android | Unity Ads 또는 LevelPlay `[확인]` |
+| ads | `applovin` | Android | AppLovin MAX |
+| purchase | `unity-iap` | Android, 에디터 | Unity IAP |
+| purchase | `steam-sim` | Windows | Steamworks.NET (오버레이만 실제, 결제는 흉내) |
+| purchase | `web-sim` | WebGL | 없음 (정적 결제 페이지와 폴링) |
+| cloudsave | `local-file` | 전체 | 없음 |
+| cloudsave | `steam-cloud` | Windows | Steamworks.NET |
+| achievements | `steam` | Windows | Steamworks.NET |
+
+- 구현하지 않고 매뉴얼에서 "같은 방법으로 붙인다"고만 설명하는 확장 예: auth `gpgs`, achievements `gpgs`, ads `ironsource`.
+
+### 4.3 카테고리 패키지 내부 구조와 제공사 폴더 규칙
+
+광고 패키지를 예로 든다. 다른 카테고리도 같은 모양이다.
 
 ```
-unity-platform-services/
+com.frenil.platform-services.ads/
+├─ package.json, README.md, CHANGELOG.md, LICENSE.md
+├─ Runtime/
+│  ├─ Core/              순수 로직 (noEngineReferences: 우선순위 선택, 보상 대기열)
+│  └─ Unity/             IAdService, 조합 구현, 제공사 기반 클래스, 단축 진입점
+├─ Providers/
+│  ├─ AdMob/             Frenil.PlatformServices.Ads.AdMob.asmdef + 어댑터 + 등록
+│  │  └─ Editor/         Frenil.PlatformServices.Ads.AdMob.Editor.asmdef (SDK 설정 파일 연결, 같은 조건부 컴파일)
+│  ├─ UnityAds/          Frenil.PlatformServices.Ads.UnityAds.asmdef
+│  ├─ AppLovin/          Frenil.PlatformServices.Ads.AppLovin.asmdef
+│  └─ Fake/              Frenil.PlatformServices.Ads.Fake.asmdef (항상 컴파일)
+├─ Editor/               제공사 카탈로그(ProviderDescriptor), 설정 창의 광고 화면 (SDK 참조 없음, 항상 컴파일)
+├─ Tests/
+│  ├─ Editor/            EditMode
+│  └─ Runtime/           PlayMode (Fake 제공사와 가짜 SDK 콜백으로)
+├─ Documentation~/
+│  ├─ index.md           카테고리 개요, 다중 제공사 규칙, 제공사 목록
+│  └─ providers/
+│     ├─ admob.md
+│     ├─ unity-ads.md
+│     └─ applovin.md
+└─ Samples~/QuickStart/
+```
+
+**제공사 asmdef 규칙**
+
+- 이름: `Frenil.PlatformServices.<카테고리>.<제공사>`.
+- 참조: 카테고리 `Runtime/Unity` 어셈블리와 SDK 어셈블리.
+- `versionDefines`: SDK 패키지 이름을 리소스로 두고 `PS_SDK_<제공사>` 심볼을 정의한다.
+- `defineConstraints: ["PS_SDK_<제공사>"]`: 심볼이 없으면 어셈블리가 컴파일되지 않는다. 그래서 SDK가 없는 제공사는 아무 오류도 내지 않고 빠진다.
+- `includePlatforms`: 제공사가 동작하는 플랫폼만(예: AdMob은 Android와 Editor).
+- SDK가 `.unitypackage`로 `Assets/`에 들어오면 `versionDefines`가 감지하지 못한다. 이때는 Scripting Define Symbols에 같은 `PS_SDK_<제공사>`를 넣는다. 설정 창이 SDK 타입이 있는지 검사하고 심볼을 넣는 버튼을 준다.
+- `[확인]` `defineConstraints`가 같은 asmdef의 `versionDefines` 심볼을 보는지, .tgz로 설치한 SDK에도 동작하는지 M0에서 확인한다.
+- 카테고리 공통 코드(`Runtime/`)는 제공사를 이름으로 알지 않는다. `partial`이나 `#if PS_SDK_*`로 제공사 코드를 공통 클래스에 붙이지 않는다. 쓰지 않는 제공사의 코드가 공통 어셈블리에 남지 않게 하려는 것이다. 제공사는 등록(5.3)으로만 연결된다.
+- SDK가 없는 제공사의 소스 파일은 설치된 패키지 폴더(`Library/PackageCache`)에 읽기 전용으로 남지만 컴파일되지 않아 어셈블리와 빌드에는 들어가지 않는다.
+
+**공유 SDK 초기화**
+
+Firebase와 Steamworks는 여러 카테고리가 함께 쓴다. `FirebaseApp.CheckAndFixDependenciesAsync`, `SteamAPI.Init`, 매 프레임 `SteamAPI.RunCallbacks`, `SteamAPI.Shutdown`이 카테고리마다 중복되면 안 된다. 그래서 공통 패키지의 `Vendors/Firebase/`, `Vendors/Steamworks/`에 같은 조건부 컴파일 규칙의 asmdef를 두고 초기화를 한 번만 한다. 카테고리 제공사(예: `Auth.Steam`, `Achievements.Steam`)는 이 어셈블리를 참조한다.
+
+**새 제공사 추가 절차** (README에 그대로 싣는다)
+
+1. `Providers/<이름>/` 폴더와 asmdef를 만들고 위 규칙대로 심볼과 플랫폼을 정한다.
+2. 카테고리의 제공사 기반 클래스를 상속해 어댑터를 만든다. SDK 콜백은 메인 스레드로 넘긴다(5.5).
+3. 등록 코드를 둔다(5.3).
+4. `Documentation~/providers/<id>.md` 매뉴얼을 4.4 형식으로 쓴다.
+5. 카테고리 Editor 어셈블리의 제공사 카탈로그에 `ProviderDescriptor`를 더한다(설정 항목, 감지 방법, 매뉴얼 경로). SDK 설정 파일 연결과 프로젝트 설정 검사가 필요하면 `Providers/<이름>/Editor/`에 둔다(5.4).
+6. 가짜 SDK 콜백으로 PlayMode 테스트를 더한다.
+
+### 4.4 SDK 연결 매뉴얼
+
+제공사마다 `Documentation~/providers/<제공사 ID>.md` 하나. `Documentation~`는 Unity가 임포트하지 않아 게임 프로젝트를 무겁게 하지 않고, GitHub에서 바로 읽힌다. 설정 창은 제공사마다 매뉴얼 링크를 연다.
+
+모든 매뉴얼은 같은 절을 같은 순서로 가진다.
+
+| 절 | 내용 |
+|---|---|
+| 지원 범위 | 플랫폼, 광고 형식 등 기능 범위, 검증한 SDK 버전과 Unity 버전 |
+| 설치 | SDK 설치 경로(Unity 레지스트리, OpenUPM, Git URL, .tgz, .unitypackage)와 그대로 붙여 넣을 manifest 줄이나 명령 |
+| 계정과 키 | 필요한 계정, 테스트 ID, 키를 넣는 위치, 커밋하지 않을 파일 |
+| 프로젝트 설정 | Android manifest 메타데이터, Gradle과 EDM 설정, 플레이어 설정 |
+| 활성화 | 심볼이 잡혔는지 확인하는 방법, 프로필에 제공사 등록 |
+| 동작 확인 | 테스트 광고 표시, 테스트 로그인 등 첫 성공까지의 단계와 기대 로그 |
+| 함께 쓸 때 | 같은 카테고리의 다른 제공사와 동시에 설치할 때의 충돌(Gradle 라이브러리 버전, manifest 병합, 미디에이션 어댑터 중복)과 해결 |
+| 문제 해결 | 겪은 오류의 원인과 해결. `docs/platform-notes.md`의 해당 항목과 연결 |
+| 제거 | 제공사를 뺄 때 지울 패키지, 심볼, 설정 |
+
+- 직접 따라 해서 성공한 절만 "검증함(날짜, SDK 버전)"으로 표시한다. 따라 하지 않은 절은 `[미검증]`으로 둔다.
+- 카테고리 `Documentation~/index.md`에 제공사 비교표(플랫폼, 필요 계정, 무료 테스트 가능 여부, 함께 쓸 수 있는지)를 둔다.
+
+### 4.5 저장소 구조
+
+저장소 루트가 그대로 Unity 프로젝트다. 패키지 개발과 샘플 게임을 겸한다.
+
+```
+unity-platform-services/          Unity 프로젝트 (개발과 샘플을 겸함)
+├─ Assets/                         샘플 게임 씬, 스크립트, 플랫폼별 프로필 에셋
 ├─ Packages/
+│  ├─ manifest.json
 │  ├─ com.frenil.platform-services/
-│  │  ├─ package.json, README.md, CHANGELOG.md, LICENSE.md
 │  │  ├─ Runtime/
-│  │  │  ├─ Core/          순수 로직 (noEngineReferences: 대기열, 폴링 정책, 상태 머신, 매핑)
-│  │  │  └─ Unity/         Awaitable 래퍼, 설치 진입점, 수명 처리, 메인 스레드 전달
+│  │  │  ├─ Core/          순수 로직 (noEngineReferences: 조합 규칙, 초기화 순서)
+│  │  │  └─ Unity/         Awaitable 래퍼, 진입점, 등록, 수명 처리, 메인 스레드 전달
+│  │  ├─ Vendors/
+│  │  │  ├─ Firebase/      공유 초기화 (Firebase SDK가 있을 때만)
+│  │  │  └─ Steamworks/    공유 초기화 (Steamworks.NET이 있을 때만)
+│  │  ├─ Editor/           설정 창, 프로필 인스펙터
 │  │  ├─ Tests/
-│  │  │  ├─ Editor/        EditMode
-│  │  │  └─ Runtime/       PlayMode
-│  │  └─ Samples~/QuickStart/
-│  ├─ com.frenil.platform-services.testing/
-│  ├─ com.frenil.platform-services.firebase/
-│  ├─ com.frenil.platform-services.firebase-web/
-│  ├─ com.frenil.platform-services.adjust/
-│  ├─ com.frenil.platform-services.admob/
-│  ├─ com.frenil.platform-services.unity-iap/
-│  └─ com.frenil.platform-services.steam/
-├─ Tests.Headless/         Core만 참조하는 .NET 테스트 프로젝트 (Unity 없이 실행)
-├─ Sample/                 샘플 게임 Unity 프로젝트. 패키지를 Git URL과 태그로 설치
-├─ ci/                     Jenkinsfile, 빌드 스크립트, 알림 스크립트
-└─ docs/                   SPEC.md, AI.md, 플랫폼별 기록
+│  │  └─ Documentation~/   전체 개요, 설치 안내, 카테고리 목록
+│  ├─ com.frenil.platform-services.auth/
+│  ├─ com.frenil.platform-services.analytics/
+│  ├─ com.frenil.platform-services.ads/
+│  ├─ com.frenil.platform-services.purchase/
+│  ├─ com.frenil.platform-services.cloudsave/
+│  ├─ com.frenil.platform-services.achievements/
+│  └─ com.frenil.platform-services.testing/
+├─ ProjectSettings/
+├─ Tests.Headless/                 각 패키지의 Runtime/Core만 참조하는 .NET 테스트 프로젝트 (Unity 없이 실행)
+├─ ci/                             Jenkinsfile, 빌드 스크립트, 알림 스크립트
+└─ docs/                           SPEC.md, AI.md, platform-notes.md
 ```
 
-- 개발 중에는 `Sample/Packages/manifest.json`이 `file:../../Packages/...`로 로컬 패키지를 참조한다. 릴리스 확인 단계에서만 Git URL과 태그로 바꿔 실제 설치 경로를 검증한다(5.3).
+- `Packages/` 아래 패키지는 임베디드 패키지로 바로 로드된다. 개발 중에는 이 상태로 쓴다.
+- 실제 설치 경로 검증(10.3)은 저장소 밖의 빈 Unity 프로젝트에서 Git URL과 태그로 설치해 한다.
 - 샘플 씬과 프리팹을 자동으로 만드는 빌더 에디터 코드는 커밋하지 않는다(.gitignore). 빌더가 만든 씬과 프리팹은 커밋한다. 커밋되는 문서에는 빌더를 적지 않는다.
 
 ---
@@ -131,17 +254,20 @@ unity-platform-services/
 
 | 멤버 | 의미 |
 |---|---|
-| `bool IsSupported` | 이 플랫폼에서 쓸 수 있는지. 미지원이면 게임 UI가 기능을 숨긴다 |
+| `bool IsSupported` | 이 플랫폼과 설치 상태에서 쓸 수 있는지. 미지원이면 게임 UI가 기능을 숨긴다 |
 | `ServiceState State` | 초기화 전, 초기화 중, 준비됨, 실패 |
 | `Awaitable<Result> InitializeAsync()` | 초기화. 여러 번 불러도 한 번만 실행된다 |
+| `IReadOnlyList<string> ActiveProviders` | 실제로 동작 중인 제공사 ID. 디버그 패널과 로그용 |
 
-| 서비스 | 주요 동작 |
-|---|---|
-| `IAuthService` | 로그인, 로그아웃, 현재 사용자 ID, 서버 검증용 토큰 얻기, 로그인 상태 변경 이벤트 |
-| `IAnalyticsService` | `Track(eventName, params)`, 사용자 속성, 수집 동의 상태 |
-| `IAdService` | 보상형 광고 준비 여부, 불러오기, 표시. 결과는 완료, 중도 닫음, 실패로 나눈다 |
-| `IPurchaseService` | 상품 목록, 구매, 미지급 복구, 구매 결과 이벤트 |
-| `ICloudSaveService` | 슬롯 저장과 불러오기, 저장 시각과 버전 |
+| 서비스 | 패키지 | 주요 동작 |
+|---|---|---|
+| `IAuthService` | auth | 로그인, 로그아웃, 현재 사용자 ID, 서버 검증용 토큰 얻기, 로그인 상태 변경 이벤트 |
+| `IAnalyticsService` | analytics | `Track(eventName, params)`, 사용자 속성, 수집 동의 상태 |
+| `IAdService` | ads | 광고 위치별 보상형 광고 준비 여부, 불러오기, 표시. 결과는 완료, 중도 닫음, 실패로 나누고 표시한 제공사를 담는다 |
+| `IPurchaseService` | purchase | 상품 목록, 구매, 미지급 복구, 구매 결과 이벤트 |
+| `ICloudSaveService` | cloudsave | 슬롯 저장과 불러오기, 저장 시각과 버전 |
+| `IAchievementService` | achievements | 업적 달성, 진행도, 목록 |
+| `IPlayerContext` | 공통 | 현재 사용자 ID와 변경 이벤트. auth가 있으면 auth가 채우고, 없으면 게임이 채운다 |
 
 ### 5.2 결과와 오류
 
@@ -150,37 +276,135 @@ unity-platform-services/
 | 범주 | 예 | 게임 쪽 기본 안내 |
 |---|---|---|
 | `Cancelled` | 사용자가 결제나 로그인 창을 닫음 | 안내 없음 |
-| `NotSupported` | 플랫폼 미지원 | 기능 숨김 |
+| `NotSupported` | 플랫폼 미지원, 제공사 미설치 | 기능 숨김 |
 | `NotReady` | 광고 미준비, 초기화 전 | 잠시 후 다시 |
 | `Network` | 타임아웃, 오프라인 | 재시도 |
 | `Sdk` | SDK가 돌려준 오류 코드 | 원문 코드를 로그에 남기고 일반 안내 |
 | `Backend` | 서버 검증 실패, 한도 초과 | 서버가 준 사유별 안내 |
 | `Pending` | 결제는 됐을 수 있으나 지급 확인 전 | "확인 중, 확인되면 지급" |
 
-SDK 원문 오류 코드는 `Result`에 함께 담아 버리지 않는다. 게임팀이 문의를 받았을 때 원인을 찾을 수 있어야 한다.
+SDK 원문 오류 코드와 제공사 ID를 `Result`에 함께 담고 버리지 않는다. 게임팀이 문의를 받았을 때 어느 제공사에서 무슨 오류가 났는지 찾을 수 있어야 한다.
 
-### 5.3 설치와 선택
+### 5.3 제공사 등록, 선택, 조합
 
-- 플랫폼별 `PlatformServicesProfile` ScriptableObject가 서비스마다 어떤 어댑터를 쓸지 정한다. 예: Android 프로필은 Auth에 Firebase, Analytics에 Firebase와 Adjust(여러 개 동시 전송), Ads에 AdMob, Purchase에 Unity IAP.
-- 게임 코드는 `PlatformServices.Auth`처럼 진입점에서 꺼내 쓴다. 해당 서비스 어댑터가 없으면 `IsSupported == false`인 빈 구현이 들어간다(null을 돌려주지 않는다).
-- 에디터와 개발 빌드는 프로필 대신 `testing` 패키지의 가짜 구현으로 바꿔 끼울 수 있다(디버그 패널에서 선택).
-- 초기화 순서를 진입점이 정한다: 수집 동의 확인 → Auth → Analytics, Ads, Purchase(병렬) → Purchase의 미지급 복구. 게임 코드는 순서를 몰라도 된다.
+**등록**
 
-### 5.4 스레드와 앱 수명
+- 컴파일된 제공사 어셈블리는 `[RuntimeInitializeOnLoadMethod(SubsystemRegistration)]`로 자기 팩토리를 공통 패키지의 `ProviderRegistry`에 `(카테고리, 제공사 ID)`로 등록한다. 컴파일되지 않은 제공사는 등록도 없다.
+- 설정 창이 보여 주는 제공사 목록은 등록이 아니라 카테고리 Editor 어셈블리의 제공사 카탈로그에서 온다(5.4). SDK가 없어 컴파일되지 않은 제공사도 목록에 나와야 하기 때문이다. "컴파일됐는지"는 제공사 어셈블리가 로드돼 있는지로 판단한다.
+- IL2CPP 코드 제거에 대비해 팩토리와 어댑터 생성자에 `[Preserve]`를 붙인다 `[확인: Android IL2CPP, WebGL 출시 빌드에서 등록이 살아 있는지]`.
+
+**선택**
+
+- 빌드 대상별 `PlatformServicesProfile` ScriptableObject가 카테고리마다 쓸 제공사 ID 목록과 제공사별 설정(앱 키, 광고 위치별 광고 단위 ID 등)을 가진다. 목록 순서가 우선순위다.
+- 예: Android 프로필은 auth `[firebase]`, analytics `[firebase, adjust]`, ads `[admob, applovin, unity-ads]`, purchase `[unity-iap]`, cloudsave `[local-file]`.
+- 프로필에 적었는데 컴파일되지 않은 제공사는 건너뛰고 개발 빌드에서 경고한다. 남는 제공사가 없으면 `IsSupported == false`인 빈 구현이 들어간다(null을 돌려주지 않는다).
+- 키 같은 비밀 값은 프로필에 직접 넣지 않고 커밋하지 않는 별도 에셋이나 빌드 시 주입으로 받는다(11장). 테스트 ID는 프로필에 넣어도 된다.
+
+**조합 방식**
+
+카테고리마다 여러 제공사를 어떻게 함께 쓰는지가 다르다. 카테고리 패키지가 방식을 정하고, 공통 패키지는 방식별 기반 구현을 준다.
+
+| 카테고리 | 여러 제공사 | 방식 | 규칙 |
+|---|---|---|---|
+| auth | 하나만 | 단일 | 플랫폼 계정에 묶인다. 둘 이상 적으면 설정 창이 오류를 표시하고, 런타임은 첫 번째만 쓴다 |
+| analytics | 여러 개 | 동시 전송 | 한 번의 `Track`이 모든 제공사로 간다. 하나가 실패해도 나머지는 계속 보낸다 |
+| ads | 여러 개 | 우선순위 대체 | 6.3 |
+| purchase | 하나만 | 단일 | 스토어가 플랫폼에 묶인다 |
+| cloudsave | 하나만 | 단일 | 저장 원본이 둘이면 충돌 규칙이 복잡해져 허용하지 않는다 |
+| achievements | 하나만 | 단일 | 플랫폼 계정에 묶인다 |
+
+**진입점**
+
+- 게임 코드는 `PlatformServices.Get<IAdService>()` 또는 카테고리 패키지가 주는 단축 진입점(`PlatformAds.Service` 등)으로 서비스를 꺼낸다. 카테고리 패키지를 설치하지 않았으면 해당 타입이 없어 게임 코드가 컴파일되지 않는다. 설치하지 않은 기능은 쓰지 않는다는 뜻이므로 의도한 동작이다.
+- 에디터와 개발 빌드는 디버그 패널에서 카테고리별로 `fake` 제공사로 바꿔 끼울 수 있다.
+
+**초기화 순서**
+
+카테고리는 자기 초기화 단계를 공통 패키지에 알린다. 진입점이 단계 순서대로 초기화하고, 설치되지 않은 카테고리는 건너뛴다. 게임 코드는 순서를 몰라도 된다.
+
+1. 수집 동의 확인
+2. 공유 SDK 초기화(Firebase, Steamworks)
+3. auth
+4. analytics, ads, purchase, cloudsave, achievements (병렬)
+5. purchase의 미지급 복구, ads의 보상 대기열 재요청
+
+### 5.4 설정 창 (에디터)
+
+메뉴 `Window > Frenil > Platform Services`. 공통 패키지의 Editor 어셈블리에 있다. 기능용 에디터 도구이므로 커밋한다. 게임팀은 manifest를 직접 고치지 않고 이 창에서 카테고리와 제공사를 고른다.
+
+창은 세 단계 화면으로 내려간다. 위쪽에 경로 표시(`플랫폼 > 광고 > AdMob`)와 뒤로 가기, 그리고 프로필을 고를 빌드 대상(Android, Windows, WebGL)이 있다.
+
+```
+[1. 플랫폼]                 [2. 카테고리: 광고]           [3. 제공사: AdMob]
+ 광고   [v] ──클릭──▶        AdMob     [v] ──클릭──▶       [SDK 설치 매뉴얼]
+ 결제   [ ]                  Unity Ads [ ]                  Android 앱 ID [________]
+ 계정   [ ]                  AppLovin  [ ]                  iOS 앱 ID     [________]
+ ...                         (우선순위 순서 변경)           광고 위치별 광고 단위 ID
+                                                            [Google Mobile Ads Settings]
+```
+
+**1. 플랫폼 화면 (카테고리 목록)**
+
+- 공통 패키지가 알고 있는 카테고리 6개(auth, analytics, ads, purchase, cloudsave, achievements)를 모두 보여 준다. 설치하지 않은 카테고리도 목록에 나온다.
+- 체크 표시는 해당 카테고리 패키지가 설치돼 있는지다.
+- 카테고리 버튼을 누르면:
+  - 설치 안 됨 → 확인 창 뒤에 카테고리 패키지를 설치한다(`UnityEditor.PackageManager.Client.Add`). 주소는 지금 설치된 공통 패키지와 같은 저장소, 같은 태그에서 `path`만 바꿔 만든다. 그래서 공통 패키지와 카테고리 패키지의 버전이 어긋나지 않는다. 설치되면 카테고리의 공통 스크립트(서비스 인터페이스, 조합, 대기열)가 프로젝트에 들어온다.
+  - 설치됨 → 카테고리 화면으로 이동한다.
+- 카테고리 제거는 카테고리 화면 아래의 제거 버튼으로 한다. 프로필에서 그 카테고리를 쓰고 있으면 함께 지울지 묻는다.
+- `[확인]` 임베디드 패키지(이 저장소에서 개발할 때)와 Git URL로 설치된 경우 모두에서 공통 패키지의 출처와 태그를 읽어 같은 태그의 주소를 만들 수 있는지(`PackageInfo.FindForAssembly`).
+
+**2. 카테고리 화면 (제공사 목록)**
+
+- 이 카테고리가 지원하는 제공사를 모두 보여 준다. SDK가 없어 컴파일되지 않은 제공사도 나와야 하므로, 제공사 목록은 카테고리 패키지의 Editor 어셈블리에 있는 **제공사 카탈로그**(`ProviderDescriptor`: ID, 표시 이름, 플랫폼, SDK 감지 방법, SDK 패키지 이름, 매뉴얼 경로, 설정 항목)에서 읽는다. Editor 어셈블리는 SDK를 참조하지 않아 항상 컴파일된다.
+- 제공사마다 상태를 하나로 보여 준다.
+
+  | 상태 | 뜻 |
+  |---|---|
+  | SDK 없음 | SDK가 감지되지 않아 제공사 어셈블리가 컴파일되지 않았다 |
+  | 심볼 필요 | SDK가 `Assets/`에 있지만 `PS_SDK_*` 심볼이 없어 컴파일되지 않았다. 제공사 화면에서 심볼을 넣는다 |
+  | 설치됨 | SDK가 있고 컴파일됐지만 현재 빌드 대상 프로필에 등록되지 않았다 |
+  | 적용됨 | 프로필에 등록돼 실행 때 쓰인다 (체크 표시) |
+  | 설정 필요 | 적용됐지만 필수 설정(앱 ID 등)이 비었거나 프로젝트 설정 검사가 실패했다 |
+
+- 체크 표시를 켜고 끄면 현재 빌드 대상 프로필에 제공사를 등록하거나 뺀다. SDK 없음 상태에서는 켤 수 없고, 매뉴얼로 안내한다.
+- 조합 방식이 우선순위 대체인 카테고리(ads)는 적용된 제공사의 순서를 바꿀 수 있다. 단일 카테고리는 하나만 켤 수 있다.
+- 제공사 이름을 누르면 제공사 화면으로 이동한다.
+
+**3. 제공사 화면 (SDK 설정)**
+
+- **SDK 설치 매뉴얼** 버튼: 설치된 패키지 안의 `Documentation~/providers/<id>.md`를 기본 프로그램으로 연다. 같은 문서의 GitHub 주소(현재 태그)도 함께 보여 준다. 매뉴얼에 SDK 다운로드 링크와 세팅 방법이 들어 있다(4.4).
+- **SDK 설치** 버튼: SDK가 UPM으로 설치되는 경우(Unity 레지스트리, Git URL, OpenUPM 같은 scoped registry)에만 보인다. `.unitypackage`로 받는 SDK는 버튼 대신 매뉴얼의 설치 절로 안내한다.
+- **설정 입력**: 제공사 카탈로그의 설정 항목대로 입력란을 만든다. AdMob이면 Android 앱 ID, iOS 앱 ID, 광고 위치별 광고 단위 ID, 테스트 모드. 값은 제공사별 설정 에셋(`Assets/PlatformServices/Settings/<카테고리>/<제공사>.asset`)에 저장하고 프로필이 참조한다. iOS 값은 지금 범위 밖이지만 입력과 저장은 받는다.
+- **SDK 설정 파일 연결**: SDK가 자체 설정 파일을 쓰는 경우(AdMob의 `GoogleMobileAdsSettings`, Firebase의 `google-services.json`, AppLovin의 설정 에셋) 그 파일을 찾아 선택하는 버튼을 둔다. 파일이 없으면 만드는 방법을 매뉴얼 해당 절로 안내한다.
+  - 이 창의 값과 SDK 설정 파일의 값이 다르면 경고하고, "SDK 설정에 반영" 버튼으로 이 창의 값을 SDK 설정에 쓴다. 기준 값은 이 창(설정 에셋)이다.
+  - SDK 설정 파일을 읽고 쓰는 코드는 SDK 타입을 알아야 하므로 제공사의 Editor 어셈블리(`Providers/<제공사>/Editor/`, 런타임 어셈블리와 같은 조건부 컴파일)에 둔다. SDK가 없으면 이 버튼들은 비활성화된다.
+  - `[확인]` 각 SDK 설정 파일의 위치와 형식(SDK 버전마다 바뀔 수 있어 매뉴얼에 검증한 버전을 적는다).
+- **검사**: 프로젝트 설정 검사(Android manifest의 앱 ID, `steam_appid.txt` 후처리 등)를 돌리고, 실패 항목에 매뉴얼의 해당 절 링크를 단다.
+- **심볼**: `Assets/`로 설치된 SDK면 SDK 타입이 있는지 검사하고 `PS_SDK_<제공사>` 심볼을 넣고 빼는 버튼을 준다.
+
+**비밀 값**
+
+- 테스트 ID와 공개돼도 되는 앱 ID는 설정 에셋에 저장해 커밋해도 된다.
+- 비밀 값(Adjust 앱 토큰, AppLovin SDK 키 등)은 입력란 옆에 "커밋 안 함"을 표시하고, `UserSettings/`처럼 커밋되지 않는 곳에 저장한다. CI는 Jenkins Credentials로 같은 값을 넣는다(11장).
+
+### 5.5 스레드와 앱 수명
 
 - SDK 콜백은 메인 스레드가 아닐 수 있다. 어댑터는 콜백을 받으면 메인 스레드로 넘긴 뒤 이벤트를 내보낸다. 게임 코드가 받는 모든 이벤트와 `Awaitable` 완료는 메인 스레드다.
 - 앱 일시정지와 복귀(`OnApplicationPause`, `OnApplicationFocus`), Steam 오버레이 열림과 닫힘을 `ILifecycleSource` 하나로 모은다. 로그인 창, 광고, 결제 창 때문에 백그라운드로 갔다 오는 동안 진행 중인 요청을 실패로 판정하지 않는다.
 - WebGL에는 스레드가 없다. `Task.Run`, 스레드 풀, 블로킹 대기를 쓰지 않는다.
 
-### 5.5 이벤트 매핑
+### 5.6 이벤트 매핑
+
+analytics 패키지가 맡는다.
 
 - 게임은 공통 이벤트 이름만 쓴다(`purchase_completed`, `ad_reward_granted`, `stage_cleared` 등). 이름과 파라미터는 `AnalyticsSchema` 에셋 하나에 정의한다.
-- 어댑터별 매핑: Firebase는 이름 규칙(영문 소문자, 길이 제한)에 맞춘 이름, Adjust는 대시보드에서 발급한 이벤트 토큰. 매핑이 없는 이벤트는 그 어댑터로 보내지 않고 개발 빌드에서 경고한다.
+- 제공사별 매핑: Firebase는 이름 규칙(영문 소문자, 길이 제한)에 맞춘 이름, Adjust는 대시보드에서 발급한 이벤트 토큰. 매핑이 없는 이벤트는 그 제공사로 보내지 않고 개발 빌드에서 경고한다.
 - 스키마에 없는 이름을 `Track`에 넘기면 개발 빌드에서 오류 로그, 출시 빌드에서 무시한다. EditMode 테스트가 스키마와 매핑 표의 누락을 검사한다.
+- ads, purchase 패키지는 analytics 패키지를 참조하지 않는다. 광고, 결제 결과는 공통 패키지의 이벤트 통로로 내보내고, analytics 패키지가 설치돼 있으면 그것을 받아 기록한다.
 
-### 5.6 순수 로직 계층
+### 5.7 순수 로직 계층
 
-미지급 대기열, 폴링 정책, 결제 상태 전이, 이벤트 매핑 검사는 `Runtime/Core`(엔진 참조 없음)에 둔다.
+조합 규칙과 초기화 순서(공통), 우선순위 선택과 보상 대기열(ads), 미지급 대기열과 폴링 정책과 결제 상태 전이(purchase), 이벤트 매핑 검사(analytics), 저장 충돌 규칙(cloudsave)은 각 패키지의 `Runtime/Core`(엔진 참조 없음)에 둔다.
 
 - 시간은 `IClock`으로 주입한다. 비동기를 쓰지 않고, 호출할 때마다 상태와 "다음에 할 일"을 돌려주는 상태 머신으로 만든다. 그래서 지연과 타임아웃 시나리오를 실제로 기다리지 않고 테스트한다.
 - `Tests.Headless`에서 Unity 없이 실행한다. 이전 패키지(MVVM, Stat, RedDot)와 같은 방식이다.
@@ -189,38 +413,66 @@ SDK 원문 오류 코드는 `Result`에 함께 담아 버리지 않는다. 게�
 
 ## 6. 기능별 동작 규칙
 
-### 6.1 로그인
+### 6.1 계정 (auth)
 
-| 플랫폼 | 어댑터 | 규칙 |
+| 플랫폼 | 제공사 | 규칙 |
 |---|---|---|
-| Android | Firebase Auth (익명 로그인, Google 계정 연결은 선택) | 로그인 창이 떠서 앱이 백그라운드로 가도 요청을 유지한다 |
-| Steam | Steamworks | Steam 클라이언트가 꺼져 있거나 로그인 안 됐으면 초기화 실패와 안내. 서버 검증용 인증 티켓을 얻어 `FakeBackend`에 넘긴다. 실제 Steam Web API 검증은 퍼블리셔 키가 없어 하지 않는다 |
-| WebGL | Firebase JS (익명, Google 팝업은 선택) | 브라우저는 사용자 클릭 안에서 연 팝업만 허용한다. Unity 입력 처리는 그 문맥 밖이라 팝업이 막힐 수 있다. 버튼 클릭을 JS 쪽에서 받아 여는 방식을 시험한다 `[확인]` |
+| Android | `firebase` (익명 로그인, Google 계정 연결은 선택) | 로그인 창이 떠서 앱이 백그라운드로 가도 요청을 유지한다 |
+| Steam | `steam` | Steam 클라이언트가 꺼져 있거나 로그인 안 됐으면 초기화 실패와 안내. 서버 검증용 인증 티켓을 얻어 `FakeBackend`에 넘긴다. 실제 Steam Web API 검증은 퍼블리셔 키가 없어 하지 않는다 |
+| WebGL | `firebase-web` (익명, Google 팝업은 선택) | 브라우저는 사용자 클릭 안에서 연 팝업만 허용한다. Unity 입력 처리는 그 문맥 밖이라 팝업이 막힐 수 있다. 버튼 클릭을 JS 쪽에서 받아 여는 방식을 시험한다 `[확인]` |
 
-- 로그인 성공 뒤 서버 검증 단계를 반드시 거친다: SDK가 준 토큰 → `FakeBackend.VerifyLogin` → 게임 사용자 ID. 실무의 "SDK 확인 뒤 서버 검증" 구조와 같다.
+- 로그인 성공 뒤 서버 검증 단계를 반드시 거친다: SDK가 준 토큰 → `FakeBackend.VerifyLogin` → 게임 사용자 ID → `IPlayerContext`. 실무의 "SDK 확인 뒤 서버 검증" 구조와 같다.
 
-### 6.2 분석과 어트리뷰션
+### 6.2 분석과 어트리뷰션 (analytics)
 
-- 수집 동의 전에는 어떤 SDK에도 이벤트를 보내지 않는다. 동의 전 이벤트는 버린다(보관했다 보내지 않는다).
-- 한 번의 `Track`이 프로필에 등록된 모든 분석 어댑터로 간다. 어댑터 하나가 실패해도 다른 어댑터 전송은 계속한다.
-- Steam은 데스크톱용 Firebase Analytics가 없다 `[확인]`. 로컬 파일 로그 어댑터로 대신하고, 이 사실을 README에 적는다.
+- 수집 동의 전에는 어떤 제공사에도 이벤트를 보내지 않는다. 동의 전 이벤트는 버린다(보관했다 보내지 않는다).
+- 한 번의 `Track`이 프로필에 등록된 모든 분석 제공사로 간다(5.3 동시 전송).
+- Steam은 데스크톱용 Firebase Analytics가 없다 `[확인]`. `local-log` 제공사로 대신하고, 이 사실을 README에 적는다.
 - Adjust는 sandbox 환경에서만 보낸다. 출시 빌드 설정으로도 production을 쓰지 않는다.
 
-### 6.3 보상형 광고
+### 6.3 보상형 광고 (ads)
+
+| 플랫폼 | 제공사 |
+|---|---|
+| Android | `admob`, `unity-ads`, `applovin` 중 하나 또는 여러 개 |
+| Steam, WebGL | 없음. `IsSupported == false`, 샘플 UI에서 광고 버튼 숨김 |
+
+**광고 위치(placement)**
+
+- 게임은 공통 이름(`reward_daily`, `reward_revive` 등)으로 광고를 요청한다. 제공사별 실제 광고 단위 ID는 프로필에서 위치마다 매핑한다.
+- 어떤 위치에 매핑이 없는 제공사는 그 위치에서만 건너뛴다.
+
+**여러 제공사를 함께 쓸 때 (우선순위 대체)**
+
+- 초기화: 등록된 모든 광고 제공사를 병렬로 초기화한다. 하나가 실패해도 나머지로 계속한다.
+- 불러오기: 위치마다 제공사별로 하나씩 미리 불러 둔다. 표시하거나 실패한 제공사는 다시 불러온다.
+- 준비 여부: 어느 제공사든 하나라도 준비되면 준비됨이다.
+- 표시: 우선순위 순서로 준비된 첫 제공사로 표시한다. 그 제공사가 표시에 실패하면 같은 요청 안에서 다음 준비된 제공사로 넘긴다. 모두 실패하면 `Sdk` 오류(마지막 제공사의 원문 코드와 시도한 제공사 목록 포함).
+- 결과에 표시한 제공사 ID를 담는다. 시청 ID는 `제공사 ID + SDK 거래 값`으로 만들어 서버 중복 지급 방지 키로 쓴다.
+- 분석 이벤트 `ad_reward_granted`에 `ad_provider` 파라미터를 붙인다.
+- 제공사 하나만 등록하면 대체 없이 그 제공사만 쓴다. 같은 코드 경로를 탄다.
+
+**주의 (매뉴얼 "함께 쓸 때"에 싣는다)**
+
+- AdMob, AppLovin MAX, LevelPlay는 각자 미디에이션 플랫폼이다. 이 패키지의 우선순위 대체는 클라이언트에서 SDK를 고르는 것이고 SDK 내부 미디에이션을 대신하지 않는다. 실무에서는 미디에이션 SDK 하나를 쓰는 것이 기본이고, 다중 등록은 SDK 교체 기간의 대체나 비교 용도로 안내한다.
+- 한 미디에이션 SDK 안의 네트워크 어댑터와 다른 SDK를 함께 설치하면(예: AppLovin MAX의 AdMob 어댑터와 Google Mobile Ads 직접 설치) Android 라이브러리 중복이나 버전 충돌이 날 수 있다. 실제로 겪은 조합과 해결을 매뉴얼에 적는다.
+
+**동작 규칙**
 
 | 상황 | 기대 동작 |
 |---|---|
 | 광고 준비 전 버튼 | 버튼 비활성, 불러오기 진행 |
-| 끝까지 시청 | `FakeBackend.GrantAdReward(광고상품ID, 시청ID)` 요청, 서버 성공 뒤에만 보상 표시 |
-| 중간에 닫음 | 보상 없음, 안내 없음 |
-| 표시 실패 | `Sdk` 오류, 다음 광고 불러오기 |
+| 끝까지 시청 | `FakeBackend.GrantAdReward(광고위치, 시청ID)` 요청, 서버 성공 뒤에만 보상 표시 |
+| 중간에 닫음 | 보상 없음, 안내 없음. 다음 제공사로 넘기지 않는다 |
+| 우선순위 1번 미준비, 2번 준비 | 2번으로 표시 |
+| 1번 표시 실패 | 같은 요청에서 다음 준비된 제공사로 표시. 1번은 다시 불러온다 |
+| 모든 제공사 표시 실패 | `Sdk` 오류, 모두 다시 불러온다 |
 | 시청 완료 뒤 보상 요청 응답 없음 | 대기열에 남겨 재요청. 같은 시청ID는 서버가 한 번만 지급 |
 | 광고 표시 중 앱 일시정지와 복귀 | 시청 결과를 그대로 처리 |
-| Steam, WebGL | `IsSupported == false`, 샘플 UI에서 광고 버튼 숨김 |
 
 - 광고 중에는 게임 오디오를 멈추고 시간 흐름(방치 보상 계산)은 유지한다.
 
-### 6.4 결제
+### 6.4 결제 (purchase)
 
 **공통 규칙** (실무 Gamebase 구조를 다시 구현하되, 실무에서 확인하지 못한 영속화를 추가)
 
@@ -233,11 +485,11 @@ SDK 원문 오류 코드는 `Result`에 함께 담아 버리지 않는다. 게�
 
 **플랫폼별 흐름**
 
-| 플랫폼 | 어댑터 | 흐름 |
+| 플랫폼 | 제공사 | 흐름 |
 |---|---|---|
-| Android, 에디터 | Unity IAP | 스토어 결제 → 영수증 콜백 → 디스크 저장 → 지급 요청 → 확인 뒤 구매 확정(Confirm). 에디터는 테스트 스토어 |
-| Steam | 결제 흐름 흉내 | 서버가 주문 생성 → 오버레이에 결제 승인 표시(흉내) → 승인 콜백 → 서버가 결제 확정 → 지급. 실제 Steam 결제 API는 퍼블리셔 키가 필요해 쓰지 않는다. 오버레이가 열린 동안 게임 입력 정지 처리는 실제 오버레이로 시험한다 |
-| WebGL | 웹 결제 흉내 | 서버가 주문 생성 → 새 탭에 결제 페이지(정적 HTML) → **앱은 결과를 받지 못한다** → 서버에 주문 상태를 폴링 → 확인되면 지급하고 대기 해제 |
+| Android, 에디터 | `unity-iap` | 스토어 결제 → 영수증 콜백 → 디스크 저장 → 지급 요청 → 확인 뒤 구매 확정(Confirm). 에디터는 테스트 스토어 |
+| Steam | `steam-sim` | 서버가 주문 생성 → 오버레이에 결제 승인 표시(흉내) → 승인 콜백 → 서버가 결제 확정 → 지급. 실제 Steam 결제 API는 퍼블리셔 키가 필요해 쓰지 않는다. 오버레이가 열린 동안 게임 입력 정지 처리는 실제 오버레이로 시험한다 |
+| WebGL | `web-sim` | 서버가 주문 생성 → 새 탭에 결제 페이지(정적 HTML) → **앱은 결과를 받지 못한다** → 서버에 주문 상태를 폴링 → 확인되면 지급하고 대기 해제 |
 
 **WebGL 폴링 정책** (초기값, 구현하며 조정하고 기록한다)
 
@@ -245,22 +497,31 @@ SDK 원문 오류 코드는 `Result`에 함께 담아 버리지 않는다. 게�
 - 최대 대기 120초. 넘으면 대기를 풀고 "결제 확인 중, 확인되면 지급된다"를 안내한다. 주문은 대기열에 남기고 다음 실행 때 다시 조회한다.
 - 같은 결제 페이지를 여러 번 열어 한정 상품을 동시에 결제하는 경우를 시나리오로 재현하고, 서버 수량 검사로 막히는지 확인한다.
 
-### 6.5 저장
+### 6.5 저장 (cloudsave)
 
-| 플랫폼 | 저장소 | 규칙 |
+| 플랫폼 | 제공사 | 규칙 |
 |---|---|---|
-| Android | 로컬 파일 | 클라우드 없음 (Firebase 저장소는 범위 밖) |
-| Steam | Steam Cloud (Remote Storage) `[확인: AppID 480에서 쓸 수 있는지. 안 되면 로컬 파일과 충돌 규칙 테스트만]` | 로컬과 클라우드 중 저장 버전이 높은 쪽. 같은 버전에 내용이 다르면 유저에게 선택 |
-| WebGL | `persistentDataPath`(IndexedDB) | 저장 뒤 브라우저 저장소 동기화가 필요한지 확인하고, 필요하면 jslib로 동기화 `[확인: Unity 6 기본 동작]` |
+| Android | `local-file` | 클라우드 없음 (Firebase 저장소는 범위 밖) |
+| Steam | `steam-cloud` `[확인: AppID 480에서 쓸 수 있는지. 안 되면 local-file과 충돌 규칙 테스트만]` | 로컬과 클라우드 중 저장 버전이 높은 쪽. 같은 버전에 내용이 다르면 유저에게 선택 |
+| WebGL | `local-file` (`persistentDataPath`, IndexedDB) | 저장 뒤 브라우저 저장소 동기화가 필요한지 확인하고, 필요하면 jslib로 동기화 `[확인: Unity 6 기본 동작]` |
 
 - 저장 파일에는 형식 버전을 넣는다. 이전 형식을 읽으면 변환하고, 미래 형식(더 높은 버전)은 읽지 않고 안내한다.
-- 저장소 구현은 범위가 넘치면 가장 먼저 줄인다(9장).
+- 저장 구현은 범위가 넘치면 가장 먼저 줄인다(13장).
+
+### 6.6 업적 (achievements)
+
+| 플랫폼 | 제공사 | 규칙 |
+|---|---|---|
+| Steam | `steam` | AppID 480에 정의된 업적으로 달성과 초기화를 시험한다 `[확인: 480의 업적 목록]` |
+| Android, WebGL | 없음 | `IsSupported == false`. GPGS 업적은 매뉴얼에 확장 예로만 적는다 |
 
 ---
 
 ## 7. 가짜 구현과 시나리오
 
-`com.frenil.platform-services.testing`이 제공한다. 실제 어댑터와 같은 인터페이스를 구현한다.
+- 카테고리마다 `fake` 제공사가 카테고리 패키지 안(`Providers/Fake/`)에 있다. 실제 제공사와 같은 기반 클래스를 쓰고, 지연, 콜백 누락, 다른 스레드 콜백, 실패를 주입할 수 있다.
+- 광고는 `fake` 제공사를 여러 개(`fake-a`, `fake-b`) 등록할 수 있어 다중 제공사 대체를 SDK 없이 시험한다.
+- `com.frenil.platform-services.testing`은 `FakeBackend`, 시나리오 주입, 디버그 패널을 준다. 카테고리별 서버 기능(광고 보상, 결제 지급 등)은 `Runtime/<카테고리>/` asmdef에 두고, 해당 카테고리 패키지가 설치됐을 때만 컴파일한다(4.3과 같은 `versionDefines` 방식).
 
 ### 7.1 FakeBackend
 
@@ -273,17 +534,19 @@ SDK 원문 오류 코드는 `Result`에 함께 담아 버리지 않는다. 게�
 
 | 시나리오 | 주입 위치 |
 |---|---|
-| 응답 지연 n초 | FakeBackend, 가짜 SDK |
+| 응답 지연 n초 | FakeBackend, fake 제공사 |
 | 지급은 됐는데 응답 유실 | FakeBackend |
-| SDK 콜백 누락 | 가짜 SDK |
-| 결제 성공 직후 앱 종료 | 가짜 SDK와 디스크 대기열 (PlayMode에서 서비스 재생성으로 재현) |
-| 결과를 돌려주지 않는 웹 결제 | 가짜 웹 결제 |
+| SDK 콜백 누락 | fake 제공사 |
+| 결제 성공 직후 앱 종료 | fake 제공사와 디스크 대기열 (PlayMode에서 서비스 재생성으로 재현) |
+| 결과를 돌려주지 않는 웹 결제 | `web-sim` 제공사의 가짜 결제 페이지 |
 | 한정 상품 동시 결제 | FakeBackend |
-| 광고 중도 닫음, 표시 실패 | 가짜 광고 |
+| 광고 중도 닫음, 표시 실패 | fake 광고 제공사 |
+| 광고 제공사 하나만 실패 | `fake-a` 실패, `fake-b` 정상 |
+| 분석 제공사 하나만 실패 | fake 분석 제공사 둘 중 하나 실패 |
 | 로그인 중 앱 백그라운드 | 수명 이벤트 주입 |
 | 오프라인 시작 | 네트워크 상태 주입 |
 
-- 개발 빌드에는 디버그 패널을 넣어 시나리오를 고르고 실행 결과를 화면에 남긴다. 촬영과 시연에 쓴다.
+- 개발 빌드에는 디버그 패널을 넣어 카테고리별 제공사 교체와 시나리오를 고르고 실행 결과를 화면에 남긴다. 촬영과 시연에 쓴다.
 - **모의 실패로 확인한 것과 실제 SDK, 실제 기기에서 확인한 것은 결과 기록에서 따로 적는다.** (Lobby Flow와 같은 원칙)
 
 ---
@@ -299,30 +562,39 @@ SDK 원문 오류 코드는 `Result`에 함께 담아 버리지 않는다. 게�
 | 웹 결제, 120초 초과 | 안내 후 대기 해제, 다음 실행에 재조회로 지급 | Headless, WebGL 빌드 |
 | 한정 상품 동시 결제 | 수량을 넘는 주문은 서버에서 거절 | Headless |
 | 광고 시청 완료 후 보상 응답 유실 | 같은 시청 ID로 한 번만 지급 | Headless, PlayMode |
+| 광고 1번 제공사 미준비 또는 표시 실패 | 2번 제공사로 표시, 결과에 2번 ID | Headless(우선순위 선택), PlayMode(fake-a, fake-b) |
+| 광고 제공사 실제 조합 | AdMob과 AppLovin을 함께 설치하고 빌드, 테스트 광고가 우선순위대로 뜬다 `[확인: 계정]` | Android 실기기 |
 | 광고 미지원 플랫폼 | 버튼 숨김, 호출해도 `NotSupported` | PlayMode, 각 플랫폼 빌드 |
-| 동의 전 분석 이벤트 | 어떤 어댑터로도 가지 않는다 | PlayMode |
+| 동의 전 분석 이벤트 | 어떤 제공사로도 가지 않는다 | PlayMode |
+| 분석 제공사 하나 실패 | 나머지 제공사 전송은 계속 | PlayMode |
 | 스키마에 없는 이벤트 | 개발 빌드 오류 로그 | EditMode |
-| SDK 콜백이 메인 스레드 밖에서 옴 | 게임 이벤트는 메인 스레드에서 받는다 | PlayMode (가짜 SDK가 다른 스레드에서 콜백) |
+| SDK 콜백이 메인 스레드 밖에서 옴 | 게임 이벤트는 메인 스레드에서 받는다 | PlayMode (fake 제공사가 다른 스레드에서 콜백) |
 | Steam 클라이언트 꺼짐 | 초기화 실패 안내, 게임은 오프라인으로 계속 | Windows 빌드 실행 |
 | Steam 오버레이 열림 | 게임 입력 정지, 닫히면 복귀 | Windows 빌드 실행 |
 | WebGL 새로고침 후 저장 | 저장 내용 유지 | WebGL 빌드 |
-| 어댑터 패키지 하나 제거 | 나머지가 컴파일되고 해당 서비스는 `IsSupported == false` | 샘플 프로젝트에서 패키지 제거 후 빌드 |
-| 패키지 버전 올림 | 샘플이 태그를 바꿔 새 버전을 받고, CHANGELOG의 할 일대로 고쳐 빌드 | 5장 절차 |
+| 카테고리 하나만 설치 | 빈 프로젝트에 공통과 ads만 설치해도 컴파일되고 fake로 광고 흐름이 돈다 | 빈 프로젝트 |
+| 제공사 SDK 제거 | 해당 제공사 asmdef만 빠지고 나머지는 컴파일. 프로필에 남은 제공사는 경고 후 건너뜀. 설정 창에 미설치 표시 | 샘플에서 SDK 제거 후 빌드 |
+| 단일 카테고리에 제공사 둘 등록 | 설정 창 오류, 런타임은 첫 번째만 | EditMode |
+| 설정 창에서 카테고리 적용 | 공통 패키지만 있는 빈 프로젝트에서 광고를 누르면 같은 태그의 광고 패키지가 설치되고 체크 표시 | 빈 프로젝트, 사람이 직접 |
+| 설정 창에서 제공사 상태 | SDK 없는 제공사는 "SDK 없음"으로 나오고 적용할 수 없다. SDK를 설치하면 "설치됨", 체크하면 프로필에 등록돼 "적용됨" | 빈 프로젝트, 사람이 직접 |
+| SDK 설정 값 불일치 | 설정 창의 Android 앱 ID와 `GoogleMobileAdsSettings` 값이 다르면 경고, 반영 버튼으로 맞춰진다 | 샘플 프로젝트 |
+| 매뉴얼만으로 연결 | 빈 프로젝트에서 매뉴얼만 보고 해당 SDK를 설치해 동작 확인까지 간다. 막힌 곳은 매뉴얼에 반영 | 제공사마다 1회, 사람이 직접 |
+| 패키지 버전 올림 | 샘플이 태그를 바꿔 새 버전을 받고, CHANGELOG의 할 일대로 고쳐 빌드 | 10.3 절차 |
 
 ---
 
 ## 9. 플랫폼별 빌드와 예상 이슈
 
-기록할 거리가 생기는 곳이다. 겪은 것은 `docs/platform-notes.md`에 원인, 확인 방법, 해결로 남긴다.
+기록할 거리가 생기는 곳이다. 겪은 것은 `docs/platform-notes.md`에 원인, 확인 방법, 해결로 남기고, 해당 제공사 매뉴얼의 "문제 해결"과 연결한다.
 
 **Android**
-- Firebase, AdMob, Adjust가 같은 Android 라이브러리를 다른 버전으로 요구할 수 있다. External Dependency Manager로 해결하고, 해결 전후 Gradle 의존성 목록을 기록한다.
-- `AndroidManifest` 병합 충돌, AdMob 앱 ID 메타데이터, 최소와 대상 SDK 버전, Custom Gradle 템플릿 사용 여부.
-- 64비트(IL2CPP, ARM64), AAB 빌드.
+- Firebase, AdMob, Unity Ads, AppLovin, Adjust가 같은 Android 라이브러리(Play Services, AndroidX)를 다른 버전으로 요구할 수 있다. External Dependency Manager로 해결하고, 제공사 조합별로 해결 전후 Gradle 의존성 목록을 기록한다.
+- `AndroidManifest` 병합 충돌, AdMob 앱 ID 메타데이터, AppLovin SDK 키, 최소와 대상 SDK 버전, Custom Gradle 템플릿 사용 여부.
+- 64비트(IL2CPP, ARM64), AAB 빌드. 제공사 등록 코드가 코드 제거로 빠지지 않는지(5.3).
 
 **Steam (Windows)**
 - `steam_appid.txt`(480)를 실행 파일 옆에 둔다. 빌드 후처리로 복사한다.
-- `SteamAPI.Init` 실패 처리, 매 프레임 `SteamAPI.RunCallbacks`, 종료 시 `SteamAPI.Shutdown`.
+- `SteamAPI.Init` 실패 처리, 매 프레임 `SteamAPI.RunCallbacks`, 종료 시 `SteamAPI.Shutdown`. 공통 패키지 `Vendors/Steamworks`에서 한 번만 한다.
 - 오버레이 활성화 콜백으로 입력 정지. 오버레이는 Steam에서 실행해야 뜨는지 확인한다.
 
 **WebGL**
@@ -338,25 +610,33 @@ SDK 원문 오류 코드는 `Result`에 함께 담아 버리지 않는다. 게�
 ### 10.1 버전 규칙
 
 - 모든 패키지가 같은 버전 번호를 쓴다. 저장소 태그 하나(`v0.3.0`)가 패키지 전체의 한 릴리스다.
-- 호환이 깨지는 변경은 메이저(0.x 동안은 마이너), 기능 추가는 마이너, 수정은 패치.
-- `CHANGELOG.md`는 패키지마다 두고 "게임팀이 할 일" 항목을 따로 쓴다. 할 일이 없으면 "없음"이라고 쓴다.
-- 공개 API를 작게 둔다. 확장을 허용하지 않는 클래스는 `sealed`, 내부 구현은 `internal`. 바뀔 수 있는 값은 `const`가 아니라 `static readonly`로 둔다(설치한 쪽 어셈블리에 값이 박히지 않게).
+- 호환이 깨지는 변경은 메이저(0.x 동안은 마이너), 기능 추가는 마이너, 수정은 패치. 제공사 추가는 기능 추가(마이너)다.
+- `CHANGELOG.md`는 패키지마다 두고 "게임팀이 할 일" 항목을 따로 쓴다. 할 일이 없으면 "없음"이라고 쓴다. 제공사가 요구하는 SDK 버전이 바뀌면 할 일에 적는다.
+- 공개 API를 작게 둔다. 확장을 허용하지 않는 클래스는 `sealed`, 내부 구현은 `internal`. 바뀔 수 있는 값은 `const`가 아니라 `static readonly`로 둔다(설치한 쪽 어셈블리에 값이 박히지 않게). 제공사 기반 클래스는 새 제공사를 위해 공개하되 멤버를 최소로 둔다.
 
 ### 10.2 설치 방법 (README에 그대로 실음)
 
+필요한 카테고리만 적는다. 광고만 쓸 때:
+
 ```json
 "com.frenil.platform-services": "https://github.com/Frenil-client/unity-platform-services.git?path=Packages/com.frenil.platform-services#v0.1.0",
-"com.frenil.platform-services.steam": "https://github.com/Frenil-client/unity-platform-services.git?path=Packages/com.frenil.platform-services.steam#v0.1.0"
+"com.frenil.platform-services.ads": "https://github.com/Frenil-client/unity-platform-services.git?path=Packages/com.frenil.platform-services.ads#v0.1.0"
 ```
+
+그다음 쓸 광고 SDK를 각 제공사 매뉴얼대로 설치하고 프로필에 등록한다.
+
+- UPM의 `package.json` `dependencies`에는 Git URL을 적을 수 없다 `[확인: Unity 6000.3에서도 그대로인지]`. 그래서 카테고리 패키지는 공통 패키지를 자동으로 끌어오지 못한다. 게임팀이 공통 패키지 줄을 함께 적어야 하고, 빠뜨리면 컴파일 오류가 난다는 것을 README 설치 절 첫 줄에 적는다.
+- 공통 패키지와 카테고리 패키지의 태그가 다르면 공통 패키지 초기화 때 개발 빌드 오류 로그를 낸다(패키지 버전을 서로 비교).
 
 ### 10.3 업그레이드 확인 절차
 
 릴리스마다 한 번 한다.
 
-1. 샘플 프로젝트의 manifest를 로컬 경로에서 Git URL과 새 태그로 바꾼다.
+1. 저장소 밖의 빈 Unity 프로젝트(또는 이전 태그로 설치해 둔 확인용 프로젝트)의 manifest를 새 태그로 바꾼다.
 2. 깨끗한 Library에서 열어 컴파일, EditMode, PlayMode 테스트를 돌린다.
-3. 호환이 깨지는 변경이 있었다면 CHANGELOG의 할 일만 보고 고칠 수 있었는지 기록한다.
-4. 설치 과정에서 나온 문제(.meta 누락, asmdef 참조, versionDefines 동작)는 패키지에 반영하고 패치 버전을 낸다. 재사용 패키지 작업에서 .meta 누락을 겪은 적이 있으므로 첫 릴리스에서 특히 본다.
+3. 카테고리 조합을 바꿔(ads만, purchase만, 전체) 각각 컴파일되는지 본다.
+4. 호환이 깨지는 변경이 있었다면 CHANGELOG의 할 일만 보고 고칠 수 있었는지 기록한다.
+5. 설치 과정에서 나온 문제(.meta 누락, asmdef 참조, versionDefines 동작)는 패키지에 반영하고 패치 버전을 낸다. 재사용 패키지 작업에서 .meta 누락을 겪은 적이 있으므로 첫 릴리스에서 특히 본다.
 
 ---
 
@@ -366,21 +646,22 @@ SDK 원문 오류 코드는 `Result`에 함께 담아 버리지 않는다. 게�
 |---|---|---|
 | 트리거 | 저장소 푸시 Webhook. 태그 푸시는 릴리스 작업 | |
 | Headless 테스트 | `Tests.Headless` (.NET) | 중단 |
-| EditMode, PlayMode | 샘플 프로젝트에서 패키지 테스트 실행. 가짜 구현만 사용 | 중단 |
+| EditMode, PlayMode | 저장소 프로젝트에서 패키지 테스트 실행. fake 제공사만 사용 | 중단 |
+| 카테고리 조합 컴파일 | 빈 프로젝트에 카테고리를 하나씩만 설치해 컴파일 | 중단 |
 | 빌드 | Android(AAB 또는 APK), Windows(Steam), WebGL | 해당 플랫폼 실패 기록, 나머지 계속 |
 | 배포 | WebGL을 GitHub Pages에 올린다 (main만) | 중단 |
 | 릴리스 | 태그 작업에서 위 단계가 모두 성공해야 GitHub 릴리스를 만든다 | 릴리스 안 함 |
 | 알림 | 결과를 Webhook으로 메신저에 보낸다 (커밋, 단계별 결과, 빌드 크기) | |
 
-- 키와 설정 파일(`google-services.json`, Adjust 토큰, Firebase 웹 설정)은 Jenkins Credentials로 넣고 저장소에 두지 않는다. 키가 없으면 해당 어댑터를 빼고 가짜 구현으로 빌드한다.
-- 실제 SDK를 붙인 빌드의 동작 확인은 사람이 기기에서 한다. CI는 컴파일과 가짜 구현 테스트까지 보장한다고 README에 적는다.
+- 키와 설정 파일(`google-services.json`, Adjust 토큰, AppLovin SDK 키, Unity Game ID, Firebase 웹 설정)은 Jenkins Credentials로 넣고 저장소에 두지 않는다. 키가 없으면 해당 제공사를 프로필에서 빼고 fake 제공사로 빌드한다.
+- 실제 SDK를 붙인 빌드의 동작 확인은 사람이 기기에서 한다. CI는 컴파일과 fake 제공사 테스트까지 보장한다고 README에 적는다.
 
 ---
 
 ## 12. 작업 기록 규칙
 
 - `docs/AI.md`: 작업 단위마다 세 줄. 내가 정한 기준과 완료 조건, Claude Code에 맡긴 것, 내가 직접 확인한 것(실행, 테스트, 로그). 원인을 도구가 찾았으면 그렇게 적는다. 면접에서 그대로 말할 수 있는 수준으로 쓴다.
-- `docs/platform-notes.md`: 플랫폼별 이슈의 원인, 확인 방법, 해결.
+- `docs/platform-notes.md`: 플랫폼별 이슈의 원인, 확인 방법, 해결. 제공사 매뉴얼의 "문제 해결"이 여기를 가리킨다.
 - 수치(빌드 크기, 시간)는 조건(빌드 종류, 기기, 측정 방법)과 함께 적는다.
 
 ---
@@ -391,16 +672,16 @@ SDK 원문 오류 코드는 `Result`에 함께 담아 버리지 않는다. 게�
 
 | 단계 | 내용 | 끝났다고 보는 기준 |
 |---|---|---|
-| M0 (0.5일) | `[확인]` 항목 확인: Adjust 계정, Firebase WebGL, Steam 480 Cloud, versionDefines와 .tgz | 이 문서의 `[확인]` 갱신, 범위 조정 |
-| M1 (1.5일) | 코어 인터페이스, 결과 타입, 미지급 대기열, 폴링 정책, FakeBackend, Headless 테스트 | 8장의 Headless 항목 통과 |
+| M0 (1일) | `[확인]` 항목 확인: Adjust 계정, Firebase WebGL, Steam 480 Cloud와 업적, versionDefines와 defineConstraints와 .tgz, Unity Ads와 LevelPlay, AppLovin 계정, Git URL 의존 | 이 문서의 `[확인]` 갱신, 범위 조정 |
+| M1 (2일) | 공통 패키지(결과 타입, 등록, 조합 방식, 프로필, 초기화 순서), 카테고리 패키지 뼈대와 fake 제공사, 미지급 대기열, 폴링 정책, 광고 우선순위 선택, FakeBackend, Headless 테스트 | 8장의 Headless 항목 통과, 빈 프로젝트에 ads만 설치해 컴파일 |
 | M2 (1.5일) | WebGL: 샘플 게임, Firebase JS 로그인과 분석, 웹 결제 흉내, GitHub Pages 배포 | 공개 주소에서 로그인, 이벤트 전송, 웹 결제 폴링 시연 |
-| M3 (1.5일) | Steam: 480 로그인, 업적, 오버레이 입력 정지, 결제 흐름 흉내 | Windows 빌드에서 시연 |
-| M4 (1.5일) | Android: Firebase, AdMob 테스트 광고, Unity IAP, Adjust, Gradle 정리 | 실기기에서 로그인, 광고 보상, 테스트 결제 흐름 |
-| M5 (1일) | 패키지 분리 마무리, v0.1.0 태그, 샘플을 Git URL로 전환, 업그레이드 확인 | 10.3 절차 1회 통과 |
-| M6 (1일) | Jenkins 세 플랫폼 파이프라인, Webhook 트리거와 알림 | 태그 푸시로 릴리스까지 자동 |
-| 선택 | Steam Cloud와 충돌 규칙, iOS 빌드 | |
+| M3 (1.5일) | Steam: 공유 초기화, 480 로그인, 업적, 오버레이 입력 정지, 결제 흐름 흉내 | Windows 빌드에서 시연 |
+| M4 (2.5일) | Android: Firebase, Unity IAP, Adjust, 광고 3개 제공사(AdMob, Unity Ads, AppLovin) 단일과 조합, Gradle 정리 | 실기기에서 로그인, 제공사별 광고 보상, 우선순위 대체, 테스트 결제 흐름 |
+| M5 (1.5일) | 설정 창, 제공사 매뉴얼 전부 작성과 매뉴얼만으로 연결 검증, v0.1.0 태그, 빈 프로젝트에서 Git URL 설치, 업그레이드 확인 | 10.3 절차 1회 통과, 매뉴얼 검증 표시 |
+| M6 (1일) | Jenkins 세 플랫폼 파이프라인, 카테고리 조합 컴파일, Webhook 트리거와 알림 | 태그 푸시로 릴리스까지 자동 |
+| 선택 | Steam Cloud와 충돌 규칙, iOS 빌드, 전면 광고 형식 | |
 
-**줄일 때 순서:** 저장(6.5) → Adjust 실제 전송(매핑 테스트만 남김) → Steam 결제 흉내 → Jenkins 릴리스 자동화(빌드까지만). 코어 대기열, WebGL, Steam 로그인은 줄이지 않는다.
+**줄일 때 순서:** 저장(6.5) → 광고 제공사 실제 연결을 AdMob 하나로(Unity Ads, AppLovin은 어댑터 컴파일과 fake 테스트, 매뉴얼은 `[미검증]` 표시) → Adjust 실제 전송(매핑 테스트만 남김) → Steam 결제 흉내 → Jenkins 릴리스 자동화(빌드까지만). 공통 패키지의 등록과 조합, 코어 대기열, 카테고리 분리, WebGL, Steam 로그인은 줄이지 않는다.
 
 ---
 
@@ -408,8 +689,13 @@ SDK 원문 오류 코드는 `Result`에 함께 담아 버리지 않는다. 게�
 
 | 항목 | 현재 안 | 결정 시점 |
 |---|---|---|
-| 저장소와 패키지 이름 | `unity-platform-services`, `com.frenil.platform-services.*` | M0 |
-| 패키지 분할 | 코어, testing, 어댑터 6개 | M5에서 실제 설치 경험으로 다시 판단 |
+| 저장소와 패키지 이름 | `unity-platform-services`, `com.frenil.platform-services`, `com.frenil.platform-services.<카테고리>` | M0 |
+| 패키지 분할 | **결정(2026-11-22)**: 카테고리 패키지 + 카테고리 안의 제공사별 asmdef. 제공사별 별도 패키지는 패키지 수와 manifest 줄이 너무 늘어 택하지 않음 | 결정됨. M5에서 실제 설치 경험으로 다시 본다 |
+| 제공사를 공통 코드에 붙이는 방식 | **결정(2026-11-22)**: 제공사별 asmdef + 실행 시 등록. `partial` + `#if`로 공통 클래스에 붙이는 방식은 쓰지 않는 제공사 코드가 공통 어셈블리에 남아 택하지 않음. 소스 파일까지 프로젝트에서 없애야 하면 제공사별 패키지로 나누는 것을 다시 검토(설정 창이 설치를 대신하므로 manifest 부담은 줄어든다) | 결정됨 |
+| 설정 창 구성 | **결정(2026-11-22)**: 플랫폼(카테고리 목록) → 카테고리(제공사 목록) → 제공사(매뉴얼, 설정 입력, SDK 설정 파일 연결) 세 단계 (5.4) | 결정됨. 화면 배치는 M5에서 조정 |
+| Unity Ads 제공사의 SDK | `com.unity.ads` 또는 LevelPlay | M0 |
+| 광고 다중 제공사의 기본 방식 | 우선순위 대체. 번갈아 표시(라운드 로빈)는 필요가 생기면 방식만 추가 | M4 |
+| 사용자 ID 전달 | 공통 `IPlayerContext` | M1 |
 | Firebase 웹 로그인 방식 | 익명 로그인 기본, Google 팝업은 선택 | M2 |
 | 샘플 게임 내용 | 방치형 성장 한 화면(재화, 상점, 광고 보상 버튼, 업적 하나) | M1 |
 | 알림 대상 | Discord Webhook (개인 사용이 간편) | M6 |

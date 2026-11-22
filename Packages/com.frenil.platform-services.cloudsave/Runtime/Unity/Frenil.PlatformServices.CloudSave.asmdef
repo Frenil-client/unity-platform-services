@@ -1,0 +1,17 @@
+{
+    "name": "Frenil.PlatformServices.CloudSave",
+    "rootNamespace": "Frenil.PlatformServices.CloudSave",
+    "references": [
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

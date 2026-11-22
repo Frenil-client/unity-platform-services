@@ -1,0 +1,29 @@
+{
+    "name": "Frenil.PlatformServices.Ads.UnityAds",
+    "rootNamespace": "Frenil.PlatformServices.Ads.UnityAds",
+    "references": [
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.Ads"
+    ],
+    "includePlatforms": [
+        "Android",
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "PS_SDK_UNITYADS"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.ads",
+            "expression": "",
+            "define": "PS_SDK_UNITYADS"
+        }
+    ],
+    "noEngineReferences": false
+}

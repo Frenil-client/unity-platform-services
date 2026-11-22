@@ -1,0 +1,29 @@
+{
+    "name": "Frenil.PlatformServices.Ads.AppLovin",
+    "rootNamespace": "Frenil.PlatformServices.Ads.AppLovin",
+    "references": [
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.Ads"
+    ],
+    "includePlatforms": [
+        "Android",
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "PS_SDK_APPLOVIN"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.applovin.mediation.ads",
+            "expression": "",
+            "define": "PS_SDK_APPLOVIN"
+        }
+    ],
+    "noEngineReferences": false
+}

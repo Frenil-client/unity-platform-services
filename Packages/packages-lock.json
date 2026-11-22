@@ -1,5 +1,47 @@
 {
   "dependencies": {
+    "com.frenil.platform-services": {
+      "version": "file:com.frenil.platform-services",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {}
+    },
+    "com.frenil.platform-services.achievements": {
+      "version": "file:com.frenil.platform-services.achievements",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {}
+    },
+    "com.frenil.platform-services.ads": {
+      "version": "file:com.frenil.platform-services.ads",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {}
+    },
+    "com.frenil.platform-services.analytics": {
+      "version": "file:com.frenil.platform-services.analytics",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {}
+    },
+    "com.frenil.platform-services.auth": {
+      "version": "file:com.frenil.platform-services.auth",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {}
+    },
+    "com.frenil.platform-services.cloudsave": {
+      "version": "file:com.frenil.platform-services.cloudsave",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {}
+    },
+    "com.frenil.platform-services.purchase": {
+      "version": "file:com.frenil.platform-services.purchase",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {}
+    },
     "com.unity.ai.navigation": {
       "version": "2.0.10",
       "depth": 0,

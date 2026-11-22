@@ -1,0 +1,16 @@
+{
+    "name": "Frenil.PlatformServices.Ads.Core",
+    "rootNamespace": "Frenil.PlatformServices.Ads",
+    "references": [
+        "Frenil.PlatformServices.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

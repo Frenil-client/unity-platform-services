@@ -1,0 +1,29 @@
+{
+    "name": "Frenil.PlatformServices.Ads.AdMob",
+    "rootNamespace": "Frenil.PlatformServices.Ads.AdMob",
+    "references": [
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.Ads"
+    ],
+    "includePlatforms": [
+        "Android",
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "PS_SDK_ADMOB"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.google.ads.mobile",
+            "expression": "",
+            "define": "PS_SDK_ADMOB"
+        }
+    ],
+    "noEngineReferences": false
+}
