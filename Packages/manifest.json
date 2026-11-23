@@ -1,6 +1,7 @@
 {
   "dependencies": {
     "com.frenil.uisystem": "https://github.com/Frenil-client/unity-ui-system.git?path=/Assets/UISystem#v0.3.1",
+    "com.unity.addressables": "2.8.1",
     "com.unity.ai.navigation": "2.0.10",
     "com.unity.collab-proxy": "2.11.3",
     "com.unity.external-dependency-manager": "2.1.1",
@@ -50,6 +51,9 @@
     "com.unity.modules.xr": "1.0.0",
     "com.yandex.mobileads": "8.6.0"
   },
+  "testables": [
+    "com.frenil.addressables-delivery"
+  ],
   "scopedRegistries": [
     {
       "name": "OpenUPM",
