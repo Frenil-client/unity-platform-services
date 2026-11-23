@@ -160,8 +160,8 @@ namespace LobbyFlow.UI
         {
             // 수집 동의는 서비스 초기화 전에 묻는다. 답을 받기 전에 나간 이벤트(자동 로그인 등)는 기록하지 않는다.
             await GamePlatform.AskAnalyticsConsentAsync(() => ErrorPopup.AskRetryAsync(
-                "게임 개선을 위해 플레이 기록(로그인, 광고 보상, 구매, 챕터 입장)을 수집해도 될까요?\n한 번 고르면 저장되어 다시 묻지 않습니다.",
-                cancellationToken, "거절", "동의"));
+                "게임 개선을 위해 플레이 기록(로그인, 광고 보상, 구매, 챕터 입장과 클리어, 업적)을 수집해도 될까요?\n로비의 설정에서 언제든 바꿀 수 있습니다.",
+                cancellationToken, "거절", "동의", "수집 동의"));
             cancellationToken.ThrowIfCancellationRequested();
 
             _status.text = "로그인 중…";
@@ -175,28 +175,31 @@ namespace LobbyFlow.UI
                 return true;
             }
 
+            // 지난번에 로그인해 둔 계정이 없거나(처음, 로그아웃) 자동 로그인이 안 됐으면 로그인 화면을 보여 준다.
+            var error = auth.LastSignInError;
             while (auth.CurrentUser == null)
             {
-                var error = auth.LastSignInError;
-                LobbyLog.Warning($"자동 로그인 안 됨: {error?.ToString() ?? "직접 로그아웃한 상태"}");
-
-                var message = error?.SdkCode == "BANNED"
-                    ? "이용이 제한된 계정입니다.\n다른 계정으로 로그인해 주세요."
+                if (error != null) LobbyLog.Warning($"로그인 안 됨: {error}");
+                var notice = error?.SdkCode == "BANNED"
+                    ? "이용이 제한된 계정입니다. 다른 계정으로 로그인해 주세요."
                     : error?.Kind == ErrorKind.Network
-                        ? "로그인 서버에 연결할 수 없습니다.\n네트워크 연결을 확인해 주세요."
-                        : "로그인이 필요합니다.";
+                        ? "로그인 서버에 연결할 수 없습니다. 네트워크 연결을 확인한 뒤 다시 골라 주세요."
+                        : null;
 
-                _status.text = "로그인이 필요합니다.";
-                if (!await ErrorPopup.AskRetryAsync(message, cancellationToken))
+                _status.text = "로그인 방법을 고르세요.";
+                var choice = await TitlePopup.ChooseAsync(notice, cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+                if (choice == null)
                 {
                     AppQuit.Quit();
                     return false;
                 }
 
                 _status.text = "로그인 중…";
-                var result = await auth.SignInAsync(true);
+                var result = await GamePlatform.SignInAsync(choice.Length == 0 ? null : choice);
                 cancellationToken.ThrowIfCancellationRequested();
-                if (result.IsSuccess) await GamePlatform.AfterSignInAsync();
+                error = result.IsSuccess ? null : result.Error;
+                if (error?.Kind == ErrorKind.Cancelled) error = null;
             }
 
             var user = auth.CurrentUser;

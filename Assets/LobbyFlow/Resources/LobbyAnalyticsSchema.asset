@@ -22,3 +22,11 @@ MonoBehaviour:
     - Name: downloaded
       Type: 3
       Required: 0
+  - Name: stage_cleared
+    Params:
+    - Name: chapter_id
+      Type: 0
+      Required: 1
+    - Name: reward
+      Type: 1
+      Required: 1

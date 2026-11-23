@@ -45,6 +45,7 @@ namespace LobbyFlow.UI
             _eventGroup.SetActive(false);
             _selectedLabel.text = string.Empty;
             _enterDungeonButton.onClick.AddListener(EnterChapter);
+            GameProgress.Loaded += RefreshSelection;
         }
 
         private async void Start()
@@ -76,6 +77,7 @@ namespace LobbyFlow.UI
         private void OnDestroy()
         {
             ChapterDownload.Downloaded -= OnChapterDownloaded;
+            GameProgress.Loaded -= RefreshSelection;
             AudioService.StopBgm(_bgm);
             _assets.Dispose();
         }
@@ -241,7 +243,7 @@ namespace LobbyFlow.UI
             {
                 { "chapter_id", chapter.Id }, { "downloaded", chapter.RequiresDownload },
             });
-            GameProgress.Unlock(GameProgress.FirstChapter);
+            GameProgress.ChapterVisited(chapter.Id);
             SceneFlow.EnterChapter(chapter);
         }
 

@@ -138,6 +138,7 @@ namespace LobbyFlow.UI
             var selected = _content.FindCostume(LobbyServices.SelectedCostumeId);
             var startCostume = character.Id == LobbyServices.SelectedCharacterId && selected?.CharacterId == character.Id ? selected : null;
 
+            LobbyFlow.Platform.GameProgress.CharacterViewed(character.Id);
             RebuildCostumeButtons(character);
             ShowCostume(startCostume);
         }
@@ -187,7 +188,7 @@ namespace LobbyFlow.UI
         {
             LobbyServices.SelectedCharacterId = CurrentCharacter.Id;
             LobbyServices.SelectedCostumeId = _costume?.Id;
-            LobbyFlow.Platform.GameProgress.Save();
+            LobbyFlow.Platform.GameProgress.SelectionChanged();
         }
 
         private void SelectAndClose()

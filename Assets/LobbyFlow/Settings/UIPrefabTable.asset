@@ -23,3 +23,13 @@ MonoBehaviour:
     Prefab: {fileID: 6650912193413558319, guid: a1c3e087c6cf97646a5dd852151b6e87, type: 3}
   - TypeName: LobbyFlow.UI.MessageToast
     Prefab: {fileID: 2338840556898894780, guid: 248e63350d2299148b2fa236001093a5, type: 3}
+  - TypeName: LobbyFlow.UI.TitlePopup
+    Prefab: {fileID: 875458705668917940, guid: b99f2fe393cf93c408d5f90d834a02cb, type: 3}
+  - TypeName: LobbyFlow.UI.AccountPopup
+    Prefab: {fileID: 3968966022260636550, guid: ef9bc0e1c8bde674b808ac0eb7429831, type: 3}
+  - TypeName: LobbyFlow.UI.ShopPopup
+    Prefab: {fileID: 1178024680828795286, guid: c682aa674381e5f45abfe51ac2bc15d1, type: 3}
+  - TypeName: LobbyFlow.UI.AchievementsPopup
+    Prefab: {fileID: 8286908736364098045, guid: b0ec857ea643b02449fb0ee0b8059d25, type: 3}
+  - TypeName: LobbyFlow.UI.SettingsPopup
+    Prefab: {fileID: 7365636094779429552, guid: b6824c079beee5f4c9b6af03ab388301, type: 3}

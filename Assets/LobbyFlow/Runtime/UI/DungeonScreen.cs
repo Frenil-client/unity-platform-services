@@ -61,6 +61,8 @@ namespace LobbyFlow.UI
                 ? $"{chapterName} · {character.Name} ({costume.Name})"
                 : $"{chapterName} · {character.Name}";
 
+            // 클리어 버튼은 앱에 내장된 프리팹이다(원격 챕터 씬을 바꾸지 않는다).
+            DungeonClearBar.Create(_chapterId, gameObject);
             _presenter = new CharacterPreviewPresenter(LobbyServices.PreviewLoader, _spawnPoint, "Dungeon");
             _presenter.StateChanged += RefreshState;
             _presenter.Show(costume != null ? costume : (IPreviewSource)character);

@@ -15,10 +15,10 @@ MonoBehaviour:
   categories:
   - categoryId: ads
     providers:
-    - providerId: yandex
-      settings: {fileID: 11400000, guid: 0862a5d78378d5f4099f0a1ab529bb08, type: 2}
     - providerId: admob
       settings: {fileID: 11400000, guid: f27f8791784157b4aa1e5d504992a2a0, type: 2}
+    - providerId: yandex
+      settings: {fileID: 11400000, guid: 0862a5d78378d5f4099f0a1ab529bb08, type: 2}
   - categoryId: purchase
     providers:
     - providerId: unity-iap
@@ -38,4 +38,8 @@ MonoBehaviour:
   - categoryId: cloudsave
     providers:
     - providerId: local-file
+      settings: {fileID: 0}
+  - categoryId: achievements
+    providers:
+    - providerId: fake
       settings: {fileID: 0}

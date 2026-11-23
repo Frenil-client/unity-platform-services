@@ -23,9 +23,8 @@
         "Frenil.PlatformServices.CloudSave",
         "Frenil.PlatformServices.Achievements.Core",
         "Frenil.PlatformServices.Achievements",
-        "Frenil.PlatformServices.Testing.Auth",
-        "Frenil.PlatformServices.Testing.Ads",
-        "Frenil.PlatformServices.Testing.Purchase"
+        "Frenil.PlatformServices.Auth.Fake",
+        "Frenil.PlatformServices.CloudSave.Fake"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

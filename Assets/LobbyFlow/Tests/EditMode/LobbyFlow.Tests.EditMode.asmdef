@@ -3,6 +3,11 @@
     "rootNamespace": "LobbyFlow.Tests",
     "references": [
         "LobbyFlow.Runtime",
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.Auth",
+        "Frenil.PlatformServices.Ads",
+        "Frenil.PlatformServices.Purchase",
         "Unity.Addressables",
         "Unity.Addressables.Editor",
         "UnityEngine.TestRunner",
