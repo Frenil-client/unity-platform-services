@@ -8,6 +8,9 @@
 | 2026-11-22 | 기능 카테고리 기준 패키지 분할로 재작성. 카테고리 안 제공사 선택과 다중 적용 규칙, 제공사별 SDK 연결 매뉴얼, 3단 설정 창(5.4) 추가. 제공사는 `partial` 대신 제공사별 asmdef와 실행 시 등록으로 붙인다 |
 | 2026-11-22 | 광고 제공사에서 Unity Ads(직접 연동 지원 종료)와 AppLovin MAX(신규 퍼블리셔 가입 중단)를 뺐다 (14장). 두 번째 실제 광고 SDK로 Yandex Mobile Ads를 넣었다. 광고 엣지케이스 처리 규칙과 확인 방법(6.3) 추가 |
 | 2026-11-22 | 광고 카테고리 1차 마무리. 광고 세팅 매뉴얼(`Documentation~/setup.md`) 추가, 13장에 진행 상황 기록 |
+| 2026-11-23 | 결제 카테고리 1단계: 미지급 대기열, 폴링 일정, 결제 흐름과 복구, 가짜 스토어와 가짜 서버, EditMode 테스트. 6.4에 구현에서 정한 처리 추가 |
+| 2026-11-23 | 결제 카테고리 2단계: 테스트 씬에 결제 테스트 창, 확인 중 팝업, 결제 엣지케이스 시나리오 13개, 앱 재시작 흉내 추가 |
+| 2026-11-23 | 결제 카테고리 3단계: Unity IAP 5 어댑터, 설정 창 항목, 연결 매뉴얼. Android 프로필 결제를 `unity-iap`로 바꿈 |
 
 이 문서는 계정, 분석, 광고, 결제, 저장, 업적 기능을 **카테고리 패키지**로 나누고, 각 카테고리 안에 AdMob, Yandex 같은 **제공사 어댑터**를 골라 붙이는 UPM 패키지 묶음의 범위, 구조, 동작 규칙, 배포 방식을 정의한다. 대상 플랫폼은 Android, Steam(Windows), WebGL이다. 최종 산출물은 게임 프로젝트가 Git URL로 필요한 카테고리만 설치하는 UPM 패키지, 제공사마다 SDK 설치부터 동작 확인까지 따라 할 수 있는 연결 매뉴얼, 그리고 그 패키지를 버전으로 고정해 쓰는 샘플 게임이다.
 
@@ -79,7 +82,7 @@
 | Adjust Unity SDK | analytics.adjust | Android | Git URL UPM `[확인: 공식 UPM 경로와 v5 API]` | versionDefines | Adjust 계정과 앱 토큰, sandbox 환경 `[확인: 개인이 무료로 받을 수 있는지. 안 되면 Adjust 어댑터는 컴파일과 매핑 테스트까지만]` |
 | Google Mobile Ads (AdMob) | ads.admob | Android | **확인(2026-11-22)**: 플러그인 11.7.0 `.unitypackage`를 `Assets/`에 임포트, EDM은 Unity 레지스트리 `com.unity.external-dependency-manager` 2.1.1. OpenUPM 경로는 미검증 | 심볼 `PS_SDK_ADMOB` (Assets 설치라 versionDefines로 감지 안 됨. 확인함) | 계정 없이 Google 공개 테스트 앱 ID와 테스트 광고 단위 ID 사용. 에디터 Play에서 대체 광고로 초기화·불러오기·표시·보상까지, Android APK(BlueStacks)에서 테스트 광고 표시까지 확인함 |
 | Yandex Mobile Ads | ads.yandex | Android | **확인(2026-11-22)**: OpenUPM scoped registry(범위 `com.yandex`, `com.google.external-dependency-manager`)로 `com.yandex.mobileads` 8.6.0. Google EDM 의존은 Unity가 꺼진 자리표시 패키지로 채우고 Unity EDM이 동작 | versionDefines `PS_SDK_YANDEX` (UPM이라 자동, 확인함) | 앱 ID, SDK 키 없음. 데모 광고 단위 `demo-rewarded-yandex`. 에디터는 광고 표시 미지원. AdMob과 함께 APK 빌드, BlueStacks 데모 광고 표시까지 확인함 (계정 없이 동작) |
-| Unity IAP (`com.unity.purchasing`) | purchase.unity-iap | Android, 에디터 | Unity 레지스트리 `[확인: 5.x API]` | versionDefines | Play Console 없이 에디터 테스트 스토어. 실기기 실결제 테스트는 하지 않는다 |
+| Unity IAP (`com.unity.purchasing`) | purchase.unity-iap | Android, 에디터 | Unity 레지스트리 5.5.1 (`StoreController` API, 5.0.0 이상) | versionDefines | Play Console 없이 에디터 테스트 스토어. 실기기 실결제 테스트는 하지 않는다 |
 | Steamworks.NET | auth.steam, purchase.steam-sim, cloudsave.steam-cloud, achievements.steam | Windows | Git URL UPM `[확인: 태그]` | versionDefines | 계정 없이 AppID 480. `steam_appid.txt`를 빌드 폴더에 둔다. Steam 클라이언트 실행과 로그인 필요 |
 | External Dependency Manager | (공통) | Android | Firebase, AdMob이 함께 가져온다. Yandex는 Google EDM을 요구하지만 Unity EDM 하나로 정리한다 | 해당 없음 | 없음 |
 
@@ -514,6 +517,19 @@ analytics 패키지가 맡는다.
 - 한정 상품: `FakeBackend`가 주문을 만드는 시점에 남은 수량을 검사한다. 클라이언트 버튼 막기는 보조 수단이다.
 - 구매 버튼 재입력 제한 1초. 결제 중에는 입력만 막고 게임 시간은 흐른다.
 
+**구현에서 정한 것** (2026-11-23, `PurchaseService`, `PurchaseGrantQueue`)
+
+| 상황 | 처리 |
+|---|---|
+| 서버 주문 실패, 품절 | 스토어 결제를 시작하지 않는다(돈이 나가지 않음) |
+| 결제 취소 | `Cancelled`, 대기열에 넣지 않는다 |
+| 지급 확인 전 | 스토어 구매 확정을 하지 않는다. 대기열에 `Granted == false`로 남는다 |
+| 서버 거절(영수증 검증 실패) | 지급도 구매 확정도 하지 않고 대기열에서 뺀다. 스토어가 미확정 결제를 환불 처리하게 둔다 |
+| 지급은 됐는데 구매 확정 실패 | 게임에는 성공으로 돌려준다. 대기열에 `Granted == true`로 남겨 다음 복구 때 구매 확정만 다시 한다(재지급 요청 없음) |
+| 복구 | 스토어의 미확정 목록 중 대기열에 없는 것을 더한 뒤(저장 전에 앱이 꺼진 경우), 정상 구매와 같은 `CompleteAsync`로 처리한다. 지금 구매 흐름이 처리 중인 거래는 건너뛴다 |
+| 영수증 저장 | 영수증(JSON 등)이 탭·줄바꿈을 담을 수 있어 대기열의 문자열은 Base64로 저장한다 |
+| 한정 상품 수량 | 주문 생성 때 확보한다. 결제를 취소한 주문의 수량 반환은 아직 없다(실제 서버라면 주문 만료로 반환) |
+
 **플랫폼별 흐름**
 
 | 플랫폼 | 제공사 | 흐름 |
@@ -587,12 +603,14 @@ analytics 패키지가 맡는다.
 
 | 상황 | 기대 동작 | 확인 방법 |
 |---|---|---|
-| 결제 성공 후 지급 응답 유실 | 재요청에 서버가 "이미 지급됨"으로 답하고 한 번만 지급된다 | Headless, PlayMode |
-| 결제 성공 직후 앱 종료 | 재시작 뒤 초기화에서 같은 경로로 지급된다 | PlayMode |
-| 자동 재시도 3회 실패 | 유저 선택 팝업. 재시도하면 횟수 초기화 | PlayMode |
-| 웹 결제, 결과 미반환 | 폴링으로 확인 뒤 지급, 대기 해제 | Headless(시간 주입), WebGL 빌드 |
-| 웹 결제, 120초 초과 | 안내 후 대기 해제, 다음 실행에 재조회로 지급 | Headless, WebGL 빌드 |
-| 한정 상품 동시 결제 | 수량을 넘는 주문은 서버에서 거절 | Headless |
+| 결제 성공 후 지급 응답 유실 | 재요청에 서버가 "이미 지급됨"으로 답하고 한 번만 지급된다 | EditMode 확인함 (`PurchaseFlowTests`), PlayMode |
+| 결제 성공 직후 앱 종료 | 재시작 뒤 복구에서 같은 경로로 지급된다 | EditMode 확인함 (서비스 재생성, 디스크·가짜 스토어 유지), PlayMode |
+| 자동 재시도 3회 실패 | `Pending`, 대기열 유지. 복구(재시도)하면 횟수 초기화 후 지급 | EditMode 확인함. 유저 선택 팝업은 테스트 씬에서 |
+| 지급 뒤 구매 확정 실패 | 재지급 없이 다음 복구 때 구매 확정만 | EditMode 확인함 |
+| 영수증 검증 실패 | 지급·구매 확정 안 함, 대기열에서 삭제 | EditMode 확인함 |
+| 웹 결제, 결과 미반환 | 폴링으로 확인 뒤 지급, 대기 해제 | 폴링 일정 EditMode 확인함 (`PollingScheduleTests`, 시간 주입). 웹 결제 흐름은 WebGL 빌드 (M2) |
+| 웹 결제, 120초 초과 | 안내 후 대기 해제, 다음 실행에 재조회로 지급 | 폴링 일정 EditMode 확인함. 흐름은 WebGL 빌드 (M2) |
+| 한정 상품 동시 결제 | 수량을 넘는 주문은 서버에서 거절, 품절이면 스토어 결제 안 함 | EditMode 확인함 |
 | 광고 시청 완료 후 보상 응답 유실 | 같은 시청 ID로 한 번만 지급 | Headless, PlayMode |
 | 광고 1번 제공사 미준비 또는 표시 실패 | 2번 제공사로 표시, 결과에 2번 ID | Headless(우선순위 선택), PlayMode(fake-a, fake-b) |
 | 광고 제공사 실제 조합 | AdMob과 Yandex를 함께 설치하고 빌드(확인함, 충돌 없음), 양방향 우선순위 대체까지 확인함 (BlueStacks: 순서 바꾸기, 1순위 실패시키기, AdMob 재로드 중 Yandex 자연 대체) | Android 실기기, BlueStacks |
@@ -722,7 +740,22 @@ analytics 패키지가 맡는다.
   - 확인: EditMode 75개, PlayMode 8개(fake 타이밍, AdMob 에디터 흐름, 샘플 씬 시나리오). BlueStacks에서 AdMob·Yandex 테스트 광고와 양방향 우선순위 대체.
   - 문서: 광고 세팅 매뉴얼 `setup.md`, 제공사 매뉴얼 `admob.md`·`yandex.md`, 규칙 `index.md`.
   - 남은 것: 광고 중 수명 처리와 오디오 정지(`ILifecycleSource`), 광고 동의(UMP), 초기화 뒤 `ProcessPendingAsync` 자동 호출, 실제 휴대폰 확인.
-- 다음: 결제(`purchase`) 카테고리의 미지급 대기열과 폴링 정책(M1 나머지), `testing` 패키지의 FakeBackend 결제 부분.
+- **결제 카테고리 1단계 (2026-11-23)**: M1의 결제 부분.
+  - 순수 로직: 미지급 대기열(`PurchaseGrantQueue`), 웹 결제 폴링 일정(`PollingSchedule`).
+  - 결제 흐름(`PurchaseService`): 주문 → 결제 → 디스크 저장 → 지급(재시도, Pending) → 구매 확정, 복구도 같은 경로. 6.4 "구현에서 정한 것".
+  - 가짜 스토어(`fake`), `testing` 패키지의 `FakePurchaseBackend`.
+  - 확인: EditMode 104개(결제 29개 추가). 8장 결제 항목 중 웹 결제 흐름을 뺀 전부.
+- **결제 카테고리 2단계 (2026-11-23)**: 테스트 씬.
+  - `PlatformServicesTest` 씬의 결제 카테고리가 결제 테스트 창을 연다: 상품 목록과 구매, 같은 상품 2번 연속, 복구, 앱 재시작 흉내(서비스를 다시 만들어 디스크 대기열을 다시 읽고 복구).
+  - 결제 엣지케이스 시나리오 13개: 정상, 취소, 스토어 실패, 서버 주문 실패, 지급 응답 유실, 서버 3회 실패(확인 중 팝업 → 다시 시도), 영수증 검증 실패, 결제 직후 앱 종료, 구매 확정 실패, 한정 수량, 결제 창 연타, 1초 안 재입력, 사용자 ID 없음. 모두 가짜 스토어와 가짜 서버로 흉내 낸다.
+  - 씬을 시작하면 지난 실행의 미지급 구매를 복구한다.
+  - 확인: EditMode 104개, PlayMode에서 시나리오 9개를 차례로 눌러 기대한 로그가 나오는지 확인.
+- **결제 카테고리 3단계 Unity IAP (2026-11-23)**: M4의 결제 부분 중 Android 실기기 결제를 뺀 것.
+  - 어댑터 `unity-iap`: Unity IAP 5.5.1의 `StoreController`. 구매 확정은 서버 지급 확인 뒤에만 하고, 남은 거래는 `FetchPurchases`의 미확정 주문으로 복구한다. 상품 목록은 설정 에셋(`UnityIapSettings`), 이름과 가격은 스토어 값.
+  - 설정 창: SDK 설치 버튼, 샘플 상품 채우기, 상품 ID 점검. 연결 매뉴얼 `Documentation~/providers/unity-iap.md`.
+  - Android 프로필의 결제를 `unity-iap`로 바꿨다(Windows는 `fake` 그대로). 샘플 프로젝트 manifest에 `com.unity.purchasing` 5.5.1 추가.
+  - 확인: 에디터 IAP 가짜 스토어로 초기화 → 상품 3개 조회 → 소모품·비소모품 구매 → 서버 지급 → 구매 확정(PlayMode, 복사본). EditMode 104개.
+  - 다음 단계: Google Play 내부 테스트 트랙 실결제 확인(계정 필요), 웹 결제 흉내(M2), Steam 결제 흉내(M3).
 
 **줄일 때 순서:** 저장(6.5) → 광고 제공사 실제 표시 확인을 AdMob 하나로(Yandex는 빌드까지, 여러 제공사 조합은 fake 테스트로) → Adjust 실제 전송(매핑 테스트만 남김) → Steam 결제 흉내 → Jenkins 릴리스 자동화(빌드까지만). 공통 패키지의 등록과 조합, 코어 대기열, 카테고리 분리, WebGL, Steam 로그인은 줄이지 않는다.
 

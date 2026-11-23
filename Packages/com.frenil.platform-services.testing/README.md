@@ -7,6 +7,7 @@
 | 부분 | 어셈블리 | 필요한 카테고리 |
 |---|---|---|
 | 광고 보상 가짜 서버 `FakeAdRewardBackend` | `Frenil.PlatformServices.Testing.Ads` | `com.frenil.platform-services.ads` |
+| 결제 가짜 서버 `FakePurchaseBackend` | `Frenil.PlatformServices.Testing.Purchase` | `com.frenil.platform-services.purchase` |
 
 ## FakeAdRewardBackend
 
@@ -15,3 +16,11 @@
 - 서버 상태는 메모리에만 있다. 앱 재시작 시나리오는 같은 인스턴스를 두고 클라이언트(`AdRewardClaimer`)만 새로 만들어 재현한다.
 
 실제 서버 구현이 아니다. 클라이언트의 재시도, 대기열, 중복 방지 흐름을 확인하는 용도다.
+
+## FakePurchaseBackend
+
+- 주문 생성 때 한정 상품의 남은 수량을 검사하고 확보한다(`SetStock`). 품절은 `Backend`(`SOLD_OUT`).
+- 거래 ID로 한 번만 지급하고, 같은 거래 ID가 다시 오면 "이미 지급됨"과 지급 내역을 돌려준다.
+- 가짜 영수증 검증: 영수증에 거래 ID가 없으면 `Backend`(`INVALID_RECEIPT`). `RejectReceipts`로 모두 거절.
+- 주입: `FailOrderCount`(주문 실패), `FailBeforeProcessCount`(지급 처리 전 실패), `LoseResponseCount`(지급은 하고 응답 유실), `ResponseDelaySeconds`.
+- "앱 재시작"은 이 서버와 결제 패키지의 가짜 스토어(`FakeStore`), 디스크 저장소를 그대로 두고 결제 서비스만 새로 만들어 재현한다.

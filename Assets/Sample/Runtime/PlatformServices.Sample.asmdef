@@ -10,7 +10,11 @@
         "Frenil.PlatformServices.Ads.Core",
         "Frenil.PlatformServices.Ads",
         "Frenil.PlatformServices.Ads.Fake",
-        "Frenil.PlatformServices.Testing.Ads"
+        "Frenil.PlatformServices.Testing.Ads",
+        "Frenil.PlatformServices.Purchase.Core",
+        "Frenil.PlatformServices.Purchase",
+        "Frenil.PlatformServices.Purchase.Fake",
+        "Frenil.PlatformServices.Testing.Purchase"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

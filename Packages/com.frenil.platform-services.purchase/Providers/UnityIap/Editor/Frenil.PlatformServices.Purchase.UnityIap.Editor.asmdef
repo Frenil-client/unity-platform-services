@@ -1,0 +1,30 @@
+{
+    "name": "Frenil.PlatformServices.Purchase.UnityIap.Editor",
+    "rootNamespace": "Frenil.PlatformServices.Purchase.UnityIap.Editor",
+    "references": [
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.Editor",
+        "Frenil.PlatformServices.Purchase",
+        "Frenil.PlatformServices.Purchase.UnityIap"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "PS_SDK_UNITY_IAP"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.purchasing",
+            "expression": "5.0.0",
+            "define": "PS_SDK_UNITY_IAP"
+        }
+    ],
+    "noEngineReferences": false
+}

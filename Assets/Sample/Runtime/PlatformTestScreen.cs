@@ -1,6 +1,7 @@
 using System;
 using Frenil.PlatformServices;
 using Frenil.PlatformServices.Ads;
+using Frenil.PlatformServices.Purchase;
 using UISystem;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -56,6 +57,11 @@ namespace PlatformServicesSample
             var rewards = PlatformAds.ConfigureRewards(SampleBackend.AdRewards);
             rewards.Granted += grant => SampleLog.Info($"대기 중이던 광고 보상 지급 확인: {grant.Amount} ({grant.WatchId})");
 
+            // 결제 서버는 서비스 초기화 전에 연결한다 (미지급 대기열은 초기화 때 디스크에서 읽는다).
+            PlatformPurchase.Configure(SampleBackend.Purchases);
+            var purchase = PlatformPurchase.Service;
+            purchase.Granted += r => SampleLog.Info($"지난 실행의 구매 지급 확인: {r.ProductId} · 구매 확정 {(r.Confirmed ? "됨" : "안 됨")}");
+
             await InitializeAsync();
 
             // 지난 실행에서 지급 확인을 못 받은 보상을 다시 보낸다 (SPEC 5.3 초기화 5단계).
@@ -64,6 +70,13 @@ namespace PlatformServicesSample
                 SampleLog.Info($"대기 중인 광고 보상 {rewards.Pending.Count}건 다시 요청");
                 var granted = await rewards.ProcessPendingAsync();
                 SampleLog.Info($"대기 보상 처리 완료: {granted}건 지급 확인");
+            }
+
+            // 끝나지 않은 구매를 복구한다 (디스크 대기열 + 스토어 미확정 거래).
+            if (purchase.IsSupported)
+            {
+                var recovered = await purchase.RecoverAsync();
+                if (recovered > 0) SampleLog.Info($"미지급 구매 복구: {recovered}건");
             }
         }
 
@@ -114,6 +127,12 @@ namespace PlatformServicesSample
                 if (categoryId == "ads")
                 {
                     await manager.OpenAsync<AdsTestWindow>();
+                    return;
+                }
+
+                if (categoryId == "purchase")
+                {
+                    await manager.OpenAsync<PurchaseTestWindow>();
                     return;
                 }
 

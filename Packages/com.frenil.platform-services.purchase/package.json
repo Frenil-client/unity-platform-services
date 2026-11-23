@@ -2,7 +2,7 @@
   "name": "com.frenil.platform-services.purchase",
   "version": "0.1.0",
   "displayName": "Frenil Platform Services - Purchase",
-  "description": "Purchase category. Skeleton only: the service interface is filled in at its milestone. Requires com.frenil.platform-services.",
+  "description": "Purchase category. Order, store payment, receipt saved to disk, server grant with retry, store confirm, and recovery through the same path. One store provider per platform. Requires com.frenil.platform-services.",
   "unity": "6000.3",
   "author": {
     "name": "Frenil"

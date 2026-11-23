@@ -1,5 +1,60 @@
 # Frenil Platform Services - Purchase
 
-결제 카테고리. **뼈대 단계**: 서비스 인터페이스와 어셈블리만 있고, 카테고리 모듈과 제공사는 M1(미지급 대기열, 폴링 정책)과 M2에서 추가한다. 그 전까지 `PlatformServices.Get<IPurchaseService>()`는 카테고리 모듈이 없다는 예외를 던진다.
+결제 카테고리. 플랫폼마다 스토어(제공사)가 하나다. 공통 패키지 `com.frenil.platform-services`가 함께 설치돼 있어야 한다.
 
-공통 패키지 `com.frenil.platform-services`가 함께 설치돼 있어야 한다.
+> 진행 상태: 1단계(순수 로직, 결제 흐름, fake 스토어, 가짜 서버, EditMode 테스트) 완료. 2단계(샘플 테스트 씬의 결제 테스트 창과 엣지케이스 시나리오) 완료. 3단계 Unity IAP 어댑터(에디터 흐름 검증) 완료. 웹·Steam 결제 흉내는 다음 단계.
+> 실결제 없음.
+
+## 제공사
+
+| ID | 스토어 | 플랫폼 | 상태 |
+|---|---|---|---|
+| `fake` | 가짜 스토어 | 전체 | 결제 취소·실패, 결제 직후 앱 종료, 구매 확정 실패를 재현한다 |
+| `unity-iap` | Unity IAP 5 (Google Play) | Android, 에디터 | 에디터 IAP 가짜 스토어로 전체 흐름 검증. 설치와 설정은 [매뉴얼](Documentation~/providers/unity-iap.md) |
+| `web-sim` | 웹 결제 흉내 (폴링) | WebGL | 예정. 폴링 정책(`PollingSchedule`)만 있음 |
+| `steam-sim` | Steam 결제 흉내 | Windows | 예정 |
+
+## 흐름
+
+```
+PurchaseAsync(productId)
+ 1. IPurchaseBackend.CreateOrderAsync   서버 주문. 한정 상품은 여기서 수량 확보 (품절이면 결제 시작 안 함)
+ 2. PurchaseProviderBase.PurchaseAsync  스토어 결제 → 영수증
+ 3. PurchaseGrantQueue.Add + Save       지급 요청 전에 디스크에 먼저 저장
+ 4. IPurchaseBackend.GrantAsync         서버 영수증 검증과 지급 (거래 ID로 한 번만)
+ 5. PurchaseProviderBase.ConfirmAsync   스토어 구매 확정 → 대기열 삭제
+```
+
+- 지급 응답이 없으면 같은 거래 ID로 3회 자동 재시도, 그래도 안 되면 `Pending`("확인 중, 확인되면 지급")과 대기열 유지.
+- 서버가 거절하면(`Backend`: 품절, 영수증 검증 실패) 지급도 구매 확정도 하지 않는다.
+- 지급은 됐는데 구매 확정이 실패하면 성공으로 돌려주고, 다음 복구 때 구매 확정만 다시 한다(재지급 없음).
+- **복구**(`RecoverAsync`)는 디스크 대기열과 스토어의 미확정 목록을 합쳐 4~5단계를 그대로 다시 탄다. 별도 분기가 없다.
+- 결제 중에는 구매 버튼 입력만 막고(`IsPurchasing`), 1초 안의 재입력도 막는다.
+
+## 사용
+
+게임 asmdef는 `Frenil.PlatformServices.Core`, `Frenil.PlatformServices`, `Frenil.PlatformServices.Purchase.Core`, `Frenil.PlatformServices.Purchase`를 참조한다.
+
+```csharp
+// 시작 때 한 번 (서비스 초기화 전)
+PlatformServices.Player.SetPlayerId(userId);
+PlatformPurchase.Configure(myPurchaseBackend);          // IPurchaseBackend 구현
+var purchase = PlatformPurchase.Service;
+purchase.Granted += r => GiveProduct(r.ProductId);      // 복구로 확인된 구매
+await PlatformServices.InitializeAsync();
+await purchase.RecoverAsync();                           // 지난 실행에서 끝나지 않은 구매
+
+// 구매 버튼
+var result = await purchase.PurchaseAsync("gem_100");
+if (result.IsSuccess) GiveProduct(result.Value.ProductId);
+else if (result.Error.Kind == ErrorKind.Pending) ShowToast("결제 확인 중입니다. 확인되면 지급됩니다.");
+else if (result.Error.Kind == ErrorKind.Cancelled) { /* 안내 없음 */ }
+```
+
+## 서버가 지켜야 할 것 (`IPurchaseBackend`)
+
+- `CreateOrderAsync`: 한정 상품은 주문을 만드는 시점에 남은 수량을 검사한다. 품절은 `Backend`(`SOLD_OUT`).
+- `GrantAsync`: 영수증을 검증하고, **같은 거래 ID는 한 번만 지급**한다. 다시 오면 "이미 지급됨"(`alreadyGranted: true`)으로 성공을 돌려준다.
+- 거절은 `Backend`, 통신 문제는 `Network`로 구분한다.
+
+개발과 테스트에는 `com.frenil.platform-services.testing`의 `FakePurchaseBackend`를 쓴다.

@@ -1,0 +1,27 @@
+{
+    "name": "Frenil.PlatformServices.Testing.Purchase",
+    "rootNamespace": "Frenil.PlatformServices.Testing.Purchase",
+    "references": [
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.Purchase.Core",
+        "Frenil.PlatformServices.Purchase"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "PS_HAS_PURCHASE"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.frenil.platform-services.purchase",
+            "expression": "",
+            "define": "PS_HAS_PURCHASE"
+        }
+    ],
+    "noEngineReferences": false
+}

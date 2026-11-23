@@ -1,0 +1,36 @@
+{
+    "name": "Frenil.PlatformServices.Testing.Purchase.Tests.Editor",
+    "rootNamespace": "Frenil.PlatformServices.Testing.Tests",
+    "references": [
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.Purchase.Core",
+        "Frenil.PlatformServices.Purchase",
+        "Frenil.PlatformServices.Purchase.Fake",
+        "Frenil.PlatformServices.Testing.Purchase",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS",
+        "PS_HAS_PURCHASE"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.frenil.platform-services.purchase",
+            "expression": "",
+            "define": "PS_HAS_PURCHASE"
+        }
+    ],
+    "noEngineReferences": false
+}
