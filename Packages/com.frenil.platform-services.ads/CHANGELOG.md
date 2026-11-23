@@ -19,6 +19,7 @@
 ### 변경
 - `AdWatchId.Create`에 클라이언트 고유값 인자 추가 (SDK 값이 고유하지 않아도 시청 ID가 고유하다)
 - AdMob 어댑터가 `RaiseAdEventsOnUnityMainThread`(11.x 사용 중단) 대신 `MainThread.Post`를 쓴다
+- 서버가 보상 지급을 확인하면 공통 이벤트 `ad_reward_granted`를 내보낸다
 
 ### 게임팀이 할 일
 - 없음 (첫 버전)

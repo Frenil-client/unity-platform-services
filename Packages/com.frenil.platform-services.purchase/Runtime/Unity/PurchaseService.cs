@@ -193,6 +193,14 @@ namespace Frenil.PlatformServices.Purchase
                     alreadyGranted = grant.Value.AlreadyGranted;
                     _queue.MarkGranted(transactionId);
                     Save();
+
+                    // 이번에 서버 지급을 확인한 거래만 내보낸다. 구매 확정만 다시 하는 복구는 내보내지 않는다(분석 중복 방지).
+                    PlatformEvents.Emit(PurchaseCategory.Id, PlatformEvents.Names.PurchaseCompleted, new Dictionary<string, object>
+                    {
+                        { "product_id", record.ProductId },
+                        { "provider", record.ProviderId },
+                        { "recovered", recovered },
+                    });
                 }
 
                 Result confirm;

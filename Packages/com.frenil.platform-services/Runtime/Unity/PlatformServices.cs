@@ -52,6 +52,20 @@ namespace Frenil.PlatformServices
         /// </summary>
         public static void Build(PlatformServicesProfile profile = null)
         {
+            // 버리는 서비스가 공통 이벤트 통로나 사용자 변경 알림에 걸어 둔 구독을 푼다.
+            foreach (var (_, old) in s_built)
+            {
+                if (!(old is IDisposable disposable)) continue;
+                try
+                {
+                    disposable.Dispose();
+                }
+                catch (Exception e)
+                {
+                    Debug.LogException(e);
+                }
+            }
+
             s_services.Clear();
             s_built.Clear();
 

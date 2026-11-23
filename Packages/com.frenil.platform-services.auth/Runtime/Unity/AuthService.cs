@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Frenil.PlatformServices.Auth
@@ -287,7 +288,15 @@ namespace Frenil.PlatformServices.Auth
             CurrentUser = user;
             AuthState = AuthState.SignedIn;
             _deps.SetPlayerId(user.PlayerId);
-            if (!unchanged) Raise(user);
+            if (unchanged) return;
+
+            Raise(user);
+            PlatformEvents.Emit(AuthCategory.Id, PlatformEvents.Names.Login, new Dictionary<string, object>
+            {
+                { "provider", user.ProviderId },
+                { "new_player", user.IsNewPlayer },
+                { "offline", user.IsOffline },
+            });
         }
 
         private void ClearUser()

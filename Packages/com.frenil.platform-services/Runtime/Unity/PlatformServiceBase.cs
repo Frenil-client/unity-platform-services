@@ -40,10 +40,16 @@ namespace Frenil.PlatformServices
             State = ServiceState.Initializing;
             _lastInitResult = await OnInitializeAsync();
             State = _lastInitResult.IsSuccess ? ServiceState.Ready : ServiceState.Failed;
+            if (State == ServiceState.Ready) OnReady();
             return _lastInitResult;
         }
 
         protected abstract Awaitable<Result> OnInitializeAsync();
+
+        /// <summary>초기화가 성공해 State가 Ready가 된 직후 한 번 불린다. Ready여야 받을 수 있는 일(쌓인 이벤트 처리 등)을 여기서 시작한다.</summary>
+        protected virtual void OnReady()
+        {
+        }
     }
 
     /// <summary>쓸 제공사가 없는 카테고리 서비스의 기반. 모든 호출이 NotSupported다.</summary>

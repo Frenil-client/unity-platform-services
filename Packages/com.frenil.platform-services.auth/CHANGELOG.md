@@ -13,6 +13,7 @@
 - 설정 창 계정 제공사 목록(`AuthProviderCatalog`)에 테스트용 `fake`
 - 마지막 로그인 실패 사유 `LastSignInError`, 자동 로그인 중 로그아웃(자동 로그인 취소)
 - 가짜 계정의 창 지연(`SignInDelaySeconds`)과 자동 로그인 지연(`SilentDelaySeconds`) 분리
+- 로그인, 계정 바뀜, 오프라인 이어 쓰기 때 공통 이벤트 `login`을 내보낸다
 
 ### 게임팀이 할 일
 - 없음 (첫 버전)

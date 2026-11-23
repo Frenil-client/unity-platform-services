@@ -11,6 +11,7 @@
 - 구매 버튼 재입력 제한 1초, 결제 중 입력 차단
 - 설정 창 결제 제공사 목록(`PurchaseProviderCatalog`)에 테스트용 `fake`
 - Unity IAP 5 어댑터 `unity-iap`(`UnityIapPurchaseProvider`, `UnityIapSettings`): `com.unity.purchasing` 5.0.0 이상이면 `PS_SDK_UNITY_IAP`로 자동 컴파일. 설정 창 SDK 설치 버튼, 샘플 상품 채우기, 상품 목록 점검, 연결 매뉴얼
+- 서버가 지급을 확인하면 공통 이벤트 `purchase_completed`를 내보낸다(구매 확정만 다시 한 복구는 내보내지 않음)
 
 ### 게임팀이 할 일
 - 없음 (첫 버전)

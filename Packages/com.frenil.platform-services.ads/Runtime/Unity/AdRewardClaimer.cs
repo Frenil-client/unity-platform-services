@@ -206,6 +206,13 @@ namespace Frenil.PlatformServices.Ads
                 {
                     _queue.Remove(watchId);
                     Save();
+                    // 분석 패키지를 참조하지 않고 공통 이벤트 통로로 내보낸다 (SPEC 5.6).
+                    PlatformEvents.Emit(AdsCategory.Id, PlatformEvents.Names.AdRewardGranted, new Dictionary<string, object>
+                    {
+                        { "placement", claim.Placement },
+                        { "provider", claim.ProviderId },
+                        { "amount", result.Value.Amount },
+                    });
                     return result;
                 }
 
