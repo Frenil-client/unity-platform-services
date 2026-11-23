@@ -33,18 +33,20 @@ namespace AddressablesDelivery.Editor
             }
         }
 
+        /// <param name="fileName">파일 이름. 비우면 PlayerName. 주면 <c>Builds/Windows/이름/이름.exe</c> 로 만들어 앱끼리 섞이지 않게 한다.</param>
         /// <returns>성공하면 true.</returns>
-        public static bool BuildWindowsDevelopment(out string path)
+        public static bool BuildWindowsDevelopment(out string path, string fileName = null)
         {
-            path = $"{OutputRoot}/Windows/{PlayerName}.exe";
+            path = string.IsNullOrEmpty(fileName) ? $"{OutputRoot}/Windows/{PlayerName}.exe" : $"{OutputRoot}/Windows/{fileName}/{fileName}.exe";
             return Build(BuildTarget.StandaloneWindows64, path, BuildOptions.Development);
         }
 
         /// <param name="runOnDevice">USB 로 연결된 기기에 설치하고 실행한다. LocalServer 프로필이면 실행 전에 기기의 localhost 를 PC 콘텐츠 서버로 잇는다.</param>
+        /// <param name="fileName">APK 이름. 비우면 PlayerName.</param>
         /// <returns>성공하면 true.</returns>
-        public static bool BuildAndroidDevelopment(bool runOnDevice, out string path)
+        public static bool BuildAndroidDevelopment(bool runOnDevice, out string path, string fileName = null)
         {
-            path = $"{OutputRoot}/Android/{PlayerName}.apk";
+            path = $"{OutputRoot}/Android/{(string.IsNullOrEmpty(fileName) ? PlayerName : fileName)}.apk";
 
             // 개발 빌드는 기기에 바로 설치하는 APK 로 만든다. 스토어용 AAB 는 출시 빌드에서 다룬다.
             EditorUserBuildSettings.buildAppBundle = false;

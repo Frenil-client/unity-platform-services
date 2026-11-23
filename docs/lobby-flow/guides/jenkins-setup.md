@@ -55,11 +55,17 @@ Git은 PATH에 있는 Git for Windows를 쓴다(`C:\Program Files\Git\cmd\git.ex
    - 작업 폴더에서 Unity가 처음 프로젝트를 열기 때문에 `Library/` 임포트로 오래 걸린다. 다음 실행부터는 작업 폴더를 그대로 쓴다.
 2. 두 번째부터는 **파라미터와 함께 빌드**에서 고른다.
 
-| 하고 싶은 일 | PLATFORM | CONTENT | ADDRESSABLES | BUILD_PLAYER | UPLOAD_CCD | CCD_BADGE |
-|---|---|---|---|---|---|---|
-| 검사와 테스트만 | 아무거나 | main | none | 끔 | 끔 | none |
-| v1 APK 만들기 | Android | main | none | 켬 | 끔 | none |
-| v2 패치를 CCD에 배포 | Android | content/v2 | update | 끔 | 켬 | v2 |
+| 하고 싶은 일 | PLATFORM | CONTENT | ADDRESSABLES | BUILD_PLAYER | APP | UPLOAD_CCD | CCD_BADGE |
+|---|---|---|---|---|---|---|---|
+| 검사와 테스트만 | 아무거나 | main | none | 끔 | - | 끔 | none |
+| 로비 데모 APK 만들기 | Android | main | none | 켬 | lobby-demo | 끔 | none |
+| 플랫폼 서비스 테스트 APK 만들기 | Android | main | none | 켬 | platform-test | 끔 | none |
+| 두 앱 모두 | Android | main | none | 켬 | both | 끔 | none |
+| v2 패치를 CCD에 배포 | Android | content/v2 | update | 끔 | - | 켬 | v2 |
+
+- `APP`: `lobby-demo`는 Boot → Lobby 데모 게임(`Builds/Android/LobbyDemo.apk`, Windows는 `LobbyDemo-Windows.zip`), `platform-test`는 플랫폼 서비스 테스트 씬(`PlatformTest.apk`). 테스트 앱은 패키지 이름 끝에 `.platformtest`가 붙어 같은 기기에 함께 설치된다. 빌드 씬 목록과 앱 이름은 빌드 동안만 바꾸고 되돌린다(`Assets/AppBuild/Editor/AppBuild.cs`). 프로젝트의 빌드 씬 목록은 Boot, Lobby다.
+- 테스트 앱도 플레이어 빌드 검사 때문에 그 플랫폼의 Addressables 빌드가 지금 프로필로 되어 있어야 한다(로비 데모와 같다).
+- `content-release`의 플레이어는 항상 로비 데모다(v1 설치본 역할).
 
 `MODE=custom`일 때 위 표의 파라미터를 쓴다. 기준(v1)과 v2 패치를 처음부터 다시 만들어야 할 때(번들 이름 규칙이나 로컬 콘텐츠가 바뀌었을 때)는 `MODE=content-release`를 쓴다.
 

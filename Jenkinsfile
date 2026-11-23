@@ -25,6 +25,7 @@ pipeline {
         choice(name: 'CONTENT', choices: ['main', 'content/v2'], description: 'custom: 원격 콘텐츠(Assets/LobbyFlowContent/Remote) 출처. content/v2 는 v2 패치를 만들 때 쓴다')
         choice(name: 'ADDRESSABLES', choices: ['update', 'full', 'none'], description: 'custom: update 는 커밋된 기준으로 콘텐츠 업데이트 빌드, full 은 기준을 새로 만든다')
         booleanParam(name: 'BUILD_PLAYER', defaultValue: true, description: 'custom: 개발 빌드(Windows 실행 파일 또는 APK)를 만들어 보관한다')
+        choice(name: 'APP', choices: ['lobby-demo', 'platform-test', 'both'], description: 'custom: 만들 앱. lobby-demo 는 Boot → Lobby 데모 게임, platform-test 는 플랫폼 서비스 테스트 씬(패키지 이름 .platformtest, 함께 설치 가능)')
         booleanParam(name: 'UPLOAD_CCD', defaultValue: false, description: 'custom: CCD 에 올리고 릴리스를 만든다')
         choice(name: 'CCD_BADGE', choices: ['none', 'v1', 'v2'], description: 'custom: 새 릴리스에 붙일 콘텐츠 버전 배지(latest 는 CCD 가 옮긴다)')
     }
@@ -82,8 +83,13 @@ pipeline {
         stage('플레이어 빌드') {
             when { expression { isCustomRun() && params.BUILD_PLAYER } }
             steps {
-                unity('player', params.PLATFORM, playerArgs())
-                archivePlayer(params.PLATFORM)
+                script {
+                    def apps = params.APP == 'both' ? ['lobby-demo', 'platform-test'] : [params.APP]
+                    for (app in apps) {
+                        unity("player-${app}", params.PLATFORM, playerArgs(app))
+                        archivePlayer(params.PLATFORM, app)
+                    }
+                }
             }
         }
 
@@ -109,8 +115,8 @@ pipeline {
                         stage("${folder} v1") {
                             useRemoteContent('main')
                             unity("${tag}-v1-addressables", target, addressablesArgs('full'))
-                            unity("${tag}-player", target, playerArgs())
-                            archivePlayer(target)
+                            unity("${tag}-player", target, playerArgs('lobby-demo'))
+                            archivePlayer(target, 'lobby-demo')
                             powershell """
                                 New-Item -ItemType Directory -Force ci-logs/baseline/${folder} | Out-Null
                                 Copy-Item Assets/AddressableAssetsData/${folder}/addressables_content_state.bin ci-logs/baseline/${folder}/
@@ -166,8 +172,9 @@ def addressablesArgs(String mode) {
     return "'-executeMethod','AddressablesDelivery.Editor.CiBuild.Addressables','-deliveryProfile','CCD','-deliveryMode','${mode}'"
 }
 
-def playerArgs() {
-    return "'-executeMethod','AddressablesDelivery.Editor.CiBuild.Player'"
+// 앱을 골라 만든다(lobby-demo, platform-test). 빌드 씬 목록과 이름은 빌드 동안만 바꾼다(Assets/AppBuild/Editor/AppBuild.cs).
+def playerArgs(String app) {
+    return "'-executeMethod','ProjectBuild.Editor.AppBuild.Player','-app','${app}'"
 }
 
 // 업로드 뒤 공개 주소의 카탈로그 해시가 올린 것과 같은지까지 확인한다(원격 검증). checkLatest 가 false 면 붙인 배지만 본다.
@@ -201,13 +208,19 @@ def withCcdKeys(Closure body) {
     }
 }
 
-def archivePlayer(String target) {
+def archivePlayer(String target, String app) {
+    def name = appFileName(app)
     if (target == 'Android') {
-        archiveArtifacts artifacts: 'Builds/Android/*.apk', fingerprint: true
+        archiveArtifacts artifacts: "Builds/Android/${name}.apk", fingerprint: true
     } else {
-        powershell "Compress-Archive -Path Builds/Windows/* -DestinationPath ${env.CI_LOGS}/LobbyFlow-Windows.zip -Force"
-        archiveArtifacts artifacts: "${env.CI_LOGS}/LobbyFlow-Windows.zip", fingerprint: true
+        powershell "Compress-Archive -Path Builds/Windows/${name}/* -DestinationPath ${env.CI_LOGS}/${name}-Windows.zip -Force"
+        archiveArtifacts artifacts: "${env.CI_LOGS}/${name}-Windows.zip", fingerprint: true
     }
+}
+
+// AppBuild 가 쓰는 파일 이름.
+def appFileName(String app) {
+    return app == 'platform-test' ? 'PlatformTest' : 'LobbyDemo'
 }
 
 // Addressables 가 업데이트 기준 파일을 두는 플랫폼 폴더 이름(Assets/AddressableAssetsData/<폴더>).
