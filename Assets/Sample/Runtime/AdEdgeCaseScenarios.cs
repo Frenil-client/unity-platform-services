@@ -264,14 +264,22 @@ namespace PlatformServicesSample
         {
             RealSdkCrossCheck.ClearAll();
             SampleBackend.AdRewards.ResetScenario();
+            // 연결하면 대기 보상은 로그인할 때(이미 로그인했으면 다음 프레임에) 스스로 다시 보낸다.
             var rewards = PlatformAds.ConfigureRewards(SampleBackend.AdRewards);
-            rewards.Granted += grant => SampleLog.Info($"대기 중이던 광고 보상 지급 확인: {grant.Amount} ({grant.WatchId})");
+            var granted = 0;
+            rewards.Granted += grant =>
+            {
+                granted++;
+                SampleLog.Info($"대기 중이던 광고 보상 지급 확인: {grant.Amount} ({grant.WatchId})");
+            };
             SampleLog.Info($"앱 재시작 흉내: 디스크 대기열 {rewards.Pending.Count}건");
 
             PlatformServices.Build();
             await PlatformServices.InitializeAsync();
             SampleBackend.ApplyPlayerId();
-            return await rewards.ProcessPendingAsync();
+            // 자동 재전송이 아직 돌고 있으면 끝날 때까지 기다리고, 끝났으면 남은 것만 한 번 더 확인한다.
+            await rewards.ProcessPendingAsync();
+            return granted;
         }
     }
 }

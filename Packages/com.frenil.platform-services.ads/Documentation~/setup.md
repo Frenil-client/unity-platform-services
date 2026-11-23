@@ -83,9 +83,8 @@
 // 앱 시작 때 한 번
 PlatformServices.Player.SetPlayerId(userId);                   // 계정 카테고리가 없으면 게임이 채운다
 var rewards = PlatformAds.ConfigureRewards(myRewardBackend);   // 6단계의 IAdRewardBackend 구현
-rewards.Granted += grant => GiveReward(grant);                 // 나중에 확인된 보상 (재시도, 앱 재시작)
-await PlatformServices.InitializeAsync();
-await rewards.ProcessPendingAsync();                           // 지난 실행에서 확인 못 받은 보상
+rewards.Granted += grant => GiveReward(grant);                 // 나중에 확인된 보상 (재시도, 앱 재시작). 연결한 바로 뒤에 건다
+await PlatformServices.InitializeAsync();                      // 로그인하면 지난 실행에서 확인 못 받은 보상을 스스로 다시 보낸다
 
 // 광고 버튼
 var ads = PlatformAds.Service;
@@ -127,7 +126,7 @@ public sealed class MyRewardBackend : IAdRewardBackend
 - **같은 `WatchId`는 한 번만 지급한다.** 다시 오면 거절하지 말고 "이미 지급됨"(`alreadyGranted: true`)과 지급 내역을 성공으로 돌려준다. 클라이언트는 응답이 유실되면 같은 시청 ID로 다시 보낸다.
 - 거절은 `Backend`, 통신 문제는 `Network`로 구분한다. 클라이언트는 `Backend`만 재시도하지 않는다.
 
-클라이언트 쪽 동작(바꿀 필요 없음): 요청을 디스크에 먼저 저장 → 서버 요청(10초 시간 제한) → 응답 없으면 3회 자동 재시도(2초, 4초 대기) → 그래도 안 되면 `Pending`과 대기열 유지 → 다음 `ProcessPendingAsync`에서 다시 보냄.
+클라이언트 쪽 동작(바꿀 필요 없음): 요청을 디스크에 먼저 저장 → 서버 요청(10초 시간 제한) → 응답 없으면 3회 자동 재시도(2초, 4초 대기) → 그래도 안 되면 `Pending`과 대기열 유지 → 다음 로그인 때(앱 재시작 포함) 스스로 다시 보냄. 유저가 재시도를 고르면 `ProcessPendingAsync`.
 
 ## 7. 테스트
 
@@ -159,8 +158,6 @@ Android 확인 순서 (BlueStacks에서 검증함):
 
 ## 아직 하지 않은 것
 
-- 광고 중 앱 백그라운드·복귀 처리와 게임 오디오 정지 (수명 처리와 함께 추가 예정)
 - 광고 동의(GDPR, UMP)
-- 초기화 뒤 `ProcessPendingAsync` 자동 호출 (지금은 게임 코드가 부른다)
 - 전면, 배너 광고 (보상형만)
 - iOS

@@ -31,7 +31,8 @@ namespace Frenil.PlatformServices.Testing.Tests
         [TearDown]
         public void TearDown() => FakeStore.Reset();
 
-        private (IPurchaseService service, FakePurchaseProvider store) Launch(IPurchaseBackend backend = null, bool noBackend = false)
+        private (IPurchaseService service, FakePurchaseProvider store) Launch(IPurchaseBackend backend = null, bool noBackend = false,
+            bool autoRecover = false, PlayerContext player = null)
         {
             var store = new FakePurchaseProvider(new ProviderContext(PurchaseCategory.Id, "fake", null, new PlayerContext()))
             {
@@ -45,6 +46,8 @@ namespace Frenil.PlatformServices.Testing.Tests
                 UtcNow = () => _now,
                 Delay = AwaitableUtil.ImmediateDelay,
                 RetryPolicy = new GrantRetryPolicy(maxAutoAttempts: 3),
+                AutoRecover = autoRecover,
+                PlayerChanges = () => player,
             };
             var service = new PurchaseService(store, deps);
             Assert.IsTrue(Run(service.InitializeAsync()).IsSuccess);
@@ -203,6 +206,61 @@ namespace Frenil.PlatformServices.Testing.Tests
             Assert.AreEqual(grantRequests, _server.GrantRequestCount, "지급 요청을 다시 보내지 않는다");
             Assert.AreEqual(1, FakeStore.ConfirmCount(result.Value.TransactionId));
             Assert.AreEqual(0, restarted.Pending.Count);
+        }
+
+        [Test]
+        public void AutoRecover_OnReady_GrantsWithoutGameCall()
+        {
+            var (first, _) = Launch();
+            _server.FailBeforeProcessCount = 3;
+            Assert.AreEqual(ErrorKind.Pending, Buy(first).Error.Kind);
+
+            // 앱 재시작: 게임은 RecoverAsync를 부르지 않는다. 초기화가 끝나면 서비스가 스스로 복구한다.
+            var store = new FakePurchaseProvider(new ProviderContext(PurchaseCategory.Id, "fake", null, new PlayerContext()))
+            {
+                Delay = AwaitableUtil.ImmediateDelay,
+            };
+            var restarted = new PurchaseService(store, new PurchaseDependencies
+            {
+                Backend = () => _server,
+                Store = () => _disk,
+                PlayerId = () => _playerId,
+                UtcNow = () => _now,
+                Delay = AwaitableUtil.ImmediateDelay,
+                PlayerChanges = () => null,
+            });
+            var granted = 0;
+            restarted.Granted += _ => granted++;
+            Assert.IsTrue(Run(restarted.InitializeAsync()).IsSuccess);
+
+            Assert.AreEqual(1, granted, "초기화 전에 건 구독으로 알림을 받는다");
+            Assert.AreEqual(1, _server.GrantCount);
+            Assert.AreEqual(0, restarted.Pending.Count);
+            Assert.AreEqual(0, Run(restarted.RecoverAsync()), "다시 불러도 새로 지급하지 않는다(대기 0건)");
+            Assert.AreEqual(1, _server.GrantCount);
+        }
+
+        [Test]
+        public void AutoRecover_NoPlayerAtReady_RecoversWhenSignedIn()
+        {
+            var (first, _) = Launch();
+            _server.FailBeforeProcessCount = 3;
+            Assert.AreEqual(ErrorKind.Pending, Buy(first).Error.Kind);
+
+            var player = new PlayerContext();
+            _playerId = null;
+            var (restarted, _) = Launch(autoRecover: true, player: player);
+            Assert.AreEqual(0, _server.GrantCount, "로그인 전에는 복구하지 않는다");
+
+            _playerId = "p1";
+            player.SetPlayerId("p1");
+
+            Assert.AreEqual(1, _server.GrantCount);
+            Assert.AreEqual(0, restarted.Pending.Count);
+
+            ((IDisposable)restarted).Dispose();
+            player.SetPlayerId("p2");
+            Assert.AreEqual(1, _server.GrantCount, "버린 서비스는 사용자 변경에 반응하지 않는다");
         }
 
         // ---------------------------------------------------------------- 한정 상품과 입력

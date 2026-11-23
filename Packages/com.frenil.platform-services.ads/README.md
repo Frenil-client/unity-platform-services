@@ -30,11 +30,10 @@ AdMob 같은 광고 SDK는 대부분 자체 미디에이션 플랫폼이다. 이
 게임 asmdef는 `Frenil.PlatformServices.Core`, `Frenil.PlatformServices`, `Frenil.PlatformServices.Ads.Core`, `Frenil.PlatformServices.Ads`를 참조한다 (결과 타입과 보상 대기열 타입이 Core 어셈블리에 있다).
 
 ```csharp
-// 시작 때 한 번: 게임 서버의 보상 API를 연결하고, 지난 실행에서 남은 보상을 보낸다.
+// 시작 때 한 번: 게임 서버의 보상 API를 연결한다. 지난 실행에서 남은 보상은 로그인할 때 스스로 다시 보낸다.
 var rewards = PlatformAds.ConfigureRewards(myRewardBackend);   // IAdRewardBackend 구현
-rewards.Granted += grant => ShowRewardPopup(grant);            // 나중에 확인된 보상
+rewards.Granted += grant => ShowRewardPopup(grant);            // 나중에 확인된 보상. 연결한 바로 뒤에 건다
 await PlatformServices.InitializeAsync();
-await rewards.ProcessPendingAsync();
 
 // 광고 버튼
 var ads = PlatformAds.Service;

@@ -14,6 +14,7 @@
 - `PlatformEvents.Record`: 기록자(분석)로 등록한다. 기록자가 없는 동안 나간 이벤트는 최근 64개까지 쌓아 두고 등록 때 넘긴다(자동 로그인이 분석 초기화보다 먼저 끝나도 `login`을 잃지 않는다). `Emitted`는 지켜보기만 하는 구독
 - `PlatformServiceBase.OnReady`: 초기화가 성공해 Ready가 된 직후 한 번 불린다
 - `PlatformServices.Build`가 버리는 서비스 중 `IDisposable`인 것을 정리한다(이벤트 구독 해제)
+- `AppLifecycle`, `PauseClock`: 앱 일시정지(`OnApplicationPause`)와 다른 멈춤 원인(오버레이 등)을 이유별로 모은다. `AwaitableUtil.RealtimeDelay`(모든 시간 제한의 기본 지연)는 멈춘 시간을 세지 않는다
 
 ### 게임팀이 할 일
 - 없음 (첫 버전)

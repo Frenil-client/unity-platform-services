@@ -14,6 +14,7 @@
         "Frenil.PlatformServices.Purchase.Core",
         "Frenil.PlatformServices.Purchase",
         "Frenil.PlatformServices.Purchase.Fake",
+        "Frenil.PlatformServices.Purchase.WebSim",
         "Frenil.PlatformServices.Testing.Purchase",
         "Frenil.PlatformServices.Auth.Core",
         "Frenil.PlatformServices.Auth",

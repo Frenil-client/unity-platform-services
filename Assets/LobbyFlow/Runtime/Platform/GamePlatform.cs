@@ -82,8 +82,8 @@ namespace LobbyFlow.Platform
         }
 
         /// <summary>
-        /// 서버를 연결하고 플랫폼 서비스를 초기화한다(자동 로그인 포함). 그다음 지난 실행에서 끝나지 않은
-        /// 광고 보상과 구매를 다시 보낸다(SPEC 5.3 초기화 5단계). 여러 화면이 불러도 한 번만 한다.
+        /// 서버를 연결하고 플랫폼 서비스를 초기화한다(자동 로그인 포함). 지난 실행에서 끝나지 않은 광고 보상과 구매는
+        /// 로그인과 초기화 안에서 패키지가 다시 보낸다(SPEC 5.3 초기화 5단계). 그다음 진행 저장을 불러온다. 여러 화면이 불러도 한 번만 한다.
         /// </summary>
         public static async Awaitable InitializeAsync()
         {
@@ -99,14 +99,17 @@ namespace LobbyFlow.Platform
             {
                 Configure();
 
+                // 구매 복구와 광고 보상 재전송은 초기화(로그인) 안에서 패키지가 스스로 시작한다. 알림을 먼저 건다.
+                BindServices();
+
                 var result = await PlatformServices.InitializeAsync();
                 if (!result.IsSuccess) LobbyLog.Warning($"플랫폼 서비스 초기화 일부 실패: {result.Error}");
 
-                BindServices();
+                Wallet.Bind(PlatformServices.Player.PlayerId);
                 IsInitialized = true;
 
                 if (PlatformServices.Player.PlayerId == null) return;
-                await ResumePendingAsync();
+                await AfterSignInAsync();
             }
             finally
             {
@@ -114,24 +117,11 @@ namespace LobbyFlow.Platform
             }
         }
 
-        /// <summary>로그인한 뒤(또는 계정이 바뀐 뒤) 남은 광고 보상과 구매를 다시 보내고, 그 사용자의 진행 저장을 불러온다.</summary>
-        public static async Awaitable ResumePendingAsync()
-        {
-            var rewards = PlatformAds.Rewards;
-            if (rewards != null && rewards.Pending.Count > 0)
-            {
-                var granted = await rewards.ProcessPendingAsync();
-                LobbyLog.Info($"대기 중이던 광고 보상 {granted}건 지급 확인");
-            }
-
-            if (s_purchase != null && s_purchase.IsSupported && s_purchase.State == ServiceState.Ready)
-            {
-                var recovered = await s_purchase.RecoverAsync();
-                if (recovered > 0) LobbyLog.Info($"미지급 구매 복구 {recovered}건");
-            }
-
-            await GameProgress.LoadAsync();
-        }
+        /// <summary>
+        /// 로그인한 뒤(또는 계정이 바뀐 뒤) 그 사용자의 진행 저장을 불러온다.
+        /// 남은 광고 보상과 구매는 로그인할 때 패키지가 스스로 다시 보내고 Granted로 알린다(BindServices, Configure에서 구독).
+        /// </summary>
+        public static Awaitable AfterSignInAsync() => GameProgress.LoadAsync();
 
         /// <summary>구매 결과(직접 구매와 복구 모두)를 보석으로 바꾼다.</summary>
         public static int GemsFor(string productId) => s_productGems.TryGetValue(productId, out var gems) ? gems : 0;
@@ -157,7 +147,7 @@ namespace LobbyFlow.Platform
             GameProgress.Configure();
         }
 
-        /// <summary>서비스 인스턴스는 Build 때 정해진다. 사용자 변경과 복구 지급 알림을 건다.</summary>
+        /// <summary>서비스 인스턴스는 Build 때 정해진다. 초기화 전에 사용자 변경과 복구 지급 알림을 건다.</summary>
         private static void BindServices()
         {
             if (s_auth != null) s_auth.UserChanged -= OnUserChanged;

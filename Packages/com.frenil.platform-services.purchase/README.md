@@ -2,7 +2,7 @@
 
 결제 카테고리. 플랫폼마다 스토어(제공사)가 하나다. 공통 패키지 `com.frenil.platform-services`가 함께 설치돼 있어야 한다.
 
-> 진행 상태: 1단계(순수 로직, 결제 흐름, fake 스토어, 가짜 서버, EditMode 테스트) 완료. 2단계(샘플 테스트 씬의 결제 테스트 창과 엣지케이스 시나리오) 완료. 3단계 Unity IAP 어댑터(에디터 흐름 검증) 완료. 웹·Steam 결제 흉내는 다음 단계.
+> 진행 상태: 1단계(순수 로직, 결제 흐름, fake 스토어, 가짜 서버, EditMode 테스트) 완료. 2단계(샘플 테스트 씬의 결제 테스트 창과 엣지케이스 시나리오) 완료. 3단계 Unity IAP 어댑터(에디터 흐름 검증) 완료. 웹 결제 흉내 `web-sim` 완료(에디터 흐름 검증, WebGL 빌드는 M2). Steam 결제 흉내는 만들지 않는다.
 > 실결제 없음.
 
 ## 제공사
@@ -11,8 +11,7 @@
 |---|---|---|---|
 | `fake` | 가짜 스토어 | 전체 | 결제 취소·실패, 결제 직후 앱 종료, 구매 확정 실패를 재현한다 |
 | `unity-iap` | Unity IAP 5 (Google Play) | Android, 에디터 | 에디터 IAP 가짜 스토어로 전체 흐름 검증. 설치와 설정은 [매뉴얼](Documentation~/providers/unity-iap.md) |
-| `web-sim` | 웹 결제 흉내 (폴링) | WebGL | 예정. 폴링 정책(`PollingSchedule`)만 있음 |
-| `steam-sim` | Steam 결제 흉내 | Windows | 예정 |
+| `web-sim` | 웹 결제 흉내 (폴링) | WebGL, 에디터 | 결과를 돌려주지 않는 결제 페이지, 주문 상태 폴링, 탭 복귀 조회, 최대 대기 초과 뒤 복구. [매뉴얼](Documentation~/providers/web-sim.md) |
 
 ## 흐름
 
@@ -41,9 +40,8 @@ PurchaseAsync(productId)
 PlatformServices.Player.SetPlayerId(userId);
 PlatformPurchase.Configure(myPurchaseBackend);          // IPurchaseBackend 구현
 var purchase = PlatformPurchase.Service;
-purchase.Granted += r => GiveProduct(r.ProductId);      // 복구로 확인된 구매
-await PlatformServices.InitializeAsync();
-await purchase.RecoverAsync();                           // 지난 실행에서 끝나지 않은 구매
+purchase.Granted += r => GiveProduct(r.ProductId);      // 복구로 확인된 구매. 초기화 전에 건다
+await PlatformServices.InitializeAsync();                // 끝나면 지난 실행의 구매를 스스로 복구한다(로그인 사용자가 바뀔 때도)
 
 // 구매 버튼
 var result = await purchase.PurchaseAsync("gem_100");

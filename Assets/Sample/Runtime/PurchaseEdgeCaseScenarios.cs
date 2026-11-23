@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Frenil.PlatformServices;
 using Frenil.PlatformServices.Purchase;
 using Frenil.PlatformServices.Purchase.Fake;
+using Frenil.PlatformServices.Purchase.WebSim;
 using Frenil.PlatformServices.Testing.Purchase;
 using UnityEngine;
 
@@ -17,6 +18,9 @@ namespace PlatformServicesSample
         public string Expected;
         public bool ClearPlayerId;
         public Action<FakePurchaseProvider, FakePurchaseBackend> Apply;
+
+        /// <summary>있으면 웹 결제 시나리오다. 결제 제공사를 web-sim으로 바꾸고 결제 페이지 동작(WebPaymentSim)을 정한다.</summary>
+        public Action<WebSimPurchaseProvider> Web;
     }
 
     /// <summary>
@@ -114,6 +118,50 @@ namespace PlatformServicesSample
                 Steps = "보석 100개 구매",
                 Expected = "NotReady(No player id). 주문·결제 시작 안 함",
             },
+            new PurchaseEdgeCaseScenario
+            {
+                Code = "웹", Title = "웹 결제: 3초 뒤 결제하고 탭으로 돌아옴",
+                Steps = "보석 100개 구매 → 약 3초 기다림",
+                Expected = "돌아온 즉시 조회해 지급·구매 확정. 조회 2번(2초 정기, 3초 복귀)",
+                Web = _ => { },
+            },
+            new PurchaseEdgeCaseScenario
+            {
+                Code = "웹", Title = "웹 결제: 결제하고 탭을 열어 둔 채 돌아오지 않음",
+                Steps = "보석 100개 구매 → 약 5초 기다림",
+                Expected = "게임은 결과를 받지 못하지만 폴링(2초, 5초)으로 찾아 지급",
+                Web = _ => WebPaymentSim.ReturnAfterPay = false,
+            },
+            new PurchaseEdgeCaseScenario
+            {
+                Code = "웹", Title = "웹 결제: 결제하지 않고 페이지를 닫음",
+                Steps = "보석 100개 구매 → 약 2초 기다림",
+                Expected = "돌아온 즉시 조회해 Cancelled. 안내 없음, 서버 지급 요청 없음",
+                Web = _ => WebPaymentSim.CloseAfterSeconds = 2f,
+            },
+            new PurchaseEdgeCaseScenario
+            {
+                Code = "웹", Title = "웹 결제: 20초 뒤 결제(돌아오지 않음)",
+                Steps = "보석 100개 구매 → 약 26초 기다림",
+                Expected = "조회 간격이 2→3→4.5→6.75→10초로 늘어나고, 다섯 번째 조회(약 26초)에서 찾아 지급",
+                Web = _ =>
+                {
+                    WebPaymentSim.PayAfterSeconds = 20f;
+                    WebPaymentSim.ReturnAfterPay = false;
+                },
+            },
+            new PurchaseEdgeCaseScenario
+            {
+                Code = "웹", Title = "웹 결제: 최대 대기 초과 (흉내는 10초로 줄임)",
+                Steps = "보석 100개 구매 → 10초 뒤 '확인 중' 팝업에서 나중에 → 15초 지나서 '앱 재시작 흉내'",
+                Expected = "10초에 Pending(WEB_TIMEOUT), 대기 해제. 15초에 결제됨 → 재시작 뒤 자동 복구가 찾아 한 번만 지급",
+                Web = provider =>
+                {
+                    provider.Policy = new PollingPolicy(maxWaitSeconds: 10);
+                    WebPaymentSim.PayAfterSeconds = 15f;
+                    WebPaymentSim.ReturnAfterPay = false;
+                },
+            },
         };
 
         /// <summary>
@@ -126,6 +174,8 @@ namespace PlatformServicesSample
             server.ResetScenario();
             server.SetStock("starter_pack", int.MaxValue);
             PlatformPurchase.Configure(server);
+
+            if (scenario.Web != null) return await ApplyWebAsync(scenario);
 
             // Build가 결제 fake를 새로 만들었을 때만 그 인스턴스를 쓴다. 프로필에 fake가 없으면 Latest는 이전 인스턴스 그대로다.
             var before = FakePurchaseProvider.Latest;
@@ -148,6 +198,35 @@ namespace PlatformServicesSample
         }
 
         /// <summary>
+        /// 웹 결제 시나리오. 지금 프로필을 복사해 결제만 web-sim으로 바꾼 프로필로 서비스를 다시 만든다(원본 프로필은 그대로).
+        /// 다른 시나리오를 고르면 원래 프로필로 돌아간다.
+        /// </summary>
+        private static async Awaitable<string> ApplyWebAsync(PurchaseEdgeCaseScenario scenario)
+        {
+            PlatformServices.Build(WebProfile());
+            var provider = WebSimPurchaseProvider.Latest;
+            WebPaymentSim.ResetScenario();
+            scenario.Web(provider);
+
+            var init = await PlatformServices.InitializeAsync();
+            SampleBackend.ApplyPlayerId(scenario.ClearPlayerId);
+            return init.IsSuccess ? "결제 제공사를 <b>web-sim</b>으로 바꿨습니다." : $"초기화: {init.Error}";
+        }
+
+        private static PlatformServicesProfile s_webProfile;
+
+        private static PlatformServicesProfile WebProfile()
+        {
+            if (s_webProfile != null) return s_webProfile;
+            var source = PlatformServicesConfig.LoadActiveProfile();
+            s_webProfile = source != null ? UnityEngine.Object.Instantiate(source) : ScriptableObject.CreateInstance<PlatformServicesProfile>();
+            s_webProfile.name = "WebSim (테스트 씬)";
+            s_webProfile.hideFlags = HideFlags.DontSave;
+            s_webProfile.SetProviders(PurchaseCategory.Id, new[] { new ProviderEntry(WebSimPurchaseProvider.Id) });
+            return s_webProfile;
+        }
+
+        /// <summary>
         /// 앱 재시작 흉내. 서비스를 다시 만들어 디스크 대기열을 다시 읽고, 복구로 스토어 미확정 거래까지 합쳐 처리한다.
         /// 가짜 서버와 가짜 스토어는 그대로 둔다. 시나리오의 실패 설정은 끈다(새로 켜진 앱).
         /// </summary>
@@ -155,16 +234,22 @@ namespace PlatformServicesSample
         {
             SampleBackend.Purchases.ResetScenario();
             PlatformPurchase.Configure(SampleBackend.Purchases);
-            PlatformServices.Build();
+            // 지금 쓰는 프로필(웹 결제 흉내로 바꾼 것 포함) 그대로 다시 만든다.
+            PlatformServices.Build(PlatformServices.ActiveProfile);
             FakePurchaseProvider.Latest?.ResetScenario();
+
+            // 복구는 초기화(로그인) 안에서 서비스가 스스로 시작한다. 알림을 초기화 전에 건다.
+            var service = PlatformPurchase.Service;
+            var granted = 0;
+            service.Granted += _ => granted++;
+            beforeRecover?.Invoke(service);
+            SampleLog.Info($"앱 재시작 흉내: 스토어 미확정 {FakeStore.Unconfirmed.Count}건, 웹 결제 미확정 {WebPaymentSim.PaidUnconfirmedCount}건");
+
             await PlatformServices.InitializeAsync();
             SampleBackend.ApplyPlayerId();
-
-            // 복구 지급 알림을 새 서비스에 먼저 건다.
-            var service = PlatformPurchase.Service;
-            beforeRecover?.Invoke(service);
-            SampleLog.Info($"앱 재시작 흉내: 디스크 대기 구매 {service.Pending.Count}건, 스토어 미확정 {FakeStore.Unconfirmed.Count}건");
-            return await service.RecoverAsync();
+            // 자동 복구가 아직 돌고 있으면 끝날 때까지 기다리고, 끝났으면 남은 것만 한 번 더 확인한다.
+            await service.RecoverAsync();
+            return granted;
         }
     }
 }

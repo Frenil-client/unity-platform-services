@@ -9,7 +9,7 @@ namespace Frenil.PlatformServices
     /// </summary>
     public static class AwaitableUtil
     {
-        /// <summary>실제 시간(Time.timeScale과 무관)으로 기다리는 기본 지연.</summary>
+        /// <summary>실제 시간(Time.timeScale과 무관)으로 기다리는 기본 지연. 앱이 멈춰 있던 시간은 세지 않는다(AppLifecycle).</summary>
         public static readonly Func<float, Awaitable> RealtimeDelay = DelayRealtimeAsync;
 
         /// <summary>바로 끝나는 지연. 테스트용.</summary>
@@ -35,8 +35,10 @@ namespace Frenil.PlatformServices
         public static async Awaitable DelayRealtimeAsync(float seconds)
         {
             if (seconds <= 0f) return;
-            var end = Time.realtimeSinceStartupAsDouble + seconds;
-            while (Time.realtimeSinceStartupAsDouble < end)
+            // 광고, 결제 창, 로그인 창으로 앱이 백그라운드에 간 동안은 흐르지 않는 시계로 잰다.
+            // 복귀 직후 OnApplicationPause(false)보다 먼저 이어져도 멈춘 시점에 고정돼 있어 시간 초과로 보지 않는다.
+            var end = AppLifecycle.ActiveSeconds + seconds;
+            while (AppLifecycle.ActiveSeconds < end)
             {
                 await Awaitable.NextFrameAsync();
             }

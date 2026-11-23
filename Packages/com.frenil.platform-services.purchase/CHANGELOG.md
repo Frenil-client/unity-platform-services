@@ -12,6 +12,8 @@
 - 설정 창 결제 제공사 목록(`PurchaseProviderCatalog`)에 테스트용 `fake`
 - Unity IAP 5 어댑터 `unity-iap`(`UnityIapPurchaseProvider`, `UnityIapSettings`): `com.unity.purchasing` 5.0.0 이상이면 `PS_SDK_UNITY_IAP`로 자동 컴파일. 설정 창 SDK 설치 버튼, 샘플 상품 채우기, 상품 목록 점검, 연결 매뉴얼
 - 서버가 지급을 확인하면 공통 이벤트 `purchase_completed`를 내보낸다(구매 확정만 다시 한 복구는 내보내지 않음)
+- 초기화가 끝날 때와 사용자가 바뀔 때 미지급 복구를 스스로 시작한다. `RecoverAsync`는 이미 돌고 있으면 그것을 기다려 결과를 돌려준다. 복구 알림(`Granted`)은 `PlatformServices.InitializeAsync` 전에 구독한다
+- 웹 결제 흉내 `web-sim`(`WebSimPurchaseProvider`, `WebPaymentSim`): 결제 페이지는 결과를 돌려주지 않고 주문 상태 폴링(`PollingSchedule`)과 탭 복귀 조회로 확인한다. 최대 대기를 넘기면 `Pending`(`WEB_TIMEOUT`), 늦은 결제는 복구가 지급한다. 매뉴얼 `Documentation~/providers/web-sim.md`
 
 ### 게임팀이 할 일
 - 없음 (첫 버전)

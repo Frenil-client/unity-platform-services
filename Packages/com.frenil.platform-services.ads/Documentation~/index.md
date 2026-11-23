@@ -25,7 +25,7 @@
 | 불러온 광고 만료 | 표시 요청 때 다시 불러 둔다 |
 | 보상 콜백이 닫힘보다 늦음 | 닫힌 뒤 0.5초(`RewardedShowTracker.RewardGraceSeconds`) 안이면 `Completed`. 더 늦으면 `Closed` (알려진 한계) |
 | 닫힘 콜백이 안 옴 | 300초(`RewardedShowTracker.CloseTimeoutSeconds`) 뒤 보상을 받았으면 `Completed`, 아니면 `CLOSE_TIMEOUT` |
-| 보상 지급 응답 없음 | 같은 시청 ID로 3회 자동 재시도, 다 쓰면 `Pending`. 대기열은 디스크에 남아 `ProcessPendingAsync`로 다시 보낸다 |
+| 보상 지급 응답 없음 | 같은 시청 ID로 3회 자동 재시도, 다 쓰면 `Pending`. 대기열은 디스크에 남아 다음 로그인 때 스스로 다시 보낸다(`ProcessPendingAsync`로 바로 보낼 수도 있다) |
 | 서버 거절 | `Backend` 오류, 재시도 안 함 |
 
 새 제공사는 SDK 콜백을 `RewardedShowTracker`의 `OnRewarded`, `OnClosed`, `OnFailed`로 넘기면 위 규칙을 그대로 따른다.

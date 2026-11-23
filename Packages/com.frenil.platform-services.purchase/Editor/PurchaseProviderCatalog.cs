@@ -5,7 +5,7 @@ namespace Frenil.PlatformServices.Purchase.Editor
 {
     /// <summary>
     /// 결제 제공사 카탈로그. 결제는 플랫폼마다 스토어가 하나라 설정 창에서 하나만 적용할 수 있다.
-    /// 웹 결제 흉내, Steam 결제 흉내는 해당 단계에서 추가한다.
+    /// Steam 결제 흉내는 만들지 않는다(2026-11-24 결정).
     /// </summary>
     internal sealed class PurchaseProviderCatalog : IProviderCatalogSource
     {
@@ -26,6 +26,17 @@ namespace Frenil.PlatformServices.Purchase.Editor
                 SdkUpmInstallId = "com.unity.purchasing@5.5.1",
                 SettingsTypeName = "Frenil.PlatformServices.Purchase.UnityIap.UnityIapSettings, Frenil.PlatformServices.Purchase.UnityIap",
                 ManualPath = "Documentation~/providers/unity-iap.md",
+            };
+
+            yield return new ProviderDescriptor
+            {
+                CategoryId = PurchaseCategory.Id,
+                ProviderId = "web-sim",
+                DisplayName = "웹 결제 흉내 (web-sim)",
+                Platforms = "WebGL, 에디터 (결제 페이지와 결제사는 흉내, 실결제 없음)",
+                AssemblyName = "Frenil.PlatformServices.Purchase.WebSim",
+                InstallKind = SdkInstallKind.None,
+                ManualPath = "Documentation~/providers/web-sim.md",
             };
 
             yield return new ProviderDescriptor

@@ -159,6 +159,58 @@ namespace Frenil.PlatformServices.Testing.Tests
         }
 
         [Test]
+        public void ConfigureRewards_SignIn_SendsPendingWithoutGameCode()
+        {
+            var player = PlatformServices.Player;
+            player.SetPlayerId(null);
+            try
+            {
+                _server.FailBeforeProcessCount = 3;
+                var shown = Shown();
+                Assert.AreEqual(ErrorKind.Pending, Run(Claimer().ClaimAsync(shown, "p1")).Error.Kind);
+
+                // 앱 재시작: 연결만 하고 ProcessPendingAsync는 부르지 않는다. 로그인이 대기 보상을 보낸다.
+                var rewards = PlatformAds.ConfigureRewards(_server, _store);
+                var granted = new List<AdRewardGrant>();
+                rewards.Granted += granted.Add;
+                Assert.AreEqual(0, _server.GrantCount, "로그인 전에는 보내지 않는다");
+
+                player.SetPlayerId("p1");
+
+                Assert.AreEqual(1, granted.Count);
+                Assert.IsTrue(_server.IsGranted(shown.WatchId));
+                Assert.AreEqual(0, rewards.Pending.Count);
+            }
+            finally
+            {
+                PlatformAds.ConfigureRewards(_server, new MemoryRewardClaimStore(), autoProcessPending: false);
+                player.SetPlayerId(null);
+            }
+        }
+
+        [Test]
+        public void ConfigureRewards_AutoOff_SignInSendsNothing()
+        {
+            var player = PlatformServices.Player;
+            player.SetPlayerId(null);
+            try
+            {
+                _server.FailBeforeProcessCount = 3;
+                Run(Claimer().ClaimAsync(Shown(), "p1"));
+
+                var rewards = PlatformAds.ConfigureRewards(_server, _store, autoProcessPending: false);
+                player.SetPlayerId("p1");
+
+                Assert.AreEqual(1, rewards.Pending.Count);
+                Assert.AreEqual(0, _server.GrantCount);
+            }
+            finally
+            {
+                player.SetPlayerId(null);
+            }
+        }
+
+        [Test]
         public void GrantedButResponseLost_AppRestart_GrantedOnlyOnce()
         {
             // 두 번은 서버에 닿지 않고, 세 번째는 지급됐지만 응답이 유실된 채 자동 재시도를 다 쓰고 앱이 꺼진 경우.

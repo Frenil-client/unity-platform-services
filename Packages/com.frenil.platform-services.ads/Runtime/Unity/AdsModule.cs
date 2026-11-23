@@ -46,15 +46,31 @@ namespace Frenil.PlatformServices.Ads
         /// <summary>보상 지급 요청기. ConfigureRewards 전이면 null.</summary>
         public static AdRewardClaimer Rewards { get; private set; }
 
+        private static Action<string> s_onPlayerChanged;
+
         /// <summary>
         /// 게임 서버의 보상 지급 API를 연결한다. store를 비우면 persistentDataPath의 파일에 대기열을 저장한다.
-        /// 연결한 뒤 Rewards.ProcessPendingAsync()로 지난 실행에서 남은 보상을 보낸다.
+        /// autoProcessPending이면 지난 실행에서 남은 보상을 스스로 보낸다: 로그인할 때(사용자가 바뀔 때),
+        /// 이미 로그인한 뒤 연결했으면 다음 프레임에. 결과는 Rewards.Granted로 알리므로 연결한 바로 뒤에 구독한다.
         /// </summary>
         public static AdRewardClaimer ConfigureRewards(IAdRewardBackend backend, IRewardClaimStore store = null,
-            RewardClaimPolicy policy = null)
+            RewardClaimPolicy policy = null, bool autoProcessPending = true)
         {
-            Rewards = new AdRewardClaimer(backend, store ?? new FileRewardClaimStore(), policy);
-            return Rewards;
+            var player = PlatformServices.Player;
+            if (s_onPlayerChanged != null) player.PlayerIdChanged -= s_onPlayerChanged;
+            s_onPlayerChanged = null;
+
+            var claimer = new AdRewardClaimer(backend, store ?? new FileRewardClaimStore(), policy);
+            Rewards = claimer;
+            if (!autoProcessPending) return claimer;
+
+            s_onPlayerChanged = playerId =>
+            {
+                if (!string.IsNullOrEmpty(playerId)) claimer.ProcessPendingInBackground(false);
+            };
+            player.PlayerIdChanged += s_onPlayerChanged;
+            if (!string.IsNullOrEmpty(player.PlayerId)) claimer.ProcessPendingInBackground(true);
+            return claimer;
         }
 
         /// <summary>현재 사용자(PlatformServices.Player)로 보상을 요청한다.</summary>
@@ -70,6 +86,10 @@ namespace Frenil.PlatformServices.Ads
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetOnPlay() => Rewards = null;
+        private static void ResetOnPlay()
+        {
+            Rewards = null;
+            s_onPlayerChanged = null;
+        }
     }
 }

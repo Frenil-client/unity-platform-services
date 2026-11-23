@@ -21,8 +21,8 @@ MonoBehaviour:
       settings: {fileID: 11400000, guid: d2dc144801eecea42bde6934196005f6, type: 2}
   - categoryId: purchase
     providers:
-    - providerId: unity-iap
-      settings: {fileID: 11400000, guid: 4866cf021c1546b98d5e5536b860df59, type: 2}
+    - providerId: fake
+      settings: {fileID: 0}
   - categoryId: auth
     providers:
     - providerId: fake

@@ -15,10 +15,14 @@ namespace Frenil.PlatformServices.Purchase
         public GrantRetryPolicy RetryPolicy = GrantRetryPolicy.Default;
         public float RequestTimeoutSeconds = 10f;
         public float InputCooldownSeconds = 1f;
+
+        /// <summary>초기화가 끝나면, 그리고 사용자가 바뀌면 미지급 복구를 스스로 시작한다(SPEC 5.3 초기화 5단계).</summary>
+        public bool AutoRecover = true;
+        public Func<IPlayerContext> PlayerChanges = () => PlatformServices.Player;
     }
 
     /// <summary>결제 흐름과 미지급 복구 (SPEC 6.4).</summary>
-    internal sealed class PurchaseService : PlatformServiceBase, IPurchaseService
+    internal sealed class PurchaseService : PlatformServiceBase, IPurchaseService, IDisposable
     {
         private readonly PurchaseProviderBase _provider;
         private readonly PurchaseDependencies _deps;
@@ -26,6 +30,8 @@ namespace Frenil.PlatformServices.Purchase
         private PurchaseGrantQueue _queue;
         private IPendingPurchaseStore _store;
         private bool _recovering;
+        private int _lastRecovered;
+        private IPlayerContext _player;
         // 0이면 첫 구매는 항상 통과한다(long.MinValue는 뺄셈이 넘쳐 첫 구매를 막는다).
         private long _lastPurchaseTicks;
 
@@ -118,9 +124,48 @@ namespace Frenil.PlatformServices.Purchase
             }
         }
 
+        protected override void OnReady()
+        {
+            if (!_deps.AutoRecover) return;
+            _player = _deps.PlayerChanges?.Invoke();
+            if (_player != null) _player.PlayerIdChanged += OnPlayerIdChanged;
+            if (!string.IsNullOrEmpty(_deps.PlayerId())) RecoverInBackground();
+        }
+
+        public void Dispose()
+        {
+            if (_player != null) _player.PlayerIdChanged -= OnPlayerIdChanged;
+            _player = null;
+        }
+
+        private void OnPlayerIdChanged(string playerId)
+        {
+            if (!string.IsNullOrEmpty(playerId) && State == ServiceState.Ready) RecoverInBackground();
+        }
+
+        /// <summary>게임 코드가 부르지 않아도 지난 실행의 구매를 보낸다. 결과는 Granted로 알린다.</summary>
+        private async void RecoverInBackground()
+        {
+            try
+            {
+                await RecoverAsync();
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
+        }
+
         public async Awaitable<int> RecoverAsync()
         {
-            if (State != ServiceState.Ready || _recovering) return 0;
+            if (State != ServiceState.Ready) return 0;
+            if (_recovering)
+            {
+                // 이미 도는 복구(자동 복구 등)가 끝나기를 기다렸다가 그 결과를 돌려준다.
+                while (_recovering) await Awaitable.NextFrameAsync();
+                return _lastRecovered;
+            }
+
             var backend = _deps.Backend();
             if (backend == null) return 0;
 
@@ -170,6 +215,7 @@ namespace Frenil.PlatformServices.Purchase
             }
             finally
             {
+                _lastRecovered = granted;
                 _recovering = false;
             }
 

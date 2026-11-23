@@ -1,0 +1,19 @@
+{
+    "name": "Frenil.PlatformServices.Purchase.WebSim",
+    "rootNamespace": "Frenil.PlatformServices.Purchase.WebSim",
+    "references": [
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.Purchase.Core",
+        "Frenil.PlatformServices.Purchase"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -4,6 +4,7 @@ using System.Text;
 using Frenil.PlatformServices;
 using Frenil.PlatformServices.Purchase;
 using Frenil.PlatformServices.Purchase.Fake;
+using Frenil.PlatformServices.Purchase.WebSim;
 using UISystem;
 using UnityEngine;
 using UnityEngine.UI;
@@ -80,7 +81,8 @@ namespace PlatformServicesSample
             _builder.Append("지원: ").Append(service.IsSupported ? "예" : "<color=#ffb74d>아니오</color>")
                 .Append("    상태: ").Append(service.State)
                 .Append("    스토어: ").Append(service.ActiveProviders.Count == 0 ? "없음" : string.Join(", ", service.ActiveProviders));
-            _builder.Append("\n결제 진행 중: ").Append(service.IsPurchasing ? "<color=#ffb74d>예</color>" : "아니오");
+            _builder.Append("\n결제 진행 중: ").Append(service.IsPurchasing ? "<color=#ffb74d>예</color>" : "아니오")
+                .Append("    사용자: ").Append(PlatformServices.Player.PlayerId ?? "<color=#ffb74d>없음</color>");
 
             var granted = 0;
             foreach (var p in service.Pending)
@@ -88,13 +90,28 @@ namespace PlatformServicesSample
                 if (p.Granted) granted++;
             }
 
-            _builder.Append("\n대기 구매 ").Append(service.Pending.Count).Append("건 (지급 확인됨·확정 대기 ").Append(granted).Append("건)")
-                .Append("    스토어 미확정 ").Append(FakeStore.Unconfirmed.Count).Append("건 · 결제 ").Append(FakeStore.PaidCount).Append("회");
+            _builder.Append("\n대기 구매 ").Append(service.Pending.Count).Append("건 (지급 확인됨·확정 대기 ").Append(granted).Append("건)");
+
+            // 제공사 전용 카운터는 그 제공사일 때만 한 줄로 보인다. 실제 스토어(unity-iap 등)는 여기서 알 수 없다.
+            var providerId = service.ActiveProviders.Count == 0 ? null : service.ActiveProviders[0];
+            if (providerId == FakePurchaseProvider.Id)
+            {
+                _builder.Append("\n가짜 스토어: 미확정 ").Append(FakeStore.Unconfirmed.Count).Append("건 · 결제 ").Append(FakeStore.PaidCount).Append("회");
+            }
+            else if (providerId == WebSimPurchaseProvider.Id)
+            {
+                var web = WebSimPurchaseProvider.Latest;
+                _builder.Append("\n웹 결제: 페이지 ").Append(WebPaymentSim.OpenCount)
+                    .Append(" · 열림 ").Append(WebPaymentSim.OpenOrderCount)
+                    .Append(" · 미확정 ").Append(WebPaymentSim.PaidUnconfirmedCount)
+                    .Append(" · 조회 ").Append(web != null ? web.LastPollCount : 0).Append("회")
+                    .Append(web != null && web.LastReturned ? "(복귀)" : string.Empty);
+            }
+
             _builder.Append("\n서버 지급 ").Append(server.GrantCount).Append(" / 지급 요청 ").Append(server.GrantRequestCount)
                 .Append(" / 주문 ").Append(server.OrderRequestCount);
             var stock = server.RemainingStock("starter_pack");
-            if (stock < 1000) _builder.Append("    스타터 팩 남은 수량 ").Append(stock);
-            _builder.Append("\n사용자: ").Append(PlatformServices.Player.PlayerId ?? "<color=#ffb74d>없음</color>");
+            if (stock < 1000) _builder.Append("  · 스타터 팩 ").Append(stock).Append("개 남음");
             _info.text = _builder.ToString();
 
             foreach (var button in _productButtons) button.interactable = service.IsSupported && !service.IsPurchasing;
@@ -205,7 +222,7 @@ namespace PlatformServicesSample
                     _lastResult.text = "결제 창을 닫았습니다. 안내하지 않습니다.";
                     return;
                 case ErrorKind.Pending:
-                    SampleLog.Error($"구매 확인 중: {productId} · {error.Message}");
+                    SampleLog.Error($"구매 확인 중: {productId}{(error.SdkCode == null ? string.Empty : $" ({error.SdkCode})")} · {error.Message}");
                     _lastResult.text = "<color=#ffb74d>결제 확인 중</color>. 확인되면 지급됩니다.";
                     await AskRetryAsync(productId);
                     return;

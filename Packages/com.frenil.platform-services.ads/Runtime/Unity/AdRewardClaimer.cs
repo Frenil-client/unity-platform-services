@@ -106,6 +106,7 @@ namespace Frenil.PlatformServices.Ads
         private readonly Func<float, Awaitable> _delay;
         private readonly float _requestTimeoutSeconds;
         private bool _processing;
+        private int _lastGranted;
 
         public AdRewardClaimer(
             IAdRewardBackend backend,
@@ -159,12 +160,18 @@ namespace Frenil.PlatformServices.Ads
         }
 
         /// <summary>
-        /// 대기 중인 보상을 모두 다시 보낸다. 앱 시작 때(서비스 초기화 뒤)와 유저가 재시도를 고를 때 부른다.
-        /// 지급이 확인된 건마다 Granted를 알린다. 돌려주는 값은 이번에 지급이 확인된 수.
+        /// 대기 중인 보상을 모두 다시 보낸다. PlatformAds.ConfigureRewards로 연결했으면 로그인할 때(사용자가 바뀔 때) 스스로 부른다.
+        /// 게임은 유저가 재시도를 고를 때 부른다. 이미 돌고 있으면 그것이 끝나기를 기다려 그 결과를 돌려준다.
+        /// 지급이 확인된 건마다 Granted를 알린다. 돌려주는 값은 지급이 확인된 수.
         /// </summary>
         public async Awaitable<int> ProcessPendingAsync()
         {
-            if (_processing) return 0;
+            if (_processing)
+            {
+                while (_processing) await Awaitable.NextFrameAsync();
+                return _lastGranted;
+            }
+
             _processing = true;
             var granted = 0;
             try
@@ -185,10 +192,29 @@ namespace Frenil.PlatformServices.Ads
             }
             finally
             {
+                _lastGranted = granted;
                 _processing = false;
             }
 
             return granted;
+        }
+
+        /// <summary>
+        /// 대기 보상이 있으면 다시 보낸다. 결과는 Granted로만 알린다.
+        /// nextFrame이면 한 프레임 뒤에 시작해, 연결 직후 게임이 Granted를 구독할 틈을 준다.
+        /// </summary>
+        internal async void ProcessPendingInBackground(bool nextFrame)
+        {
+            try
+            {
+                if (nextFrame) await Awaitable.NextFrameAsync();
+                if (_queue.Items.Count == 0) return;
+                await ProcessPendingAsync();
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
         }
 
         private async Awaitable<Result<AdRewardGrant>> SendWithRetryAsync(string watchId)

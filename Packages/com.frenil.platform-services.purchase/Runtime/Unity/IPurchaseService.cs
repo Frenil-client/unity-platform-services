@@ -24,14 +24,18 @@ namespace Frenil.PlatformServices.Purchase
 
         /// <summary>
         /// 미지급 복구. 디스크 대기열과 스토어의 미확정 목록을 합쳐 정상 구매와 같은 경로로 지급·확정한다.
-        /// 앱 시작 때(초기화 뒤)와 유저가 재시도를 고를 때 부른다. 돌려주는 값은 이번에 지급이 확인된 수.
+        /// 초기화가 끝날 때와 사용자가 바뀔 때 서비스가 스스로 부른다. 게임은 유저가 재시도를 고를 때 부른다.
+        /// 복구가 이미 돌고 있으면 그것이 끝나기를 기다려 그 결과를 돌려준다. 돌려주는 값은 지급이 확인된 수.
         /// </summary>
         Awaitable<int> RecoverAsync();
 
         /// <summary>결제는 됐지만 아직 끝나지 않은 구매.</summary>
         IReadOnlyList<PendingPurchase> Pending { get; }
 
-        /// <summary>복구로 지급이 확인된 구매. 게임은 여기서 상품을 화면에 반영한다.</summary>
+        /// <summary>
+        /// 복구로 지급이 확인된 구매. 게임은 여기서 상품을 화면에 반영한다.
+        /// 자동 복구는 초기화 안에서 시작하므로 PlatformServices.InitializeAsync 전에 구독한다.
+        /// </summary>
         event Action<PurchaseResult> Granted;
     }
 }

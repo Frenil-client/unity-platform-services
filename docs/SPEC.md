@@ -19,7 +19,7 @@ Lobby 선택 → 캐릭터·코스튬·챕터 선택을 저장, 챕터 입장 �
 
 | 위치 | 하는 일 |
 |---|---|
-| `Assets/LobbyFlow/Runtime/Platform/GamePlatform.cs` | 서버 연결(계정 검증, 광고 보상, 결제), 플랫폼 서비스 초기화, 지난 실행의 광고 보상과 구매 다시 보내기. 게임 서버가 없는 데모라 `com.frenil.platform-services.testing`의 가짜 서버를 서버 자리에 둔다 |
+| `Assets/LobbyFlow/Runtime/Platform/GamePlatform.cs` | 서버 연결(계정 검증, 광고 보상, 결제), 플랫폼 서비스 초기화. 지난 실행의 광고 보상과 구매는 패키지가 로그인·초기화 때 다시 보내고, 여기서는 알림(`Granted`)을 초기화 전에 구독해 지갑에 더한다. 게임 서버가 없는 데모라 `com.frenil.platform-services.testing`의 가짜 서버를 서버 자리에 둔다 |
 | `Assets/LobbyFlow/Runtime/UI/BootScreen.cs` | 데이터를 읽은 뒤 로그인 단계. 로그인하지 못하면 재시도·종료 팝업(정지 계정, 서버 연결 실패, 로그인 필요를 구분). 서버에 닿지 않아도 지난 세션이 있으면 오프라인으로 들어가고 로비에서 안내 |
 | `Assets/LobbyFlow/Runtime/UI/LobbyPlatformBar.cs` | 로비 상단 바. 광고는 준비 안 됐으면 불러온 뒤 보여 주고, 끝까지 봤을 때만 서버에 보상을 요청한다. 구매는 서버 지급 확인 뒤에만 보석을 더한다 |
 | `Assets/LobbyFlow/Runtime/Platform/GemWallet.cs` | 데모용 보석 지갑(사용자별 PlayerPrefs). 거래 ID와 광고 시청 ID마다 한 번만 더한다 |

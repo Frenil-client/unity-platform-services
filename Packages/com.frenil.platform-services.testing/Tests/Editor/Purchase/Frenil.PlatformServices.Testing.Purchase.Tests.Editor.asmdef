@@ -7,6 +7,7 @@
         "Frenil.PlatformServices.Purchase.Core",
         "Frenil.PlatformServices.Purchase",
         "Frenil.PlatformServices.Purchase.Fake",
+        "Frenil.PlatformServices.Purchase.WebSim",
         "Frenil.PlatformServices.Testing.Purchase",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

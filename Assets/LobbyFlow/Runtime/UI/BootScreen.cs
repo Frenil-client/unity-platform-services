@@ -196,7 +196,7 @@ namespace LobbyFlow.UI
                 _status.text = "로그인 중…";
                 var result = await auth.SignInAsync(true);
                 cancellationToken.ThrowIfCancellationRequested();
-                if (result.IsSuccess) await GamePlatform.ResumePendingAsync();
+                if (result.IsSuccess) await GamePlatform.AfterSignInAsync();
             }
 
             var user = auth.CurrentUser;
