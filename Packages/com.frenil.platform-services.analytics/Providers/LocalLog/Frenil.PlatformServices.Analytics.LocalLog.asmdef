@@ -1,0 +1,19 @@
+{
+    "name": "Frenil.PlatformServices.Analytics.LocalLog",
+    "rootNamespace": "Frenil.PlatformServices.Analytics.LocalLog",
+    "references": [
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.Analytics.Core",
+        "Frenil.PlatformServices.Analytics"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

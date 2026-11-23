@@ -2,7 +2,7 @@
   "name": "com.frenil.platform-services.analytics",
   "version": "0.1.0",
   "displayName": "Frenil Platform Services - Analytics",
-  "description": "Analytics category. Skeleton only: the service interface is filled in at its milestone. Requires com.frenil.platform-services.",
+  "description": "Analytics category. One Track goes to every provider at once (one failing does not stop the others), events are checked against a schema, mapped per provider, and dropped before consent. Records ads, purchase and auth results through the common event channel. Requires com.frenil.platform-services.",
   "unity": "6000.3",
   "author": {
     "name": "Frenil"
