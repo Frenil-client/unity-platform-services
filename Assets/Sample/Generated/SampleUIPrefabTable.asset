@@ -23,3 +23,9 @@ MonoBehaviour:
     Prefab: {fileID: 3108395843925200133, guid: 99981377414806f4ba017933f186024c, type: 3}
   - TypeName: PlatformServicesSample.AuthTestWindow
     Prefab: {fileID: 8803595376092180291, guid: 635c88ca09a3366498851d0efb8dbd5a, type: 3}
+  - TypeName: PlatformServicesSample.AnalyticsTestWindow
+    Prefab: {fileID: 3948168189231397624, guid: 89ccf4cb5a190a844b06ef1a7f5420f8, type: 3}
+  - TypeName: PlatformServicesSample.CloudSaveTestWindow
+    Prefab: {fileID: 3831687123333371415, guid: ce517ddf5cfa4ae4580f43675c98ad78, type: 3}
+  - TypeName: PlatformServicesSample.AchievementsTestWindow
+    Prefab: {fileID: 4124195652067712989, guid: bcdd2a805bf9ef242916611dd4835a49, type: 3}

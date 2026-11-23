@@ -27,3 +27,19 @@ MonoBehaviour:
     providers:
     - providerId: fake
       settings: {fileID: 0}
+  - categoryId: analytics
+    providers:
+    - providerId: fake
+      settings: {fileID: 0}
+    - providerId: fake-b
+      settings: {fileID: 0}
+    - providerId: local-log
+      settings: {fileID: 0}
+  - categoryId: cloudsave
+    providers:
+    - providerId: fake
+      settings: {fileID: 0}
+  - categoryId: achievements
+    providers:
+    - providerId: fake
+      settings: {fileID: 0}

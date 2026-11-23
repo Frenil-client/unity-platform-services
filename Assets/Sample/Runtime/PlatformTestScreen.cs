@@ -1,7 +1,10 @@
 using System;
 using Frenil.PlatformServices;
+using Frenil.PlatformServices.Achievements;
 using Frenil.PlatformServices.Ads;
+using Frenil.PlatformServices.Analytics;
 using Frenil.PlatformServices.Auth;
+using Frenil.PlatformServices.CloudSave;
 using Frenil.PlatformServices.Purchase;
 using UISystem;
 using UnityEngine;
@@ -52,6 +55,13 @@ namespace PlatformServicesSample
             _header.text = profile == null
                 ? "플랫폼 기능 테스트 · <color=#ffb74d>현재 빌드 대상의 프로필 없음</color>"
                 : $"플랫폼 기능 테스트 · 프로필 {profile.name}";
+
+            // 분석: 이벤트 정의와 수집 동의 저장소. 동의는 분석 창에서 바꾼다(묻기 전이면 이벤트를 버린다).
+            PlatformAnalytics.Configure(SampleAnalytics.CreateSchema(), SampleBackend.AnalyticsConsent);
+
+            // 저장: 게임 데이터 형식(2, 형식 1 변환). 업적: 정의 목록. 둘 다 사용자별 기기 기록을 쓴다.
+            PlatformCloudSave.Configure(SampleSaveData.CreateFormat(), SampleBackend.SaveSlots);
+            PlatformAchievements.Configure(SampleSaveData.Achievements, SampleBackend.AchievementRecords);
 
             // 계정: 서비스 초기화 때 자동 로그인하고, 로그인 결과(게임 사용자 ID)를 PlatformServices.Player에 넣는다.
             PlatformAuth.Configure(SampleBackend.Auth, SampleBackend.AuthSessions);
@@ -139,6 +149,24 @@ namespace PlatformServicesSample
                 if (categoryId == "auth")
                 {
                     await manager.OpenAsync<AuthTestWindow>();
+                    return;
+                }
+
+                if (categoryId == "cloudsave")
+                {
+                    await manager.OpenAsync<CloudSaveTestWindow>();
+                    return;
+                }
+
+                if (categoryId == "achievements")
+                {
+                    await manager.OpenAsync<AchievementsTestWindow>();
+                    return;
+                }
+
+                if (categoryId == "analytics")
+                {
+                    await manager.OpenAsync<AnalyticsTestWindow>();
                     return;
                 }
 

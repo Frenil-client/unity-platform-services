@@ -18,7 +18,17 @@
         "Frenil.PlatformServices.Auth.Core",
         "Frenil.PlatformServices.Auth",
         "Frenil.PlatformServices.Auth.Fake",
-        "Frenil.PlatformServices.Testing.Auth"
+        "Frenil.PlatformServices.Testing.Auth",
+        "Frenil.PlatformServices.Analytics.Core",
+        "Frenil.PlatformServices.Analytics",
+        "Frenil.PlatformServices.Analytics.Fake",
+        "Frenil.PlatformServices.Analytics.LocalLog",
+        "Frenil.PlatformServices.CloudSave.Core",
+        "Frenil.PlatformServices.CloudSave",
+        "Frenil.PlatformServices.CloudSave.Fake",
+        "Frenil.PlatformServices.Achievements.Core",
+        "Frenil.PlatformServices.Achievements",
+        "Frenil.PlatformServices.Achievements.Fake"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
