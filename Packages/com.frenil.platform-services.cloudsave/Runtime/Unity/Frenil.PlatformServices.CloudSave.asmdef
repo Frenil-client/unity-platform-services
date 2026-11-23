@@ -3,7 +3,8 @@
     "rootNamespace": "Frenil.PlatformServices.CloudSave",
     "references": [
         "Frenil.PlatformServices.Core",
-        "Frenil.PlatformServices"
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.CloudSave.Core"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -2,7 +2,7 @@
   "name": "com.frenil.platform-services.cloudsave",
   "version": "0.1.0",
   "displayName": "Frenil Platform Services - Cloud Save",
-  "description": "Cloud Save category. Skeleton only: the service interface is filled in at its milestone. Requires com.frenil.platform-services.",
+  "description": "Cloud Save category: versioned save envelope with checksum and backup, conflict rule, format migration, local copy plus cloud upload queue, local-file and fake cloud providers. Requires com.frenil.platform-services.",
   "unity": "6000.3",
   "author": {
     "name": "Frenil"

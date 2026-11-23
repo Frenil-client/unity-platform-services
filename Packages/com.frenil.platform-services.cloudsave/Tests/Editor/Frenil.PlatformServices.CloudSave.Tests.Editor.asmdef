@@ -1,0 +1,29 @@
+{
+    "name": "Frenil.PlatformServices.CloudSave.Tests.Editor",
+    "rootNamespace": "Frenil.PlatformServices.CloudSave.Tests",
+    "references": [
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.CloudSave.Core",
+        "Frenil.PlatformServices.CloudSave",
+        "Frenil.PlatformServices.CloudSave.Fake",
+        "Frenil.PlatformServices.CloudSave.LocalFile",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
