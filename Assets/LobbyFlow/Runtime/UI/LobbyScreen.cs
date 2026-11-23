@@ -4,6 +4,7 @@ using AddressablesDelivery.Loading;
 using AddressablesDelivery.Patching;
 using LobbyFlow.Audio;
 using LobbyFlow.Content;
+using LobbyFlow.Platform;
 using LobbyFlow.Scenes;
 using TMPro;
 using UISystem;
@@ -226,6 +227,7 @@ namespace LobbyFlow.UI
         private void SelectChapter(ChapterRecord chapter)
         {
             LobbyServices.SelectedChapterId = chapter.Id;
+            GameProgress.Save();
             RefreshSelection();
         }
 
@@ -234,7 +236,13 @@ namespace LobbyFlow.UI
             if (_content == null)
                 return;
 
-            SceneFlow.EnterChapter(SelectedChapter());
+            var chapter = SelectedChapter();
+            GamePlatform.Track("chapter_entered", new Dictionary<string, object>
+            {
+                { "chapter_id", chapter.Id }, { "downloaded", chapter.RequiresDownload },
+            });
+            GameProgress.Unlock(GameProgress.FirstChapter);
+            SceneFlow.EnterChapter(chapter);
         }
 
         private ChapterRecord SelectedChapter() => _content.FindChapter(LobbyServices.SelectedChapterId) ?? _content.Chapters[0];

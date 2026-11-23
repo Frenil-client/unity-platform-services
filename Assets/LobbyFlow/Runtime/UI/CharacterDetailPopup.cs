@@ -187,6 +187,7 @@ namespace LobbyFlow.UI
         {
             LobbyServices.SelectedCharacterId = CurrentCharacter.Id;
             LobbyServices.SelectedCostumeId = _costume?.Id;
+            LobbyFlow.Platform.GameProgress.Save();
         }
 
         private void SelectAndClose()

@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using Frenil.PlatformServices;
+using Frenil.PlatformServices.Achievements;
 using Frenil.PlatformServices.Ads;
+using Frenil.PlatformServices.Analytics;
 using Frenil.PlatformServices.Auth;
 using Frenil.PlatformServices.Purchase;
 using Frenil.PlatformServices.Testing.Ads;
@@ -11,7 +13,7 @@ using UnityEngine;
 namespace LobbyFlow.Platform
 {
     /// <summary>
-    /// 로비 게임이 쓰는 플랫폼 서비스(계정, 광고 보상, 결제)의 조립 지점.
+    /// 로비 게임이 쓰는 플랫폼 서비스(계정, 광고 보상, 결제, 분석, 저장, 업적)의 조립 지점.
     /// 게임 서버가 없는 데모라 com.frenil.platform-services.testing의 가짜 서버를 서버 자리에 둔다.
     /// 실제 게임은 여기서 IAuthBackend, IAdRewardBackend, IPurchaseBackend를 자기 서버 API로 바꾼다.
     /// </summary>
@@ -39,6 +41,30 @@ namespace LobbyFlow.Platform
         public static FakePurchaseBackend PurchaseServer { get; private set; }
 
         public static GemWallet Wallet { get; } = new();
+
+        private const string AnalyticsSchemaResource = "LobbyAnalyticsSchema";
+
+        /// <summary>게임 이벤트를 기록한다. 수집 동의 전이면 버린다.</summary>
+        public static void Track(string eventName, IReadOnlyDictionary<string, object> parameters = null)
+        {
+            Configure();
+            PlatformAnalytics.Service.Track(eventName, parameters);
+        }
+
+        /// <summary>
+        /// 서비스 초기화 전에 수집 동의를 묻는다(SPEC 5.3 초기화 1단계). 한 번 답하면 저장돼 다시 묻지 않는다.
+        /// 답을 받기 전에 나간 이벤트는 버린다.
+        /// </summary>
+        public static async Awaitable AskAnalyticsConsentAsync(System.Func<Awaitable<bool>> ask)
+        {
+            Configure();
+            var analytics = PlatformAnalytics.Service;
+            if (!analytics.IsSupported || analytics.Consent != ConsentState.Unknown) return;
+
+            var granted = await ask();
+            analytics.SetConsent(granted ? ConsentState.Granted : ConsentState.Denied);
+            LobbyLog.Info($"분석 수집 동의: {(granted ? "동의" : "거절")}");
+        }
 
         public static bool IsInitialized { get; private set; }
 
@@ -88,7 +114,7 @@ namespace LobbyFlow.Platform
             }
         }
 
-        /// <summary>로그인한 뒤(또는 계정이 바뀐 뒤) 남은 광고 보상과 구매를 다시 보낸다.</summary>
+        /// <summary>로그인한 뒤(또는 계정이 바뀐 뒤) 남은 광고 보상과 구매를 다시 보내고, 그 사용자의 진행 저장을 불러온다.</summary>
         public static async Awaitable ResumePendingAsync()
         {
             var rewards = PlatformAds.Rewards;
@@ -103,6 +129,8 @@ namespace LobbyFlow.Platform
                 var recovered = await s_purchase.RecoverAsync();
                 if (recovered > 0) LobbyLog.Info($"미지급 구매 복구 {recovered}건");
             }
+
+            await GameProgress.LoadAsync();
         }
 
         /// <summary>구매 결과(직접 구매와 복구 모두)를 보석으로 바꾼다.</summary>
@@ -121,6 +149,12 @@ namespace LobbyFlow.Platform
             var rewards = PlatformAds.ConfigureRewards(RewardServer);
             rewards.Granted += grant => Wallet.Add(PlatformServices.Player.PlayerId, "ad:" + grant.WatchId, grant.Amount, $"대기 중이던 광고 보상 {grant.WatchId}");
             PlatformPurchase.Configure(PurchaseServer);
+
+            // 분석: 이벤트 정의는 에셋(Resources/LobbyAnalyticsSchema). 로그인, 광고 보상, 구매는 패키지가 내보내고 스키마에 있으면 기록된다.
+            PlatformAnalytics.Configure(Resources.Load<AnalyticsSchemaAsset>(AnalyticsSchemaResource));
+
+            // 진행 저장(선택한 캐릭터·코스튬·챕터)과 업적.
+            GameProgress.Configure();
         }
 
         /// <summary>서비스 인스턴스는 Build 때 정해진다. 사용자 변경과 복구 지급 알림을 건다.</summary>
@@ -133,6 +167,7 @@ namespace LobbyFlow.Platform
             s_purchase = PlatformPurchase.Service;
             s_auth.UserChanged += OnUserChanged;
             s_purchase.Granted += OnPurchaseRecovered;
+            GameProgress.Bind(PlatformAchievements.Service);
             Wallet.Bind(PlatformServices.Player.PlayerId);
         }
 
@@ -143,6 +178,7 @@ namespace LobbyFlow.Platform
 
         private static void OnPurchaseRecovered(PurchaseResult result)
         {
+            GameProgress.Unlock(GameProgress.FirstPurchase);
             Wallet.Add(PlatformServices.Player.PlayerId, "iap:" + result.TransactionId, GemsFor(result.ProductId), $"복구된 구매 {result.ProductId}");
         }
     }

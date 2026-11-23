@@ -158,6 +158,12 @@ namespace LobbyFlow.UI
         /// </summary>
         private async Awaitable<bool> SignInWithRetryAsync(CancellationToken cancellationToken)
         {
+            // 수집 동의는 서비스 초기화 전에 묻는다. 답을 받기 전에 나간 이벤트(자동 로그인 등)는 기록하지 않는다.
+            await GamePlatform.AskAnalyticsConsentAsync(() => ErrorPopup.AskRetryAsync(
+                "게임 개선을 위해 플레이 기록(로그인, 광고 보상, 구매, 챕터 입장)을 수집해도 될까요?\n한 번 고르면 저장되어 다시 묻지 않습니다.",
+                cancellationToken, "거절", "동의"));
+            cancellationToken.ThrowIfCancellationRequested();
+
             _status.text = "로그인 중…";
             await GamePlatform.InitializeAsync();
             cancellationToken.ThrowIfCancellationRequested();

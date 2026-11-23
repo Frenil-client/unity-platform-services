@@ -32,6 +32,7 @@ namespace LobbyFlow.UI
             _adButton.onClick.AddListener(() => _ = WatchAdAsync());
             _buyButton.onClick.AddListener(() => _ = BuyGemsAsync());
             GamePlatform.Wallet.Changed += OnGemsChanged;
+            GameProgress.AchievementUnlocked += OnAchievementUnlocked;
         }
 
         private async void Start()
@@ -47,12 +48,15 @@ namespace LobbyFlow.UI
         private void OnDestroy()
         {
             GamePlatform.Wallet.Changed -= OnGemsChanged;
+            GameProgress.AchievementUnlocked -= OnAchievementUnlocked;
         }
 
         private void Update()
         {
             if (Time.frameCount % 15 == 0) Refresh();
         }
+
+        private static void OnAchievementUnlocked(string name) => MessageToast.Show($"업적 달성: {name}");
 
         private void OnGemsChanged(int balance)
         {
@@ -115,6 +119,7 @@ namespace LobbyFlow.UI
                 if (claim.IsSuccess)
                 {
                     GamePlatform.Wallet.Add(playerId, "ad:" + claim.Value.WatchId, claim.Value.Amount, $"광고 보상 {shown.Value.ProviderId}");
+                    GameProgress.Increment(GameProgress.WatchAds);
                     MessageToast.Show($"보석 {claim.Value.Amount}개를 받았습니다.");
                 }
                 else if (claim.Error.Kind == ErrorKind.Pending)
@@ -149,6 +154,7 @@ namespace LobbyFlow.UI
                 {
                     var gems = GamePlatform.GemsFor(result.Value.ProductId);
                     GamePlatform.Wallet.Add(playerId, "iap:" + result.Value.TransactionId, gems, $"구매 {result.Value.ProductId}");
+                    GameProgress.Unlock(GameProgress.FirstPurchase);
                     MessageToast.Show($"보석 {gems}개를 구매했습니다.");
                     return;
                 }

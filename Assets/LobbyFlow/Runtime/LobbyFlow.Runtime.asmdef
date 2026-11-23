@@ -17,6 +17,12 @@
         "Frenil.PlatformServices.Ads",
         "Frenil.PlatformServices.Purchase.Core",
         "Frenil.PlatformServices.Purchase",
+        "Frenil.PlatformServices.Analytics.Core",
+        "Frenil.PlatformServices.Analytics",
+        "Frenil.PlatformServices.CloudSave.Core",
+        "Frenil.PlatformServices.CloudSave",
+        "Frenil.PlatformServices.Achievements.Core",
+        "Frenil.PlatformServices.Achievements",
         "Frenil.PlatformServices.Testing.Auth",
         "Frenil.PlatformServices.Testing.Ads",
         "Frenil.PlatformServices.Testing.Purchase"
