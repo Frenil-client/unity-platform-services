@@ -2,7 +2,7 @@
   "name": "com.frenil.platform-services.achievements",
   "version": "0.1.0",
   "displayName": "Frenil Platform Services - Achievements",
-  "description": "Achievements category. Skeleton only: the service interface is filled in at its milestone. Requires com.frenil.platform-services.",
+  "description": "Achievements category: progress and one-time unlock rules, device record with pending platform updates, merge from other devices, fake platform provider. Requires com.frenil.platform-services.",
   "unity": "6000.3",
   "author": {
     "name": "Frenil"

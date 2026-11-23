@@ -3,7 +3,8 @@
     "rootNamespace": "Frenil.PlatformServices.Achievements",
     "references": [
         "Frenil.PlatformServices.Core",
-        "Frenil.PlatformServices"
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.Achievements.Core"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -1,0 +1,28 @@
+{
+    "name": "Frenil.PlatformServices.Achievements.Tests.Editor",
+    "rootNamespace": "Frenil.PlatformServices.Achievements.Tests",
+    "references": [
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.Achievements.Core",
+        "Frenil.PlatformServices.Achievements",
+        "Frenil.PlatformServices.Achievements.Fake",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
