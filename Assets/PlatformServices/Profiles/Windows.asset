@@ -23,3 +23,7 @@ MonoBehaviour:
     providers:
     - providerId: unity-iap
       settings: {fileID: 11400000, guid: 4866cf021c1546b98d5e5536b860df59, type: 2}
+  - categoryId: auth
+    providers:
+    - providerId: fake
+      settings: {fileID: 0}

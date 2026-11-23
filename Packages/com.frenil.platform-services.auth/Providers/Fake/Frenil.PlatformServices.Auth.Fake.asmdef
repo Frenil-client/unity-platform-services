@@ -1,0 +1,19 @@
+{
+    "name": "Frenil.PlatformServices.Auth.Fake",
+    "rootNamespace": "Frenil.PlatformServices.Auth.Fake",
+    "references": [
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.Auth.Core",
+        "Frenil.PlatformServices.Auth"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

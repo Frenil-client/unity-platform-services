@@ -1,0 +1,21 @@
+{
+    "name": "Frenil.PlatformServices.Auth.Editor",
+    "rootNamespace": "Frenil.PlatformServices.Auth.Editor",
+    "references": [
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.Editor",
+        "Frenil.PlatformServices.Auth"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

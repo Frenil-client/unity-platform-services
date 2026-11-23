@@ -8,6 +8,7 @@
 |---|---|---|
 | 광고 보상 가짜 서버 `FakeAdRewardBackend` | `Frenil.PlatformServices.Testing.Ads` | `com.frenil.platform-services.ads` |
 | 결제 가짜 서버 `FakePurchaseBackend` | `Frenil.PlatformServices.Testing.Purchase` | `com.frenil.platform-services.purchase` |
+| 로그인 검증 가짜 서버 `FakeAuthBackend` | `Frenil.PlatformServices.Testing.Auth` | `com.frenil.platform-services.auth` |
 
 ## FakeAdRewardBackend
 
@@ -24,3 +25,10 @@
 - 가짜 영수증 검증: 영수증에 거래 ID가 없으면 `Backend`(`INVALID_RECEIPT`). `RejectReceipts`로 모두 거절.
 - 주입: `FailOrderCount`(주문 실패), `FailBeforeProcessCount`(지급 처리 전 실패), `LoseResponseCount`(지급은 하고 응답 유실), `ResponseDelaySeconds`.
 - "앱 재시작"은 이 서버와 결제 패키지의 가짜 스토어(`FakeStore`), 디스크 저장소를 그대로 두고 결제 서비스만 새로 만들어 재현한다.
+
+## FakeAuthBackend
+
+- 제공사 사용자 하나에 게임 사용자 ID 하나(`player-0001` …)를 묶는다. 처음 보면 새로 만들고 `IsNewPlayer`를 돌려준다.
+- 가짜 계정 제공사의 토큰(`fake-token|사용자ID|번호[|expired]`)을 검증한다: 사용자가 다르면 `INVALID_TOKEN`, 만료 표시면 `TOKEN_EXPIRED`. 다른 제공사 토큰은 형식 검사 없이 통과시킨다.
+- 주입: `Offline`(계속 닿지 않음), `FailBeforeProcessCount`, `LoseResponseCount`, `ResponseDelaySeconds`, `RejectTokens`(`INVALID_TOKEN`), `Ban(playerId)`(`BANNED`), `SessionLifetimeSeconds`(오프라인 이어 쓰기 기준, 기본 7일). `ResetScenario`는 주입한 실패와 정지를 끄고 사용자 묶음은 남긴다.
+- "앱 재시작"은 이 서버와 계정 패키지의 가짜 SDK 상태(`FakeAuthAccount`), 세션 저장소를 그대로 두고 계정 서비스만 새로 만들어 재현한다.

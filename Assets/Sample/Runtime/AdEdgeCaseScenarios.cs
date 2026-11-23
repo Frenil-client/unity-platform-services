@@ -215,7 +215,6 @@ namespace PlatformServicesSample
 
             var server = SampleBackend.AdRewards;
             server.ResetScenario();
-            PlatformServices.Player.SetPlayerId(scenario.ClearPlayerId ? null : SampleBackend.PlayerId);
 
             PlatformServices.Build();
 
@@ -240,6 +239,7 @@ namespace PlatformServicesSample
             if (context.First == null)
             {
                 await PlatformServices.InitializeAsync();
+                SampleBackend.ApplyPlayerId(scenario.ClearPlayerId);
                 return "<color=#ffb74d>1순위 광고 제공사가 fake가 아니라 시나리오를 적용할 수 없습니다.</color> 설정 창에서 fake-a, fake를 적용하세요.";
             }
 
@@ -248,6 +248,8 @@ namespace PlatformServicesSample
             scenario.Apply?.Invoke(context);
 
             var init = await PlatformServices.InitializeAsync();
+            // 계정 서비스가 초기화 때 로그인 결과로 사용자 ID를 채운다. 그 뒤에 시나리오의 사용자 ID 설정을 적용한다.
+            SampleBackend.ApplyPlayerId(scenario.ClearPlayerId);
             var note = scenario.NeedsSecondProvider && context.Second == null
                 ? "\n<color=#ffb74d>2순위 fake 제공사가 없어 기대 결과와 다를 수 있습니다.</color>"
                 : string.Empty;
@@ -268,6 +270,7 @@ namespace PlatformServicesSample
 
             PlatformServices.Build();
             await PlatformServices.InitializeAsync();
+            SampleBackend.ApplyPlayerId();
             return await rewards.ProcessPendingAsync();
         }
     }

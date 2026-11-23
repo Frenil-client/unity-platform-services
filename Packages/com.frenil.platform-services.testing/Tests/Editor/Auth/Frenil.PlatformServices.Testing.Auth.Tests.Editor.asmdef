@@ -1,0 +1,36 @@
+{
+    "name": "Frenil.PlatformServices.Testing.Auth.Tests.Editor",
+    "rootNamespace": "Frenil.PlatformServices.Testing.Tests",
+    "references": [
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.Auth.Core",
+        "Frenil.PlatformServices.Auth",
+        "Frenil.PlatformServices.Auth.Fake",
+        "Frenil.PlatformServices.Testing.Auth",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS",
+        "PS_HAS_AUTH"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.frenil.platform-services.auth",
+            "expression": "",
+            "define": "PS_HAS_AUTH"
+        }
+    ],
+    "noEngineReferences": false
+}

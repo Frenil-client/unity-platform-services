@@ -21,3 +21,5 @@ MonoBehaviour:
     Prefab: {fileID: 6014455557783047879, guid: f7ab156606158e04fa731851bfe93a5d, type: 3}
   - TypeName: PlatformServicesSample.PurchasePendingPopup
     Prefab: {fileID: 3108395843925200133, guid: 99981377414806f4ba017933f186024c, type: 3}
+  - TypeName: PlatformServicesSample.AuthTestWindow
+    Prefab: {fileID: 8803595376092180291, guid: 635c88ca09a3366498851d0efb8dbd5a, type: 3}

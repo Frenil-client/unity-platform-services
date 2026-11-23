@@ -1,6 +1,7 @@
 using System;
 using Frenil.PlatformServices;
 using Frenil.PlatformServices.Ads;
+using Frenil.PlatformServices.Auth;
 using Frenil.PlatformServices.Purchase;
 using UISystem;
 using UnityEngine;
@@ -52,8 +53,9 @@ namespace PlatformServicesSample
                 ? "플랫폼 기능 테스트 · <color=#ffb74d>현재 빌드 대상의 프로필 없음</color>"
                 : $"플랫폼 기능 테스트 · 프로필 {profile.name}";
 
-            // 계정 카테고리가 아직 없으므로 샘플이 사용자 ID를 직접 채운다.
-            PlatformServices.Player.SetPlayerId(SampleBackend.PlayerId);
+            // 계정: 서비스 초기화 때 자동 로그인하고, 로그인 결과(게임 사용자 ID)를 PlatformServices.Player에 넣는다.
+            PlatformAuth.Configure(SampleBackend.Auth, SampleBackend.AuthSessions);
+            PlatformAuth.Service.UserChanged += user => SampleLog.Info(user == null ? "로그아웃됨" : $"로그인 사용자: {user}");
             var rewards = PlatformAds.ConfigureRewards(SampleBackend.AdRewards);
             rewards.Granted += grant => SampleLog.Info($"대기 중이던 광고 보상 지급 확인: {grant.Amount} ({grant.WatchId})");
 
@@ -63,6 +65,10 @@ namespace PlatformServicesSample
             purchase.Granted += r => SampleLog.Info($"지난 실행의 구매 지급 확인: {r.ProductId} · 구매 확정 {(r.Confirmed ? "됨" : "안 됨")}");
 
             await InitializeAsync();
+
+            // 계정 카테고리가 미지원이면 고정 사용자 ID를 쓴다. 로그인하지 않았으면 사용자 ID 없이 둔다.
+            SampleBackend.ApplyPlayerId();
+            if (PlatformServices.Player.PlayerId == null) SampleLog.Error("사용자 ID 없음: 계정 창에서 로그인하세요. 광고 보상과 결제 지급은 사용자 ID가 필요합니다.");
 
             // 지난 실행에서 지급 확인을 못 받은 보상을 다시 보낸다 (SPEC 5.3 초기화 5단계).
             if (rewards.Pending.Count > 0)
@@ -127,6 +133,12 @@ namespace PlatformServicesSample
                 if (categoryId == "ads")
                 {
                     await manager.OpenAsync<AdsTestWindow>();
+                    return;
+                }
+
+                if (categoryId == "auth")
+                {
+                    await manager.OpenAsync<AuthTestWindow>();
                     return;
                 }
 

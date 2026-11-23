@@ -3,7 +3,8 @@
     "rootNamespace": "Frenil.PlatformServices.Auth",
     "references": [
         "Frenil.PlatformServices.Core",
-        "Frenil.PlatformServices"
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.Auth.Core"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

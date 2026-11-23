@@ -125,7 +125,6 @@ namespace PlatformServicesSample
             var server = SampleBackend.Purchases;
             server.ResetScenario();
             server.SetStock("starter_pack", int.MaxValue);
-            PlatformServices.Player.SetPlayerId(scenario.ClearPlayerId ? null : SampleBackend.PlayerId);
             PlatformPurchase.Configure(server);
 
             // Build가 결제 fake를 새로 만들었을 때만 그 인스턴스를 쓴다. 프로필에 fake가 없으면 Latest는 이전 인스턴스 그대로다.
@@ -135,6 +134,7 @@ namespace PlatformServicesSample
             if (store == null || ReferenceEquals(store, before))
             {
                 await PlatformServices.InitializeAsync();
+                SampleBackend.ApplyPlayerId(scenario.ClearPlayerId);
                 return "<color=#ffb74d>결제 제공사가 fake가 아니라 시나리오를 적용할 수 없습니다.</color> 설정 창에서 결제에 fake를 적용하세요.";
             }
 
@@ -142,6 +142,8 @@ namespace PlatformServicesSample
             scenario.Apply?.Invoke(store, server);
 
             var init = await PlatformServices.InitializeAsync();
+            // 계정 서비스가 초기화 때 로그인 결과로 사용자 ID를 채운다. 그 뒤에 시나리오의 사용자 ID 설정을 적용한다.
+            SampleBackend.ApplyPlayerId(scenario.ClearPlayerId);
             return init.IsSuccess ? string.Empty : $"초기화: {init.Error}";
         }
 
@@ -156,6 +158,7 @@ namespace PlatformServicesSample
             PlatformServices.Build();
             FakePurchaseProvider.Latest?.ResetScenario();
             await PlatformServices.InitializeAsync();
+            SampleBackend.ApplyPlayerId();
 
             // 복구 지급 알림을 새 서비스에 먼저 건다.
             var service = PlatformPurchase.Service;

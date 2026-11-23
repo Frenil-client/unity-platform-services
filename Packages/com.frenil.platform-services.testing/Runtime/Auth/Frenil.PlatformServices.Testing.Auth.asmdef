@@ -1,0 +1,27 @@
+{
+    "name": "Frenil.PlatformServices.Testing.Auth",
+    "rootNamespace": "Frenil.PlatformServices.Testing.Auth",
+    "references": [
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.Auth.Core",
+        "Frenil.PlatformServices.Auth"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "PS_HAS_AUTH"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.frenil.platform-services.auth",
+            "expression": "",
+            "define": "PS_HAS_AUTH"
+        }
+    ],
+    "noEngineReferences": false
+}

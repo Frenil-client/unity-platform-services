@@ -14,7 +14,11 @@
         "Frenil.PlatformServices.Purchase.Core",
         "Frenil.PlatformServices.Purchase",
         "Frenil.PlatformServices.Purchase.Fake",
-        "Frenil.PlatformServices.Testing.Purchase"
+        "Frenil.PlatformServices.Testing.Purchase",
+        "Frenil.PlatformServices.Auth.Core",
+        "Frenil.PlatformServices.Auth",
+        "Frenil.PlatformServices.Auth.Fake",
+        "Frenil.PlatformServices.Testing.Auth"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
