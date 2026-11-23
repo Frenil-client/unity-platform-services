@@ -2,7 +2,10 @@ using System;
 using System.Threading;
 using AddressablesDelivery;
 using AddressablesDelivery.Patching;
+using Frenil.PlatformServices;
+using Frenil.PlatformServices.Auth;
 using LobbyFlow.Content;
+using LobbyFlow.Platform;
 using LobbyFlow.Scenes;
 using TMPro;
 using UISystem;
@@ -59,6 +62,9 @@ namespace LobbyFlow.UI
                 return;
 
             if (!await LoadContentWithRetryAsync(cancellationToken))
+                return;
+
+            if (!await SignInWithRetryAsync(cancellationToken))
                 return;
 
             _status.text = "로비로 이동합니다.";
@@ -143,6 +149,58 @@ namespace LobbyFlow.UI
             LobbyLog.Info("Boot 패치 다운로드 완료");
             popup.ShowCompleted();
             await Awaitable.WaitForSecondsAsync(CompletedHoldSeconds, cancellationToken);
+            return true;
+        }
+
+        /// <summary>
+        /// 플랫폼 서비스를 초기화하고(자동 로그인) 로그인을 확인한다. 로그인했으면 true, 종료를 골랐으면 false.
+        /// 서버에 닿지 않아도 지난 세션이 있으면 오프라인으로 들어간다(패치의 "저장된 콘텐츠로 시작"과 같은 정책).
+        /// </summary>
+        private async Awaitable<bool> SignInWithRetryAsync(CancellationToken cancellationToken)
+        {
+            _status.text = "로그인 중…";
+            await GamePlatform.InitializeAsync();
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var auth = PlatformAuth.Service;
+            if (!auth.IsSupported)
+            {
+                LobbyLog.Warning("계정 제공사가 없어 로그인 없이 시작한다");
+                return true;
+            }
+
+            while (auth.CurrentUser == null)
+            {
+                var error = auth.LastSignInError;
+                LobbyLog.Warning($"자동 로그인 안 됨: {error?.ToString() ?? "직접 로그아웃한 상태"}");
+
+                var message = error?.SdkCode == "BANNED"
+                    ? "이용이 제한된 계정입니다.\n다른 계정으로 로그인해 주세요."
+                    : error?.Kind == ErrorKind.Network
+                        ? "로그인 서버에 연결할 수 없습니다.\n네트워크 연결을 확인해 주세요."
+                        : "로그인이 필요합니다.";
+
+                _status.text = "로그인이 필요합니다.";
+                if (!await ErrorPopup.AskRetryAsync(message, cancellationToken))
+                {
+                    AppQuit.Quit();
+                    return false;
+                }
+
+                _status.text = "로그인 중…";
+                var result = await auth.SignInAsync(true);
+                cancellationToken.ThrowIfCancellationRequested();
+                if (result.IsSuccess) await GamePlatform.ResumePendingAsync();
+            }
+
+            var user = auth.CurrentUser;
+            LobbyLog.Info($"로그인: {user}");
+            if (user.IsOffline)
+            {
+                var notice = "로그인 서버에 연결할 수 없어 오프라인으로 시작합니다. 광고 보상과 구매는 연결된 뒤 이용할 수 있습니다.";
+                LobbyServices.PendingNotice = string.IsNullOrEmpty(LobbyServices.PendingNotice) ? notice : LobbyServices.PendingNotice + "\n" + notice;
+            }
+
             return true;
         }
 
