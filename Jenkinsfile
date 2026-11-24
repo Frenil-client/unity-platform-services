@@ -5,6 +5,11 @@
 //   MODE=custom          : 플랫폼 하나에 대해 고른 단계(콘텐츠 출처, Addressables, 플레이어, 업로드)만 한다.
 //   MODE=content-release : 고른 플랫폼마다 v1 전체 빌드 → 플레이어 → CCD v1 → v2 덮기 → 업데이트 빌드 → CCD v2 를 한 번에 하고,
 //                          새 업데이트 기준 파일(addressables_content_state.bin)을 산출물로 남긴다. 커밋은 사람이 한다.
+// 플랫폼 서비스 패키지(platform-services SPEC 11):
+//   모든 실행이 카테고리 조합 컴파일(빈 프로젝트에 카테고리 하나씩 설치)을 한다.
+//   vX.Y.Z 태그 빌드(멀티브랜치 작업의 태그 발견)는 테스트 씬 앱을 Windows, Android 로 만들고 GitHub 릴리스에 붙인다.
+//   DEPLOY_WEBGL 은 테스트 앱을 WebGL 로 만들어 GitHub Pages 에 올린다(ci/pages.ps1).
+//   끝나면 Discord 로 결과를 알린다(discord-webhook 이 없으면 건너뜀).
 pipeline {
     agent { label 'unity-windows' }
 
@@ -26,6 +31,7 @@ pipeline {
         choice(name: 'ADDRESSABLES', choices: ['update', 'full', 'none'], description: 'custom: update 는 커밋된 기준으로 콘텐츠 업데이트 빌드, full 은 기준을 새로 만든다')
         booleanParam(name: 'BUILD_PLAYER', defaultValue: true, description: 'custom: 개발 빌드(Windows 실행 파일 또는 APK)를 만들어 보관한다')
         choice(name: 'APP', choices: ['lobby-demo', 'platform-test', 'both'], description: 'custom: 만들 앱. lobby-demo 는 Boot → Lobby 데모 게임, platform-test 는 플랫폼 서비스 테스트 씬(패키지 이름 .platformtest, 함께 설치 가능)')
+        booleanParam(name: 'DEPLOY_WEBGL', defaultValue: false, description: 'custom: 플랫폼 서비스 테스트 앱을 WebGL 로 만들어 GitHub Pages(gh-pages)에 올린다. PLATFORM 과 상관없이 WebGL 로 연다')
         booleanParam(name: 'UPLOAD_CCD', defaultValue: false, description: 'custom: CCD 에 올리고 릴리스를 만든다')
         choice(name: 'CCD_BADGE', choices: ['none', 'v1', 'v2'], description: 'custom: 새 릴리스에 붙일 콘텐츠 버전 배지(latest 는 CCD 가 옮긴다)')
     }
@@ -66,6 +72,42 @@ pipeline {
             }
         }
 
+        stage('카테고리 조합 컴파일') {
+            steps {
+                // 빈 프로젝트(ci-combos/<조합>)에 공통 + 카테고리 하나, 그리고 전체를 설치해 컴파일한다(SPEC 10.3 의 3번).
+                powershell '''
+                    ci/package-combos.ps1
+                    exit $LASTEXITCODE
+                '''
+            }
+        }
+
+        stage('패키지 릴리스') {
+            when { expression { isTagBuild() } }
+            steps {
+                // 태그와 패키지 버전, CHANGELOG 를 먼저 맞춰 본다. 틀리면 빌드하지 않는다.
+                powershell """
+                    ci/release.ps1 -Tag ${env.TAG_NAME} -CheckOnly
+                    exit \$LASTEXITCODE
+                """
+                script {
+                    for (target in ['StandaloneWindows64', 'Android']) {
+                        // 플레이어 빌드 검사가 그 플랫폼의 Addressables 빌드를 요구한다. 커밋된 기준으로 업데이트 빌드만 하고 올리지 않는다.
+                        def folder = platformFolder(target).toLowerCase()
+                        unity("release-${folder}-addressables", target, addressablesArgs('update'))
+                        unity("release-${folder}", target, playerArgs('platform-test'))
+                        archivePlayer(target, 'platform-test')
+                    }
+                }
+                withCredentials([string(credentialsId: 'github-release-token', variable: 'GITHUB_TOKEN')]) {
+                    powershell """
+                        ci/release.ps1 -Tag ${env.TAG_NAME} -Assets ${env.CI_LOGS}/PlatformTest-Windows.zip,Builds/Android/PlatformTest.apk
+                        exit \$LASTEXITCODE
+                    """
+                }
+            }
+        }
+
         stage('원격 콘텐츠 선택') {
             when { expression { isCustomRun() && params.CONTENT == 'content/v2' } }
             steps {
@@ -89,6 +131,39 @@ pipeline {
                         unity("player-${app}", params.PLATFORM, playerArgs(app))
                         archivePlayer(params.PLATFORM, app)
                     }
+                }
+            }
+        }
+
+        stage('WebGL 배포') {
+            when { expression { isCustomRun() && params.DEPLOY_WEBGL } }
+            steps {
+                script {
+                    // Firebase 웹 설정은 저장소에 없다. 자격 증명이 있으면 빌드 전에 StreamingAssets 로 복사하고, 없으면 fake 와 local-log 로만 동작한다.
+                    try {
+                        withCredentials([file(credentialsId: 'firebase-web-config', variable: 'FIREBASE_WEB_CONFIG')]) {
+                            powershell '''
+                                New-Item -ItemType Directory -Force Assets/StreamingAssets | Out-Null
+                                Copy-Item $env:FIREBASE_WEB_CONFIG Assets/StreamingAssets/firebase-web-config.json -Force
+                            '''
+                        }
+                    } catch (err) {
+                        echo "Firebase 웹 설정 없음: ${err.getMessage()}"
+                    }
+                }
+                unity('webgl-player', 'WebGL', playerArgs('platform-test'))
+                powershell "Compress-Archive -Path Builds/WebGL/PlatformTest/* -DestinationPath ${env.CI_LOGS}/PlatformTest-WebGL.zip -Force"
+                archiveArtifacts artifacts: "${env.CI_LOGS}/PlatformTest-WebGL.zip", fingerprint: true
+                withCredentials([string(credentialsId: 'github-release-token', variable: 'GITHUB_TOKEN')]) {
+                    powershell '''
+                        ci/pages.ps1 -Source Builds/WebGL/PlatformTest
+                        exit $LASTEXITCODE
+                    '''
+                }
+            }
+            post {
+                always {
+                    powershell 'Remove-Item -Force -ErrorAction SilentlyContinue Assets/StreamingAssets/firebase-web-config.json'
                 }
             }
         }
@@ -147,13 +222,32 @@ pipeline {
             // content/v2 로 덮은 Remote/ 를 되돌려 다음 실행이 main 상태에서 시작하게 한다.
             useRemoteContent('main')
             archiveArtifacts artifacts: 'ci-logs/*.log, ci-logs/*.xml, ci-logs/baseline/**', allowEmptyArchive: true
+            notify()
         }
     }
 }
 
-// 사람이 눌러 시작한 실행인지. main 폴링으로 시작된 실행은 검사와 테스트만 한다.
+// 사람이 눌러 시작한 실행인지. main 폴링으로 시작된 실행과 태그 빌드는 아래 사람용 단계를 하지 않는다.
 def isManualRun() {
-    return currentBuild.getBuildCauses('hudson.triggers.SCMTrigger$SCMTriggerCause').isEmpty()
+    return !isTagBuild() && currentBuild.getBuildCauses('hudson.triggers.SCMTrigger$SCMTriggerCause').isEmpty()
+}
+
+// 멀티브랜치 작업이 vX.Y.Z 태그를 빌드하는 중인지.
+def isTagBuild() {
+    return env.TAG_NAME != null && env.TAG_NAME ==~ /v\d+\.\d+\.\d+/
+}
+
+// 결과를 Discord 로 알린다. 자격 증명이 없거나 보내기에 실패해도 빌드 결과는 그대로 둔다.
+def notify() {
+    def title = "${env.JOB_NAME} #${env.BUILD_NUMBER}" + (isTagBuild() ? " ${env.TAG_NAME}" : '')
+    def result = currentBuild.currentResult
+    try {
+        withCredentials([string(credentialsId: 'discord-webhook', variable: 'DISCORD_WEBHOOK_URL')]) {
+            powershell "ci/notify.ps1 -Result ${result} -Title '${title}' -Url '${env.BUILD_URL}'"
+        }
+    } catch (err) {
+        echo "알림 건너뜀: ${err.getMessage()}"
+    }
 }
 
 def isCustomRun() {

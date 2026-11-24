@@ -83,6 +83,37 @@ Git은 PATH에 있는 Git for Windows를 쓴다(`C:\Program Files\Git\cmd\git.ex
 
 `main`에 커밋이 올라오면 15분 안에 폴링으로 무결성 검사와 EditMode, PlayMode 테스트가 자동으로 돈다.
 
+## 5-1. 플랫폼 서비스 패키지: 조합 컴파일, 태그 릴리스, 알림
+
+모든 실행이 **카테고리 조합 컴파일**을 한다(`ci/package-combos.ps1`). 작업 폴더의 `ci-combos/<조합>`에 빈 프로젝트를 만들고, 공통 패키지와 카테고리 하나(auth, analytics, ads, purchase, cloudsave, achievements)씩, 그리고 전체를 `file:` 경로로 설치해 컴파일한다. 처음에는 조합마다 Library 를 만드느라 오래 걸리고, 다음부터는 남은 Library 를 다시 쓴다. 로그는 `ci-logs/combo-<조합>.log`.
+
+**태그 릴리스**는 태그를 빌드하는 작업이 따로 필요하다. 위 4절 작업은 `main`만 본다.
+
+1. **새로운 Item** → 이름 `platform-services-release` → **Multibranch Pipeline**.
+2. **Branch Sources ▸ Add source ▸ Git**: Repository URL은 4절과 같다. **Behaviours ▸ Add ▸ Discover tags**를 더하고, **Filter by name (with regular expression)**에 `v\d+\.\d+\.\d+`를 넣는다.
+3. **Build strategies ▸ Add ▸ Tags**(플러그인 `Basic Branch Build Strategies`)를 더한다. 없으면 발견한 태그를 저절로 빌드하지 않으니 태그 줄의 **지금 빌드**를 누른다.
+4. 자격 증명(Secret text) 두 개를 만든다.
+
+| ID | Secret | 없을 때 |
+|---|---|---|
+| `github-release-token` | 저장소 `Contents: Read and write` 권한의 GitHub fine-grained 토큰 | 릴리스 단계가 실패한다 |
+| `discord-webhook` | Discord 채널 ▸ 연동 ▸ 웹후크 주소 | 알림만 건너뛴다 |
+
+태그 빌드는 검사와 테스트, 조합 컴파일을 통과한 뒤 아래를 한다. 앞 단계가 하나라도 실패하면 릴리스를 만들지 않는다.
+
+1. `ci/release.ps1 -CheckOnly`: 태그(`v0.1.0`)와 모든 `com.frenil.platform-services*` 패키지의 `package.json` 버전이 같은지, CHANGELOG 에 그 버전 절이 있고 "미출시"가 아닌지 본다. 태그를 붙이기 전에 로컬에서도 같은 명령으로 확인한다.
+2. Windows, Android 마다 Addressables 업데이트 빌드(올리지 않음) → 테스트 씬 앱 빌드
+3. GitHub 릴리스(본문은 패키지별 CHANGELOG 의 그 버전 절, 0.x 는 프리릴리스)에 `PlatformTest-Windows.zip`, `PlatformTest.apk`를 붙인다.
+
+끝나면 성공이든 실패든 `discord-webhook`으로 결과(작업, 커밋, 산출물 크기)를 보낸다. 이 Jenkins는 개발 PC에 있어 GitHub Webhook이 닿지 않는다. 그래서 `main`은 15분 폴링, 태그는 멀티브랜치 작업의 주기 검사(**Scan Multibranch Pipeline Triggers ▸ Periodically if not otherwise run**, 예: 15분)로 시작한다.
+
+**WebGL 배포**(`DEPLOY_WEBGL`, `MODE=custom`): 플랫폼 서비스 테스트 앱을 WebGL 로 만들어 `PlatformTest-WebGL.zip`으로 보관하고, `ci/pages.ps1`이 `gh-pages` 브랜치에 올린다.
+
+1. 에이전트의 Unity 에 **WebGL Build Support** 모듈이 있어야 한다(Unity Hub ▸ 설치 ▸ 모듈 추가).
+2. GitHub 저장소 ▸ Settings ▸ Pages ▸ Source 를 `Deploy from a branch`, 브랜치 `gh-pages` / `(root)`로 한 번 정한다. 첫 배포가 브랜치를 만든다.
+3. 자격 증명 `github-release-token`(위 표)을 같이 쓴다. Firebase 웹 설정을 넣으려면 Secret file `firebase-web-config`(Firebase 웹 앱의 `firebaseConfig` JSON)를 만든다. 없으면 계정 `fake`, 분석 `local-log`로만 동작한다. 빌드가 끝나면 복사한 설정 파일을 지운다.
+4. 주소: `https://frenil-client.github.io/unity-platform-services/`.
+
 ## 6. 확인할 곳
 
 - 단계별 Unity 로그: 빌드 결과의 **Build Artifacts ▸ ci-logs/**

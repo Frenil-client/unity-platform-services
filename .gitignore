@@ -30,6 +30,8 @@ sysinfo.txt
 /[Ss]erverData/
 # Jenkins 단계별 Unity 로그와 테스트 결과
 /ci-logs/
+/ci-combos/
+/ci-pages/
 # Android 네이티브 빌드(Gradle/CMake prefab) 임시 폴더
 /.utmp/
 .gradle/
@@ -117,3 +119,16 @@ Thumbs.db
 [Dd]esktop.ini
 $RECYCLE.BIN/
 *.lnk
+# Firebase: 설정 파일과 그 생성물, 로컬 .tgz SDK (platform-services 매뉴얼 firebase.md)
+google-services.json
+google-services.json.meta
+/Assets/Plugins/Android/FirebaseApp.androidlib/
+/Assets/Plugins/Android/FirebaseApp.androidlib.meta
+/Assets/StreamingAssets/google-services-desktop.json
+/Assets/StreamingAssets/google-services-desktop.json.meta
+/LocalPackages/
+# Firebase 웹 설정(firebase-web 매뉴얼)
+/Assets/StreamingAssets/firebase-web-config.json
+/Assets/StreamingAssets/firebase-web-config.json.meta
+# Steamworks.NET 이 에디터에서 만드는 앱 ID 파일(앱 ID 는 SteamworksVendor 가 환경 변수로 넘긴다)
+/steam_appid.txt

@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Frenil.PlatformServices.Ads.Tests
 {
-    /// <summary>설정 창이 쓰는 광고 카탈로그와 제공사 상태 판단. 이 저장소에는 광고 SDK가 없다.</summary>
+    /// <summary>설정 창이 쓰는 광고 카탈로그와 제공사 상태 판단. SDK가 있어야 하는 테스트는 SDK가 없는 프로젝트에서 건너뛴다.</summary>
     public sealed class AdsCatalogTests
     {
         private static ProviderDescriptor Find(string id)
@@ -34,6 +34,12 @@ namespace Frenil.PlatformServices.Ads.Tests
         public void Yandex_InstalledByUpm_IsCompiled()
         {
             // Yandex는 UPM 패키지(com.yandex.mobileads)라 versionDefines가 심볼을 자동으로 잡는다.
+            // 패키지 테스트는 SDK가 없는 게임 프로젝트에서도 돈다(SPEC 10.3). 그때는 확인할 것이 없다.
+            if (UnityEditor.PackageManager.PackageInfo.FindForPackageName("com.yandex.mobileads") == null)
+            {
+                Assert.Ignore("com.yandex.mobileads 가 설치되지 않은 프로젝트");
+            }
+
             var state = ProviderStatus.Evaluate(Find("yandex"), Loaded(), null, null);
 
             Assert.AreEqual(ProviderState.Installed, state);
@@ -71,7 +77,11 @@ namespace Frenil.PlatformServices.Ads.Tests
         {
             // AdMob SDK는 .unitypackage로 Assets/에 있다. 심볼이 없으면 "심볼 필요", 있으면 컴파일돼 "설치됨".
             var descriptor = Find("admob");
-            Assert.IsTrue(descriptor.IsSdkTypePresent(), "GoogleMobileAds.Api.MobileAds 타입을 찾지 못함");
+            if (!descriptor.IsSdkTypePresent())
+            {
+                // SDK가 없는 게임 프로젝트(SPEC 10.3). 개발 프로젝트에는 SDK가 있다.
+                Assert.Ignore("GoogleMobileAds.Api.MobileAds 가 없는 프로젝트");
+            }
 
             var state = ProviderStatus.Evaluate(descriptor, Loaded(), null, null);
             var compiled = Loaded().Contains("Frenil.PlatformServices.Ads.AdMob");

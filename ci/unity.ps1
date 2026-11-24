@@ -27,7 +27,11 @@ Write-Host "Unity $($all -join ' ')"
 
 # 공백이 들어간 인자는 따옴표로 감싸 한 덩어리로 넘긴다.
 $quoted = $all | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }
-$process = Start-Process -FilePath $unity -ArgumentList $quoted -NoNewWindow -Wait -PassThru
+# -Wait 는 Unity 가 남기는 자식 프로세스(라이선스 클라이언트)까지 기다려 끝나지 않을 수 있다. Unity 본체만 기다린다.
+$process = Start-Process -FilePath $unity -ArgumentList $quoted -NoNewWindow -PassThru
+# 핸들을 먼저 잡아 두지 않으면 끝난 뒤 ExitCode 가 비어 나온다.
+$null = $process.Handle
+$process.WaitForExit()
 
 Write-Host "Unity 종료 코드 $($process.ExitCode) (로그: $log)"
 exit $process.ExitCode
