@@ -833,7 +833,7 @@ PlayerSettings:
   webEnableSubmoduleStrippingCompatibility: 0
   scriptingDefineSymbols:
     Android: ENABLE_JSON_CATALOG;PS_SDK_ADMOB
-    Standalone: ENABLE_JSON_CATALOG;PS_SDK_ADMOB
+    Standalone: ENABLE_JSON_CATALOG;PS_SDK_ADMOB;STEAMWORKS_NET
     iPhone: ENABLE_JSON_CATALOG
   additionalCompilerArguments: {}
   platformArchitecture: {}

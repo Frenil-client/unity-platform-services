@@ -1,0 +1,42 @@
+{
+    "name": "PlatformServices.Sample.Tests.Steam",
+    "rootNamespace": "PlatformServices.Sample.Tests.Steam",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.Vendors.Steamworks",
+        "Frenil.PlatformServices.Auth",
+        "Frenil.PlatformServices.Auth.Steam",
+        "Frenil.PlatformServices.Achievements",
+        "Frenil.PlatformServices.Achievements.Steam",
+        "Frenil.PlatformServices.CloudSave",
+        "Frenil.PlatformServices.CloudSave.SteamCloud",
+        "com.rlabrecque.steamworks.net"
+    ],
+    "includePlatforms": [
+        "Editor",
+        "WindowsStandalone64"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS",
+        "PS_SDK_STEAMWORKS",
+        "UNITY_STANDALONE_WIN"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.rlabrecque.steamworks.net",
+            "expression": "",
+            "define": "PS_SDK_STEAMWORKS"
+        }
+    ],
+    "noEngineReferences": false
+}

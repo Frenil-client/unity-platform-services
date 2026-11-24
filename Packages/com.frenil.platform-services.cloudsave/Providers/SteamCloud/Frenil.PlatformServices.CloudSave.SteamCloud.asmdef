@@ -1,0 +1,32 @@
+{
+    "name": "Frenil.PlatformServices.CloudSave.SteamCloud",
+    "rootNamespace": "Frenil.PlatformServices.CloudSave.SteamCloud",
+    "references": [
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.CloudSave",
+        "Frenil.PlatformServices.Vendors.Steamworks",
+        "com.rlabrecque.steamworks.net"
+    ],
+    "includePlatforms": [
+        "Editor",
+        "WindowsStandalone64"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "PS_SDK_STEAMWORKS",
+        "UNITY_STANDALONE_WIN"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.rlabrecque.steamworks.net",
+            "expression": "",
+            "define": "PS_SDK_STEAMWORKS"
+        }
+    ],
+    "noEngineReferences": false
+}

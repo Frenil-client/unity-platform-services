@@ -5,7 +5,6 @@ namespace Frenil.PlatformServices.Auth.Editor
 {
     /// <summary>
     /// 계정 제공사 카탈로그. 플랫폼 계정에 묶이므로 설정 창에서 하나만 적용할 수 있다.
-    /// Firebase, Steam은 해당 단계에서 추가한다.
     /// </summary>
     internal sealed class AuthProviderCatalog : IProviderCatalogSource
     {
@@ -13,6 +12,21 @@ namespace Frenil.PlatformServices.Auth.Editor
 
         public IEnumerable<ProviderDescriptor> GetProviders()
         {
+            yield return new ProviderDescriptor
+            {
+                CategoryId = AuthCategory.Id,
+                ProviderId = "steam",
+                DisplayName = "Steam 계정",
+                Platforms = "Windows (Steam)",
+                AssemblyName = "Frenil.PlatformServices.Auth.Steam",
+                InstallKind = SdkInstallKind.Package,
+                SdkSymbol = "PS_SDK_STEAMWORKS",
+                SdkPackageName = "com.rlabrecque.steamworks.net",
+                SdkUpmInstallId = SteamworksInstall.UpmInstallId,
+                SettingsTypeName = "Frenil.PlatformServices.Vendors.Steamworks.SteamworksSettings, Frenil.PlatformServices.Vendors.Steamworks",
+                ManualPath = "Documentation~/providers/steam.md",
+            };
+
             yield return new ProviderDescriptor
             {
                 CategoryId = AuthCategory.Id,

@@ -3,13 +3,28 @@ using Frenil.PlatformServices.Editor;
 
 namespace Frenil.PlatformServices.CloudSave.Editor
 {
-    /// <summary>저장 제공사 카탈로그. 단일 제공사 카테고리다. Steam Cloud는 Steam 단계(M3)에서 추가한다.</summary>
+    /// <summary>저장 제공사 카탈로그. 단일 제공사 카테고리다.</summary>
     internal sealed class CloudSaveProviderCatalog : IProviderCatalogSource
     {
         public string CategoryId => CloudSaveCategory.Id;
 
         public IEnumerable<ProviderDescriptor> GetProviders()
         {
+            yield return new ProviderDescriptor
+            {
+                CategoryId = CloudSaveCategory.Id,
+                ProviderId = "steam-cloud",
+                DisplayName = "Steam Cloud",
+                Platforms = "Windows (Steam)",
+                AssemblyName = "Frenil.PlatformServices.CloudSave.SteamCloud",
+                InstallKind = SdkInstallKind.Package,
+                SdkSymbol = "PS_SDK_STEAMWORKS",
+                SdkPackageName = "com.rlabrecque.steamworks.net",
+                SdkUpmInstallId = SteamworksInstall.UpmInstallId,
+                SettingsTypeName = "Frenil.PlatformServices.Vendors.Steamworks.SteamworksSettings, Frenil.PlatformServices.Vendors.Steamworks",
+                ManualPath = "Documentation~/providers/steam-cloud.md",
+            };
+
             yield return new ProviderDescriptor
             {
                 CategoryId = CloudSaveCategory.Id,
