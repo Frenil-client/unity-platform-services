@@ -17,6 +17,38 @@ namespace PlatformServicesSample
             ("achievements", "업적"),
         };
 
+        /// <summary>
+        /// 카테고리 패키지가 설치돼 이 샘플의 그 카테고리 코드(창, 시나리오)가 컴파일됐는지.
+        /// 패키지를 설치하면 다시 컴파일되며 true가 된다(asmdef versionDefines).
+        /// </summary>
+        public static bool IsInstalled(string id)
+        {
+            switch (id)
+            {
+#if PS_SAMPLE_HAS_ADS
+                case "ads": return true;
+#endif
+#if PS_SAMPLE_HAS_PURCHASE
+                case "purchase": return true;
+#endif
+#if PS_SAMPLE_HAS_AUTH
+                case "auth": return true;
+#endif
+#if PS_SAMPLE_HAS_ANALYTICS
+                case "analytics": return true;
+#endif
+#if PS_SAMPLE_HAS_CLOUDSAVE
+                case "cloudsave": return true;
+#endif
+#if PS_SAMPLE_HAS_ACHIEVEMENTS
+                case "achievements": return true;
+#endif
+                default: return false;
+            }
+        }
+
+        public static string PackageOf(string id) => "com.frenil.platform-services." + id;
+
         public static string NameOf(string id)
         {
             foreach (var (categoryId, name) in All)
@@ -30,6 +62,11 @@ namespace PlatformServicesSample
         /// <summary>카테고리 상태 한 줄. 예: "지원 · Ready · fake-a, fake".</summary>
         public static string Describe(string categoryId)
         {
+            if (!IsInstalled(categoryId))
+            {
+                return "<color=#9e9e9e>미설치 · 카테고리 적용 필요 (Window ▸ Frenil ▸ Platform Services)</color>";
+            }
+
             if (!CategoryRegistry.TryGet(categoryId, out var module))
             {
                 return "<color=#9e9e9e>카테고리 모듈 없음 (뼈대 단계)</color>";

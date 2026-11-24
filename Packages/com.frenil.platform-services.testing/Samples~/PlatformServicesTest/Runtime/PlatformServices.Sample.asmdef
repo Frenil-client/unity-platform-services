@@ -37,7 +37,45 @@
     "overrideReferences": false,
     "precompiledReferences": [],
     "autoReferenced": true,
-    "defineConstraints": [],
-    "versionDefines": [],
+    "defineConstraints": [
+        "PS_SAMPLE_HAS_UISYSTEM"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.frenil.platform-services.auth",
+            "expression": "",
+            "define": "PS_SAMPLE_HAS_AUTH"
+        },
+        {
+            "name": "com.frenil.platform-services.analytics",
+            "expression": "",
+            "define": "PS_SAMPLE_HAS_ANALYTICS"
+        },
+        {
+            "name": "com.frenil.platform-services.ads",
+            "expression": "",
+            "define": "PS_SAMPLE_HAS_ADS"
+        },
+        {
+            "name": "com.frenil.platform-services.purchase",
+            "expression": "",
+            "define": "PS_SAMPLE_HAS_PURCHASE"
+        },
+        {
+            "name": "com.frenil.platform-services.cloudsave",
+            "expression": "",
+            "define": "PS_SAMPLE_HAS_CLOUDSAVE"
+        },
+        {
+            "name": "com.frenil.platform-services.achievements",
+            "expression": "",
+            "define": "PS_SAMPLE_HAS_ACHIEVEMENTS"
+        },
+        {
+            "name": "com.frenil.uisystem",
+            "expression": "",
+            "define": "PS_SAMPLE_HAS_UISYSTEM"
+        }
+    ],
     "noEngineReferences": false
 }

@@ -12,7 +12,15 @@
     "overrideReferences": false,
     "precompiledReferences": [],
     "autoReferenced": false,
-    "defineConstraints": [],
-    "versionDefines": [],
+    "defineConstraints": [
+        "PS_SAMPLE_HAS_UISYSTEM"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.frenil.uisystem",
+            "expression": "",
+            "define": "PS_SAMPLE_HAS_UISYSTEM"
+        }
+    ],
     "noEngineReferences": false
 }

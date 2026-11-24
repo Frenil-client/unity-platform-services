@@ -946,6 +946,8 @@ analytics 패키지가 맡는다.
   - `Assets/Sample`의 씬, 스크립트, 프리팹을 testing 패키지 `Samples~/PlatformServicesTest`로 옮겼다(GUID 유지). 다른 프로젝트에서 혼자 돌도록 샘플 프로필(개발 Windows 프로필과 같은 fake 구성)과 가짜 광고 설정, UISystem 부팅 설정 원본, 나눔고딕(OFL)을 함께 넣었다. 로비 모듈 것에 기대던 글꼴과 부팅 설정을 샘플 것으로 바꿨다.
   - 공통: `PlatformServicesConfig.FallbackProfile`(설정 에셋에 현재 빌드 대상 프로필이 없을 때). 테스트 화면이 샘플 프로필을 넣는다.
   - 샘플 `Editor`: 프로젝트에 `Resources/UIBootstrap`이 없으면 샘플 폴더에 만든다.
+  - 카테고리별 컴파일: 샘플 asmdef가 카테고리 패키지마다 `PS_SAMPLE_HAS_*`를 잡고(`versionDefines`), 카테고리 전용 파일(창, 시나리오)과 공용 파일의 카테고리 부분을 그 심볼로 감싼다. 없는 카테고리의 창 클래스는 빈 클래스로 남겨 창 프리팹이 스크립트를 잃지 않게 한다. 테스트 화면은 없는 카테고리 버튼을 끄고 "미설치 · 카테고리 적용 필요"와 적용할 패키지를 알린다. 카테고리를 설치하면 다시 컴파일되어 켜진다. 샘플 본체는 UISystem이 있을 때만 컴파일한다(`defineConstraints`). 아무것도 참조하지 않는 `Requirements` 어셈블리가 UISystem이 없을 때 알리고, 빠진 UISystem과 카테고리를 메뉴로 한꺼번에 설치한다(testing 패키지 Git 주소에서 `path`만 바꿈).
+  - 확인(빈 프로젝트, PlayMode): 광고 + UISystem만 → 광고 버튼만 켜짐, 나머지 다섯 "미설치", 광고 창 열림, 경고 없음. 계정, 결제 추가 → 세 버튼 켜짐. 전부 추가 → 여섯 창 모두 열림. 개발 프로젝트 EditMode 296개 통과. 메뉴 설치는 Git 설치 프로젝트에서 확인하지 않았다.
   - 확인: 개발 프로젝트 EditMode 296개 통과(사본 포함 컴파일). 저장소 밖 빈 프로젝트에 여섯 카테고리, testing, UISystem을 설치하고 Package Manager API(`Sample.Import`)로 가져와 PlayMode 1개 통과: 샘플 프로필로 초기화, 자동 로그인, UI 부팅 설정 자동 생성, 여섯 카테고리 창 열림, 오류와 경고 없음.
   - 남은 것: 원격 Git 주소로 받아 Package Manager 화면에서 가져오기(사람이 직접).
 - 남은 것: Firebase 프로젝트와 SDK 연결 뒤 확인(Android, 웹), GitHub Pages 첫 배포, Steam 프로필과 테스트 씬 연결, 실제 오버레이 확인, 휴대폰 광고 확인, v0.1.0 태그와 10.3 업그레이드 확인, Jenkins 실행 확인.

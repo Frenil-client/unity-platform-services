@@ -1,8 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+#if PS_SAMPLE_HAS_ACHIEVEMENTS
 using Frenil.PlatformServices.Achievements;
+#endif
+#if PS_SAMPLE_HAS_CLOUDSAVE
 using Frenil.PlatformServices.CloudSave;
+#endif
 
 namespace PlatformServicesSample
 {
@@ -14,7 +18,9 @@ namespace PlatformServicesSample
         public const string Slot = "main";
         public const int FormatVersion = 2;
 
+#if PS_SAMPLE_HAS_CLOUDSAVE
         public static SaveFormat CreateFormat() => new SaveFormat(FormatVersion).AddMigration(1, MigrateV1);
+#endif
 
         /// <summary>형식 1 "gems:N" → 형식 2 "gems=N;stage=1".</summary>
         public static string MigrateV1(string v1)
@@ -45,6 +51,7 @@ namespace PlatformServicesSample
         public const string WatchAds = "watch_ads";
         public const string StageMaster = "stage_master";
 
+#if PS_SAMPLE_HAS_ACHIEVEMENTS
         /// <summary>first_purchase는 Steam 테스트 앱(480)의 업적 이름을 플랫폼 이름으로 쓴다.</summary>
         public static IReadOnlyList<AchievementDefinition> Achievements { get; } = new[]
         {
@@ -52,5 +59,6 @@ namespace PlatformServicesSample
             new AchievementDefinition(WatchAds, 5),
             new AchievementDefinition(StageMaster, 10),
         };
+#endif
     }
 }

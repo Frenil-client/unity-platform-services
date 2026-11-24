@@ -1,9 +1,10 @@
+// 이 카테고리 패키지가 있을 때만 컴파일한다(asmdef versionDefines). 없으면 테스트 화면의 버튼이 꺼진다.
+#if PS_SAMPLE_HAS_ANALYTICS
 using System;
 using System.Collections.Generic;
 using Frenil.PlatformServices;
 using Frenil.PlatformServices.Analytics;
 using Frenil.PlatformServices.Analytics.Fake;
-using Frenil.PlatformServices.Auth;
 using UnityEngine;
 
 namespace PlatformServicesSample
@@ -120,7 +121,7 @@ namespace PlatformServicesSample
         {
             if (scenario.Consent.HasValue) SampleBackend.AnalyticsConsent.Save(ConsentGate.Serialize(scenario.Consent.Value));
             PlatformAnalytics.Configure(SampleAnalytics.CreateSchema(scenario.BadName), SampleBackend.AnalyticsConsent);
-            PlatformAuth.Configure(SampleBackend.Auth, SampleBackend.AuthSessions);
+            SampleBackend.ConfigureAuth();
 
             var beforeA = FakeAnalyticsProvider.Latest("fake");
             PlatformServices.Player.SetPlayerId(null);
@@ -148,7 +149,7 @@ namespace PlatformServicesSample
         public static async Awaitable SimulateRestartAsync(Action onBuilt = null)
         {
             PlatformAnalytics.Configure(PlatformAnalytics.Schema ?? SampleAnalytics.CreateSchema(), SampleBackend.AnalyticsConsent);
-            PlatformAuth.Configure(SampleBackend.Auth, SampleBackend.AuthSessions);
+            SampleBackend.ConfigureAuth();
             PlatformServices.Player.SetPlayerId(null);
             PlatformServices.Build();
             FakeAnalyticsProvider.Latest("fake")?.ResetScenario();
@@ -159,3 +160,4 @@ namespace PlatformServicesSample
         }
     }
 }
+#endif

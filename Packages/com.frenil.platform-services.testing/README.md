@@ -37,8 +37,8 @@
 
 여섯 카테고리의 엣지케이스를 골라 재현하는 테스트 씬(광고 20, 결제 18, 계정 15, 분석 12, 저장 11, 업적 8 시나리오).
 
-1. 카테고리 패키지 여섯 개와 UISystem(`https://github.com/Frenil-client/unity-ui-system.git?path=/Assets/UISystem#v0.3.1`)을 설치한다.
-2. Package Manager ▸ 이 패키지 ▸ **Samples** ▸ `Platform Services Test` ▸ **Import**.
+1. Package Manager ▸ 이 패키지 ▸ **Samples** ▸ `Platform Services Test` ▸ **Import**.
+2. UISystem은 꼭 필요하다(없으면 샘플 코드를 컴파일하지 않고 콘솔에 알린다). 카테고리는 설치된 것만 쓴다: 없는 카테고리는 테스트 화면에서 버튼이 꺼지고 "미설치 · 카테고리 적용 필요"로 나오며, 나중에 설치하면 다시 컴파일되어 켜진다. **Tools ▸ Platform Services ▸ 테스트 씬 필요 패키지 설치**가 빠진 UISystem과 카테고리를 한꺼번에 설치한다.
 3. 가져온 폴더의 `Scenes/PlatformServicesTest.unity`를 열고 Play.
 
 - 프로젝트 설정 에셋에 현재 빌드 대상 프로필이 없으면 샘플의 `PlatformServicesTest` 프로필(fake 제공사)을 쓴다(`PlatformServicesConfig.FallbackProfile`).

@@ -1,3 +1,5 @@
+// 이 카테고리 패키지가 있을 때만 컴파일한다(asmdef versionDefines). 없으면 테스트 화면의 버튼이 꺼진다.
+#if PS_SAMPLE_HAS_PURCHASE
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -322,3 +324,14 @@ namespace PlatformServicesSample
         }
     }
 }
+#else
+using UISystem;
+
+namespace PlatformServicesSample
+{
+    /// <summary>카테고리 패키지가 없을 때 남기는 빈 창. 창 프리팹이 스크립트를 잃지 않게 이름만 둔다. 테스트 화면은 이 창을 열지 않는다.</summary>
+    public sealed class PurchaseTestWindow : UIWindow
+    {
+    }
+}
+#endif

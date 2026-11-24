@@ -1,3 +1,5 @@
+// 이 카테고리 패키지가 있을 때만 컴파일한다(asmdef versionDefines). 없으면 테스트 화면의 버튼이 꺼진다.
+#if PS_SAMPLE_HAS_PURCHASE
 using System;
 using System.Collections.Generic;
 using Frenil.PlatformServices;
@@ -253,3 +255,4 @@ namespace PlatformServicesSample
         }
     }
 }
+#endif

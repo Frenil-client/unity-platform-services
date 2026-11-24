@@ -18,6 +18,15 @@ namespace PlatformServicesSample
 
         public static void Error(string message) => Add(message, true);
 
+        /// <summary>오류는 아니지만 눈에 띄어야 하는 안내(주황색). 콘솔에는 일반 로그로 남긴다.</summary>
+        public static void Notice(string message)
+        {
+            Debug.Log("[Sample] " + message);
+            s_lines.Add($"<color=#ffb74d>[{DateTime.Now:HH:mm:ss}] {message}</color>");
+            if (s_lines.Count > MaxLines) s_lines.RemoveAt(0);
+            Changed?.Invoke();
+        }
+
         public static void Clear()
         {
             s_lines.Clear();

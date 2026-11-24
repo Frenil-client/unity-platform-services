@@ -1,10 +1,11 @@
+// 이 카테고리 패키지가 있을 때만 컴파일한다(asmdef versionDefines). 없으면 테스트 화면의 버튼이 꺼진다.
+#if PS_SAMPLE_HAS_ACHIEVEMENTS
 using System;
 using System.Collections.Generic;
 using System.Text;
 using Frenil.PlatformServices;
 using Frenil.PlatformServices.Achievements;
 using Frenil.PlatformServices.Achievements.Fake;
-using Frenil.PlatformServices.Auth;
 using UISystem;
 using UnityEngine;
 using UnityEngine.UI;
@@ -248,8 +249,14 @@ namespace PlatformServicesSample
             SampleLog.Info("가짜 업적 플랫폼 다시 연결. '동기화'로 대기 중인 업적을 보내세요.");
         }
 
-        private static void FakeAuthAccountSwitch() =>
+        private static void FakeAuthAccountSwitch()
+        {
+#if PS_SAMPLE_HAS_AUTH
             Frenil.PlatformServices.Auth.Fake.FakeAuthProvider.SwitchAccount("other-" + Guid.NewGuid().ToString("N").Substring(0, 6));
+#else
+            SampleLog.Error("계정 카테고리 패키지가 없어 계정 바뀜을 흉내 낼 수 없습니다.");
+#endif
+        }
 
         // ------------------------------------------------------------ 재시작, 시나리오
 
@@ -320,7 +327,7 @@ namespace PlatformServicesSample
             }
 
             PlatformAchievements.Configure(SampleSaveData.Achievements, SampleBackend.AchievementRecords);
-            PlatformAuth.Configure(SampleBackend.Auth, SampleBackend.AuthSessions);
+            SampleBackend.ConfigureAuth();
             var before = FakeAchievementProvider.Latest;
             PlatformServices.Player.SetPlayerId(null);
             PlatformServices.Build();
@@ -343,3 +350,14 @@ namespace PlatformServicesSample
         }
     }
 }
+#else
+using UISystem;
+
+namespace PlatformServicesSample
+{
+    /// <summary>카테고리 패키지가 없을 때 남기는 빈 창. 창 프리팹이 스크립트를 잃지 않게 이름만 둔다. 테스트 화면은 이 창을 열지 않는다.</summary>
+    public sealed class AchievementsTestWindow : UIWindow
+    {
+    }
+}
+#endif
