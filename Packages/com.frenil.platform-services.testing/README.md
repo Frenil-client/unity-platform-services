@@ -32,3 +32,16 @@
 - 가짜 계정 제공사의 토큰(`fake-token|사용자ID|번호[|expired]`)을 검증한다: 사용자가 다르면 `INVALID_TOKEN`, 만료 표시면 `TOKEN_EXPIRED`. 다른 제공사 토큰은 형식 검사 없이 통과시킨다.
 - 주입: `Offline`(계속 닿지 않음), `FailBeforeProcessCount`, `LoseResponseCount`, `ResponseDelaySeconds`, `RejectTokens`(`INVALID_TOKEN`), `Ban(playerId)`(`BANNED`), `SessionLifetimeSeconds`(오프라인 이어 쓰기 기준, 기본 7일). `ResetScenario`는 주입한 실패와 정지를 끄고 사용자 묶음은 남긴다.
 - "앱 재시작"은 이 서버와 계정 패키지의 가짜 SDK 상태(`FakeAuthAccount`), 세션 저장소를 그대로 두고 계정 서비스만 새로 만들어 재현한다.
+
+## 샘플: Platform Services Test
+
+여섯 카테고리의 엣지케이스를 골라 재현하는 테스트 씬(광고 20, 결제 18, 계정 15, 분석 12, 저장 11, 업적 8 시나리오).
+
+1. 카테고리 패키지 여섯 개와 UISystem(`https://github.com/Frenil-client/unity-ui-system.git?path=/Assets/UISystem#v0.3.1`)을 설치한다.
+2. Package Manager ▸ 이 패키지 ▸ **Samples** ▸ `Platform Services Test` ▸ **Import**.
+3. 가져온 폴더의 `Scenes/PlatformServicesTest.unity`를 열고 Play.
+
+- 프로젝트 설정 에셋에 현재 빌드 대상 프로필이 없으면 샘플의 `PlatformServicesTest` 프로필(fake 제공사)을 쓴다(`PlatformServicesConfig.FallbackProfile`).
+- UISystem 부팅 설정(`Resources/UIBootstrap`)이 없으면 샘플 폴더에 만든다. 이미 있으면 그 프리팹 공급원에 샘플의 `SampleUIPrefabTable`을 넣는다.
+
+자세한 내용은 샘플 안 `README.md`.

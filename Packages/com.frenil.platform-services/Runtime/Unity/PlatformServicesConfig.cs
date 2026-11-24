@@ -41,10 +41,21 @@ namespace Frenil.PlatformServices
 #endif
         }
 
+        /// <summary>
+        /// 설정 에셋이 없거나 현재 빌드 대상 칸이 비었을 때 쓸 프로필. 테스트 씬처럼 스스로 프로필을 들고 다니는 곳이 넣는다.
+        /// 설정 에셋에 프로필이 있으면 그것이 먼저다.
+        /// </summary>
+        public static PlatformServicesProfile FallbackProfile { get; set; }
+
+        /// <summary>도메인 리로드를 끈 에디터에서 지난 Play의 값이 남지 않게 한다.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => FallbackProfile = null;
+
         public static PlatformServicesProfile LoadActiveProfile()
         {
             var config = Resources.Load<PlatformServicesConfig>(ResourcePath);
-            return config == null ? null : config.GetActiveProfile();
+            var profile = config == null ? null : config.GetActiveProfile();
+            return profile != null ? profile : FallbackProfile;
         }
     }
 }

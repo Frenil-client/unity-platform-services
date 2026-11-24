@@ -12,4 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 82fd41d53ac346b8ab0fbab418c8b5b2, type: 3}
   m_Name: SampleFontSettings
   m_EditorClassIdentifier: PlatformServices.Sample::PlatformServicesSample.SampleFontSettings
-  _korean: {fileID: 12800000, guid: 200df1158885f624cb6fa7760a6fb641, type: 3}
+  _korean: {fileID: 12800000, guid: 85a287fec62342f5b18c142fc94e3a03, type: 3}

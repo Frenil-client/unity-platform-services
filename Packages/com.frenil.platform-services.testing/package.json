@@ -6,5 +6,12 @@
   "unity": "6000.3",
   "author": {
     "name": "Frenil"
-  }
+  },
+  "samples": [
+    {
+      "displayName": "Platform Services Test",
+      "description": "Edge case test scene for all six categories (fake providers, fake servers). Needs every category package and com.frenil.uisystem.",
+      "path": "Samples~/PlatformServicesTest"
+    }
+  ]
 }

@@ -18,6 +18,10 @@ if (-not (Test-Path $unity)) {
 }
 
 $project = (Get-Location).Path
+
+# 테스트 앱 씬은 testing 패키지 샘플이다. Unity를 켜기 전에 사본을 둔다. Jenkins에서는 항상 새로 복사한다.
+& (Join-Path $PSScriptRoot 'import-samples.ps1') -Refresh:(-not [string]::IsNullOrEmpty($env:JENKINS_URL))
+
 $logDir = Join-Path $project 'ci-logs'
 New-Item -ItemType Directory -Force $logDir | Out-Null
 $log = Join-Path $logDir "$Name.log"

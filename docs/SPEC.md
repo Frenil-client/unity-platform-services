@@ -4,7 +4,7 @@
 
 | 작업 | 다루는 것 | SPEC | 코드 |
 |---|---|---|---|
-| 플랫폼 서비스 | 계정, 광고, 결제 등 카테고리 패키지와 제공사(SDK) 어댑터, 3단 설정 창, 엣지케이스 테스트 씬 | [platform-services/SPEC.md](platform-services/SPEC.md) | `Packages/com.frenil.platform-services*`, `Assets/Sample` |
+| 플랫폼 서비스 | 계정, 광고, 결제 등 카테고리 패키지와 제공사(SDK) 어댑터, 3단 설정 창, 엣지케이스 테스트 씬 | [platform-services/SPEC.md](platform-services/SPEC.md) | `Packages/com.frenil.platform-services*` (테스트 씬은 testing 패키지 샘플) |
 | Lobby Flow | Boot → 패치 → 로비 → 챕터 데모 게임, Addressables 원격 콘텐츠(CCD), 리소스 수명, Jenkins 빌드와 업로드 | [lobby-flow/SPEC.md](lobby-flow/SPEC.md) | `Packages/com.frenil.addressables-delivery`, `Assets/LobbyFlow`, `Assets/LobbyFlowContent`, `Jenkinsfile`, `ci/` |
 
 - Lobby Flow의 기록과 가이드는 `docs/lobby-flow/records`, `docs/lobby-flow/guides`에 있다. 기록 문서는 당시 저장소 이름(`unity-lobby-flow`)과 경로를 그대로 둔다.

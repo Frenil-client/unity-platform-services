@@ -16,7 +16,7 @@
 
 ## A. 에디터 테스트 씬
 
-준비: `Assets/Sample/Scenes/PlatformServicesTest.unity`를 열고 Build Profiles의 플랫폼이 Windows인지 본다(Windows 프로필 = fake 제공사). Play.
+준비: 테스트 씬을 연다. 원본은 testing 패키지 샘플(`Samples~/PlatformServicesTest`)이고, 이 프로젝트는 에디터를 켤 때 `Assets/Samples/Frenil Platform Services - Testing/0.1.0/Platform Services Test/`에 사본을 둔다(없으면 **Tools ▸ Platform Services ▸ 테스트 샘플 다시 가져오기**). `Scenes/PlatformServicesTest.unity`를 열고 Build Profiles의 플랫폼이 Windows인지 본다(Windows 프로필 = fake 제공사). Play.
 
 ### A-1. 시작 화면
 

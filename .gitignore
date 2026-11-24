@@ -45,6 +45,10 @@ InitTestScene*.unity
 /[Aa]ssets/[Ss]ample/[Ee]ditor/
 /[Aa]ssets/[Ss]ample/[Ee]ditor.meta
 
+# 패키지 샘플의 사본 — 원본은 Packages/*/Samples~ 이다(TestingSample, ci/import-samples.ps1)
+/[Aa]ssets/[Ss]amples/
+/[Aa]ssets/[Ss]amples.meta
+
 # Profiler / 메모리 계측 원본 — 결과 요약만 문서로 남긴다
 /*.data
 /*.snap

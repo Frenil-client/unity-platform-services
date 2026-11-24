@@ -55,7 +55,7 @@
 
 에디터 (검증함):
 
-1. `Assets/Sample/Scenes/PlatformServicesTest.unity`를 열고 Play.
+1.  열고 Play.
 2. 광고 > 불러오기 → 실행 기록에 "광고 불러오기 성공".
 3. 보상형 표시 → 대체 광고 화면, 5초 뒤 닫기 → "광고 표시: admob · 끝까지 시청".
 

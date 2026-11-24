@@ -26,6 +26,8 @@ namespace ProjectBuild.Editor
             public string Id;
             public string FileName;
             public string[] Scenes;
+
+            public string[] ResolveScenes() => Scenes ?? new[] { TestingSample.ScenePath };
             public string ProductSuffix;
             public string IdentifierSuffix;
         }
@@ -42,7 +44,7 @@ namespace ProjectBuild.Editor
             {
                 Id = "platform-test",
                 FileName = "PlatformTest",
-                Scenes = new[] { "Assets/Sample/Scenes/PlatformServicesTest.unity" },
+                // testing 패키지 샘플의 사본(TestingSample). 경로에 패키지 버전이 들어가 빌드 때 정한다.
                 ProductSuffix = " Platform Test",
                 IdentifierSuffix = ".platformtest",
             },
@@ -80,6 +82,14 @@ namespace ProjectBuild.Editor
                 return false;
             }
 
+            var appScenes = app.ResolveScenes();
+            foreach (var scene in appScenes)
+            {
+                if (System.IO.File.Exists(scene)) continue;
+                Debug.LogError($"{LogPrefix} 씬이 없다: {scene}. 테스트 씬이면 Tools ▸ Platform Services ▸ 테스트 샘플 다시 가져오기(CI는 ci/import-samples.ps1).");
+                return false;
+            }
+
             var target = EditorUserBuildSettings.activeBuildTarget;
             var namedTarget = NamedBuildTarget.FromBuildTargetGroup(BuildPipeline.GetBuildTargetGroup(target));
 
@@ -88,10 +98,10 @@ namespace ProjectBuild.Editor
             var identifier = PlayerSettings.GetApplicationIdentifier(namedTarget);
             try
             {
-                EditorBuildSettings.scenes = Array.ConvertAll(app.Scenes, path => new EditorBuildSettingsScene(path, true));
+                EditorBuildSettings.scenes = Array.ConvertAll(appScenes, path => new EditorBuildSettingsScene(path, true));
                 if (!string.IsNullOrEmpty(app.ProductSuffix)) PlayerSettings.productName = productName + app.ProductSuffix;
                 if (!string.IsNullOrEmpty(app.IdentifierSuffix)) PlayerSettings.SetApplicationIdentifier(namedTarget, identifier + app.IdentifierSuffix);
-                Debug.Log($"{LogPrefix} {app.Id}: 씬 {string.Join(", ", app.Scenes)}, 이름 {PlayerSettings.productName}, 패키지 {PlayerSettings.GetApplicationIdentifier(namedTarget)}");
+                Debug.Log($"{LogPrefix} {app.Id}: 씬 {string.Join(", ", appScenes)}, 이름 {PlayerSettings.productName}, 패키지 {PlayerSettings.GetApplicationIdentifier(namedTarget)}");
 
                 string path;
                 var ok = target switch
@@ -139,7 +149,7 @@ namespace ProjectBuild.Editor
 
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
-                    scenes = Array.ConvertAll(app.Scenes, s => s),
+                    scenes = app.ResolveScenes(),
                     locationPathName = path,
                     target = BuildTarget.WebGL,
                     options = BuildOptions.None,

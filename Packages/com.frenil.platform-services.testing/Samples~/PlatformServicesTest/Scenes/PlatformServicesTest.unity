@@ -2143,6 +2143,7 @@ MonoBehaviour:
   - CategoryId: achievements
     Button: {fileID: 88461446}
     Label: {fileID: 691434831}
+  _fallbackProfile: {fileID: 11400000, guid: 119eacc6a74f4f9eaa3657a04b9a8907, type: 2}
 --- !u!225 &1506700437
 CanvasGroup:
   m_ObjectHideFlags: 0

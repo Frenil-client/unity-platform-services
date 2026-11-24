@@ -21,6 +21,7 @@
 | 2026-11-24 | 광고 동의(UMP)를 계획에서 뺐다(1.1) |
 | 2026-11-24 | WebGL 빌드와 프로필, Firebase JS 브리지(`firebase-web`), Pages 배포 스크립트. 제공사 `AlwaysLinkAssembly`, Steam 어셈블리 Windows 조건. 13장 |
 | 2026-11-24 | M5 빈 프로젝트 Git 설치 확인, M6 조합 컴파일·태그 릴리스·알림 스크립트, Steam 제공사 셋(앱 480에서 검증), Firebase 계정·분석 어댑터(미검증). 13장 |
+| 2026-11-24 | 테스트 씬을 testing 패키지 샘플(`Samples~/PlatformServicesTest`)로 옮김. `PlatformServicesConfig.FallbackProfile` 추가. 4.5, 13장 |
 
 이 문서는 계정, 분석, 광고, 결제, 저장, 업적 기능을 **카테고리 패키지**로 나누고, 각 카테고리 안에 AdMob, Yandex 같은 **제공사 어댑터**를 골라 붙이는 UPM 패키지 묶음의 범위, 구조, 동작 규칙, 배포 방식을 정의한다. 대상 플랫폼은 Android, Steam(Windows), WebGL이다. 최종 산출물은 게임 프로젝트가 Git URL로 필요한 카테고리만 설치하는 UPM 패키지, 제공사마다 SDK 설치부터 동작 확인까지 따라 할 수 있는 연결 매뉴얼, 그리고 그 패키지를 버전으로 고정해 쓰는 샘플 게임이다.
 
@@ -248,6 +249,7 @@ unity-platform-services/          Unity 프로젝트 (개발과 샘플을 겸함
 │  ├─ com.frenil.platform-services.cloudsave/
 │  ├─ com.frenil.platform-services.achievements/
 │  └─ com.frenil.platform-services.testing/
+│     └─ Samples~/PlatformServicesTest/   테스트 씬 샘플(원본). 개발 프로젝트는 Assets/Samples/에 사본을 둔다
 ├─ ProjectSettings/
 ├─ Tests.Headless/                 각 패키지의 Runtime/Core만 참조하는 .NET 테스트 프로젝트 (Unity 없이 실행)
 ├─ ci/                             Jenkinsfile, 빌드 스크립트, 알림 스크립트
@@ -256,6 +258,7 @@ unity-platform-services/          Unity 프로젝트 (개발과 샘플을 겸함
 
 - `Packages/` 아래 패키지는 임베디드 패키지로 바로 로드된다. 개발 중에는 이 상태로 쓴다.
 - 실제 설치 경로 검증(10.3)은 저장소 밖의 빈 Unity 프로젝트에서 Git URL과 태그로 설치해 한다.
+- 테스트 씬은 testing 패키지의 샘플이 원본이다. 게임 프로젝트는 Package Manager ▸ Samples ▸ Import로 가져오고, 이 개발 프로젝트는 같은 자리(`Assets/Samples/<패키지>/<버전>/<샘플>`)에 사본을 두되 git에는 올리지 않는다. 에디터를 켤 때 사본이 없으면 복사하고(`TestingSample`), 사본에서 고친 것은 **Tools ▸ Platform Services ▸ 테스트 샘플을 패키지에 되돌리기**로 원본에 넣는다. CI는 Unity를 켜기 전에 `ci/import-samples.ps1`로 복사한다.
 - 샘플 씬과 프리팹을 자동으로 만드는 빌더 에디터 코드는 커밋하지 않는다(.gitignore). 빌더가 만든 씬과 프리팹은 커밋한다. 커밋되는 문서에는 빌더를 적지 않는다.
 
 ---
@@ -939,6 +942,12 @@ analytics 패키지가 맡는다.
   - WebGL 빌드에서 찾아 고친 것: Steam 어셈블리가 에디터 대상 WebGL에서 컴파일 오류(`UNITY_STANDALONE_WIN` 조건 추가, 4.3). 프로필로만 고르는 제공사가 IL2CPP 코드 제거로 빠짐(`local-file` 미지원) → 제공사마다 `AlwaysLinkAssembly`(4.3). 테스트 화면 한글이 안 보임(WebGL에는 OS 글꼴 대체가 없다) → WebGL에서만 기본 글꼴 Text를 나눔고딕으로 바꾸는 `WebGLKoreanFont`.
   - 확인: 로컬 웹 서버로 빌드(23.8MB)를 열어 초기화, 자동 로그인(fake), 웹 결제 흉내 `gem_100` 지급과 구매 확정, 수집 동의 → `stage_cleared` → `local-log` 기록을 확인했다.
   - 알려진 것: Resources의 `PlatformServicesConfig`가 모든 플랫폼 프로필을 빌드에 넣어, WebGL에 없는 SDK 설정 에셋(AdMob, Yandex, IAP) 때문에 "스크립트 없음"과 직렬화 크기 경고가 나온다. 동작에는 영향이 없다. 나눔고딕 TTF가 Resources 참조로 모든 샘플 빌드에 들어간다.
+- **테스트 씬 샘플 (2026-11-24)**
+  - `Assets/Sample`의 씬, 스크립트, 프리팹을 testing 패키지 `Samples~/PlatformServicesTest`로 옮겼다(GUID 유지). 다른 프로젝트에서 혼자 돌도록 샘플 프로필(개발 Windows 프로필과 같은 fake 구성)과 가짜 광고 설정, UISystem 부팅 설정 원본, 나눔고딕(OFL)을 함께 넣었다. 로비 모듈 것에 기대던 글꼴과 부팅 설정을 샘플 것으로 바꿨다.
+  - 공통: `PlatformServicesConfig.FallbackProfile`(설정 에셋에 현재 빌드 대상 프로필이 없을 때). 테스트 화면이 샘플 프로필을 넣는다.
+  - 샘플 `Editor`: 프로젝트에 `Resources/UIBootstrap`이 없으면 샘플 폴더에 만든다.
+  - 확인: 개발 프로젝트 EditMode 296개 통과(사본 포함 컴파일). 저장소 밖 빈 프로젝트에 여섯 카테고리, testing, UISystem을 설치하고 Package Manager API(`Sample.Import`)로 가져와 PlayMode 1개 통과: 샘플 프로필로 초기화, 자동 로그인, UI 부팅 설정 자동 생성, 여섯 카테고리 창 열림, 오류와 경고 없음.
+  - 남은 것: 원격 Git 주소로 받아 Package Manager 화면에서 가져오기(사람이 직접).
 - 남은 것: Firebase 프로젝트와 SDK 연결 뒤 확인(Android, 웹), GitHub Pages 첫 배포, Steam 프로필과 테스트 씬 연결, 실제 오버레이 확인, 휴대폰 광고 확인, v0.1.0 태그와 10.3 업그레이드 확인, Jenkins 실행 확인.
 
 **줄일 때 순서:** 저장(6.5) → 광고 제공사 실제 표시 확인을 AdMob 하나로(Yandex는 빌드까지, 여러 제공사 조합은 fake 테스트로) → Adjust 실제 전송(매핑 테스트만 남김) → Steam 결제 흉내 → Jenkins 릴리스 자동화(빌드까지만). 공통 패키지의 등록과 조합, 코어 대기열, 카테고리 분리, WebGL, Steam 로그인은 줄이지 않는다.

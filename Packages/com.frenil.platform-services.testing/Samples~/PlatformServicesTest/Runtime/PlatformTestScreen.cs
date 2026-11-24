@@ -33,11 +33,15 @@ namespace PlatformServicesSample
         [SerializeField] private Button _initializeButton;
         [SerializeField] private CategoryRow[] _categories = Array.Empty<CategoryRow>();
 
+        [Tooltip("프로젝트 설정 에셋(Resources/PlatformServicesConfig)에 현재 빌드 대상 프로필이 없을 때 쓸 프로필. 샘플의 PlatformServicesTest 프로필(fake 제공사).")]
+        [SerializeField] private PlatformServicesProfile _fallbackProfile;
+
         private float _nextRefresh;
         private bool _initializing;
 
         private void Awake()
         {
+            if (_fallbackProfile != null) PlatformServicesConfig.FallbackProfile = _fallbackProfile;
             EnsureEventSystem();
 
             _initializeButton.onClick.AddListener(() => _ = InitializeAsync());
@@ -54,7 +58,7 @@ namespace PlatformServicesSample
             var profile = PlatformServicesConfig.LoadActiveProfile();
             _header.text = profile == null
                 ? "플랫폼 기능 테스트 · <color=#ffb74d>현재 빌드 대상의 프로필 없음</color>"
-                : $"플랫폼 기능 테스트 · 프로필 {profile.name}";
+                : $"플랫폼 기능 테스트 · 프로필 {profile.name}{(profile == _fallbackProfile ? " (샘플 기본)" : string.Empty)}";
 
             // 분석: 이벤트 정의와 수집 동의 저장소. 동의는 분석 창에서 바꾼다(묻기 전이면 이벤트를 버린다).
             PlatformAnalytics.Configure(SampleAnalytics.CreateSchema(), SampleBackend.AnalyticsConsent);

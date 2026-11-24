@@ -135,7 +135,7 @@ public sealed class MyRewardBackend : IAdRewardBackend
 | 에디터 | 흐름 전체를 SDK 없이 | 프로필에 `fake-a`, `fake`를 적용 |
 | 에디터 | AdMob | AdMob 플러그인의 대체 광고. 닫기는 5초 뒤 활성화 |
 | 에디터 | Yandex | 표시 미지원이라 초기화에서 빠진다(다른 제공사는 정상) |
-| 테스트 씬 | 엣지케이스 20개 | `Assets/Sample/Scenes/PlatformServicesTest.unity` > 광고 > 시나리오 목록 (1순위가 fake일 때) |
+| 테스트 씬 | 엣지케이스 20개 | testing 패키지 샘플 `Platform Services Test` > 광고 > 시나리오 목록 (1순위가 fake일 때) |
 | 테스트 씬 | 실제 SDK 교차 검증 | 광고 창의 **1·2순위 실패시키기**, **순서 바꾸기** (개발 빌드, 실제 SDK 오류로 대체 확인) |
 | Android | 실제 테스트 광고 | Development APK를 기기·에뮬레이터에 설치 |
 
