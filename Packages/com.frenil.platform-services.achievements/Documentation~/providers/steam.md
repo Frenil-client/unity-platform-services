@@ -22,7 +22,7 @@
 
 ## 프로젝트 설정
 
-설정 에셋 `SteamAchievementsSettings`(Create ▸ Platform Services ▸ Steam ▸ Steam Achievements Settings):
+설정 에셋 `SteamAchievementsSettings`(Create ▸ Frenil ▸ Platform Services ▸ Steam ▸ Steam Achievements Settings):
 
 | 항목 | 값 |
 |---|---|

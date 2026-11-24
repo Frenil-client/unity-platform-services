@@ -26,7 +26,7 @@ Steam 클라이언트에 로그인한 계정을 게임 계정으로 쓴다. 업�
 ## 계정과 키
 
 - Steamworks 파트너 계정은 필요 없다. 아무 Steam 계정으로 Steam 클라이언트에 로그인해 두면 된다.
-- 앱 ID는 설정 에셋 `SteamworksSettings`(Create ▸ Platform Services ▸ Steam ▸ Steamworks Settings)에 둔다. 에셋이 없으면 480.
+- 앱 ID는 설정 에셋 `SteamworksSettings`(Create ▸ Frenil ▸ Platform Services ▸ Steam ▸ Steamworks Settings)에 둔다. 에셋이 없으면 480.
 - `steam_appid.txt`는 만들지 않아도 된다. 초기화 전에 환경 변수 `SteamAppId`, `SteamGameId`로 앱 ID를 알린다.
 - 커밋하지 않을 파일: 없음(앱 ID는 공개 값이다).
 

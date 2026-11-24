@@ -9,7 +9,7 @@ namespace Frenil.PlatformServices.Achievements.Steam
     /// Steam 업적 설정. 게임 업적의 플랫폼 이름(PlatformId)을 Steamworks 파트너 사이트에 등록한 API 이름에 묶는다.
     /// 표에 없는 업적은 PlatformId를 그대로 API 이름으로 쓴다. 테스트 앱 480은 Spacewar 업적만 있으므로 표로 묶는다.
     /// </summary>
-    [CreateAssetMenu(menuName = "Platform Services/Steam/Steam Achievements Settings", fileName = "SteamAchievementsSettings")]
+    [CreateAssetMenu(menuName = "Frenil/Platform Services/Steam/Steam Achievements Settings", fileName = "SteamAchievementsSettings")]
     public sealed class SteamAchievementsSettings : ProviderSettings
     {
         [Serializable]

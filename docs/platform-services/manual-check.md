@@ -119,7 +119,7 @@
 | 시작 화면 | 계정 "Ready · steam", 저장 "Ready · steam-cloud", 업적 "Ready · steam". 로그인 사용자가 `(steam:7656…)` |
 | 계정 창 ▸ 로그아웃 → 로그인 | 같은 SteamID로 다시 로그인(Steam 계정에서 나갈 수는 없다) |
 | 저장 창 ▸ 보석 +10 저장 → 불러오기 | 값이 돌아온다. `Steam\userdata\<계정 ID>\480\remote\`에 `ps_player-…_….sav` 파일 |
-| 업적 창 ▸ 달성 | 표(`SteamAchievementsSettings`) 없이 샘플 업적 ID를 쓰면 Steam이 모르는 업적이라 `STEAM_UNKNOWN_ACHIEVEMENT`로 반영 대기에 남는다. 이것이 기대 동작이다. Create ▸ Platform Services ▸ Steam ▸ Steam Achievements Settings로 샘플 업적을 `ACH_WIN_ONE_GAME` 등에 묶어 프로필 `achievements/steam`에 연결하면 달성된다 |
+| 업적 창 ▸ 달성 | 표(`SteamAchievementsSettings`) 없이 샘플 업적 ID를 쓰면 Steam이 모르는 업적이라 `STEAM_UNKNOWN_ACHIEVEMENT`로 반영 대기에 남는다. 이것이 기대 동작이다. Create ▸ Frenil ▸ Platform Services ▸ Steam ▸ Steam Achievements Settings로 샘플 업적을 `ACH_WIN_ONE_GAME` 등에 묶어 프로필 `achievements/steam`에 연결하면 달성된다 |
 | Steam 클라이언트를 끄고 Play | 계정·저장·업적 초기화 실패(`STEAM_NOT_RUNNING`). 다른 카테고리(광고, 결제, 분석)는 정상 |
 
 ### B-3. 오버레이 (Windows 빌드에서만)
