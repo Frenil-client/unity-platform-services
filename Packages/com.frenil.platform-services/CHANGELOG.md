@@ -15,6 +15,10 @@
 - `PlatformServiceBase.OnReady`: 초기화가 성공해 Ready가 된 직후 한 번 불린다
 - `PlatformServices.Build`가 버리는 서비스 중 `IDisposable`인 것을 정리한다(이벤트 구독 해제)
 - `AppLifecycle`, `PauseClock`: 앱 일시정지(`OnApplicationPause`)와 다른 멈춤 원인(오버레이 등)을 이유별로 모은다. `AwaitableUtil.RealtimeDelay`(모든 시간 제한의 기본 지연)는 멈춘 시간을 세지 않는다
+- Steamworks 공통 초기화 `SteamworksVendor`(Vendors/Steamworks, Steamworks.NET이 있을 때만): 처음 쓰는 제공사가 한 번 초기화, 매 프레임 콜백, 오버레이가 열린 동안 `AppLifecycle` 멈춤(`steam-overlay`). `SteamworksSettings`(앱 ID, 응답 대기 시간), `SteamCallbackWaiter`
+- Firebase 공통 초기화 `FirebaseVendor`(Vendors/Firebase, Firebase Unity SDK가 있을 때만)와 WebGL용 Firebase JS 브리지 `FirebaseWebBridge`, `FirebaseWeb.jslib`(Vendors/FirebaseWeb)
+- 제공사 어셈블리에 `[assembly: AlwaysLinkAssembly]`: 게임 코드가 참조하지 않고 프로필로만 고르는 제공사가 IL2CPP 코드 제거로 빌드에서 빠지던 문제(WebGL 빌드에서 `local-file`이 미지원으로 나옴)
+- Steam 어셈블리는 빌드 대상이 Windows일 때만 컴파일한다(`UNITY_STANDALONE_WIN`). Steamworks.NET이 WebGL 대상에서 자기 코드를 끄므로 에디터 대상이 WebGL이면 컴파일 오류가 났다
 
 ### 게임팀이 할 일
 - 없음 (첫 버전)

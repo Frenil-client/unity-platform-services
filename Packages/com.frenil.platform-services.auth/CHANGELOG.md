@@ -14,6 +14,9 @@
 - 마지막 로그인 실패 사유 `LastSignInError`, 자동 로그인 중 로그아웃(자동 로그인 취소)
 - 가짜 계정의 창 지연(`SignInDelaySeconds`)과 자동 로그인 지연(`SilentDelaySeconds`) 분리
 - 로그인, 계정 바뀜, 오프라인 이어 쓰기 때 공통 이벤트 `login`을 내보낸다
+- Steam 계정 제공사 `steam`(`SteamAuthProvider`): 인증 세션 티켓 발급, SteamID64와 Steam 닉네임. 앱 480용 티켓 확인 `SteamTicketCheckBackend`(BeginAuthSession), 매뉴얼 `Documentation~/providers/steam.md`
+- Firebase 계정 제공사 `firebase`(Android, 익명 로그인)와 `firebase-web`(WebGL, Firebase JS). 매뉴얼 `firebase.md`, `firebase-web.md`
+- 제공사 어셈블리에 `[assembly: AlwaysLinkAssembly]`: 게임 코드가 참조하지 않고 프로필로만 고르는 제공사가 IL2CPP 코드 제거로 빌드에서 빠지던 문제(WebGL 빌드에서 `local-file`이 미지원으로 나옴)
 
 ### 게임팀이 할 일
 - 없음 (첫 버전)

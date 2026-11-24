@@ -21,6 +21,7 @@
 - AdMob 어댑터가 `RaiseAdEventsOnUnityMainThread`(11.x 사용 중단) 대신 `MainThread.Post`를 쓴다
 - 서버가 보상 지급을 확인하면 공통 이벤트 `ad_reward_granted`를 내보낸다
 - `PlatformAds.ConfigureRewards`가 지난 실행에서 남은 보상을 스스로 다시 보낸다(로그인할 때, 사용자가 바뀔 때, 이미 로그인했으면 다음 프레임). `autoProcessPending: false`로 끌 수 있다. `ProcessPendingAsync`는 이미 돌고 있으면 그것을 기다려 결과를 돌려준다
+- 제공사 어셈블리에 `[assembly: AlwaysLinkAssembly]`: 게임 코드가 참조하지 않고 프로필로만 고르는 제공사가 IL2CPP 코드 제거로 빌드에서 빠지던 문제(WebGL 빌드에서 `local-file`이 미지원으로 나옴)
 
 ### 게임팀이 할 일
 - 없음 (첫 버전)

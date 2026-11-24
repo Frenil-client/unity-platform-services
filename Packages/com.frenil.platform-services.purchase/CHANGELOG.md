@@ -14,6 +14,7 @@
 - 서버가 지급을 확인하면 공통 이벤트 `purchase_completed`를 내보낸다(구매 확정만 다시 한 복구는 내보내지 않음)
 - 초기화가 끝날 때와 사용자가 바뀔 때 미지급 복구를 스스로 시작한다. `RecoverAsync`는 이미 돌고 있으면 그것을 기다려 결과를 돌려준다. 복구 알림(`Granted`)은 `PlatformServices.InitializeAsync` 전에 구독한다
 - 웹 결제 흉내 `web-sim`(`WebSimPurchaseProvider`, `WebPaymentSim`): 결제 페이지는 결과를 돌려주지 않고 주문 상태 폴링(`PollingSchedule`)과 탭 복귀 조회로 확인한다. 최대 대기를 넘기면 `Pending`(`WEB_TIMEOUT`), 늦은 결제는 복구가 지급한다. 매뉴얼 `Documentation~/providers/web-sim.md`
+- 제공사 어셈블리에 `[assembly: AlwaysLinkAssembly]`: 게임 코드가 참조하지 않고 프로필로만 고르는 제공사가 IL2CPP 코드 제거로 빌드에서 빠지던 문제(WebGL 빌드에서 `local-file`이 미지원으로 나옴)
 
 ### 게임팀이 할 일
 - 없음 (첫 버전)

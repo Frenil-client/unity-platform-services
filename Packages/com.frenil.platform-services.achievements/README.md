@@ -2,14 +2,14 @@
 
 업적 카테고리. 공통 패키지 `com.frenil.platform-services`가 함께 설치돼 있어야 한다.
 
-> 진행 상태: 기록 규칙(진행도는 줄지 않음, 달성은 한 번), 기기 기록과 반영 대기, 다른 기기 달성 합치기, 가짜 플랫폼 `fake`, EditMode 테스트, 테스트 씬 업적 창. Steam은 Steam 단계(M3).
+> 진행 상태: 기록 규칙(진행도는 줄지 않음, 달성은 한 번), 기기 기록과 반영 대기, 다른 기기 달성 합치기, 가짜 플랫폼 `fake`, EditMode 테스트, 테스트 씬 업적 창. Steam 제공사(에디터에서 앱 480 검증).
 
 ## 제공사
 
 | ID | SDK | 플랫폼 | 상태 |
 |---|---|---|---|
 | `fake` | 없음 | 전체 | 가짜 플랫폼(Steam 자리). 오프라인, 반영 실패, 응답 없음, 지연, 다른 기기 달성 흉내 |
-| `steam` | Steamworks.NET | Windows | 예정 (M3, AppID 480의 업적) |
+| `steam` | Steamworks.NET | Windows | 구현 (AppID 480의 Spacewar 업적, 달성 여부만, 에디터 검증). [매뉴얼](Documentation~/providers/steam.md) |
 
 Android, WebGL은 제공사가 없어 `IsSupported == false`다. 게임 UI는 업적 버튼을 숨긴다. GPGS 업적은 같은 방법(`AchievementProviderBase`)으로 붙인다.
 

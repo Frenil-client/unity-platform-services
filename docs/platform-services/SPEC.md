@@ -18,6 +18,9 @@
 | 2026-11-23 | 저장 카테고리 1단계: 저장 봉투(버전, 체크섬, 백업), 충돌 규칙, 형식 변환, 기기 사본 + 클라우드 흐름, `local-file`과 가짜 클라우드, 테스트 씬 저장 창과 시나리오 11개, 로비 진행 저장. 6.5에 구현에서 정한 처리 추가 |
 | 2026-11-23 | 업적 카테고리 1단계: 기록 규칙, 기기 기록과 반영 대기, 다른 기기 달성 합치기, 가짜 플랫폼, 테스트 씬 업적 창과 시나리오 8개, 로비 업적 3개. 6.6에 구현에서 정한 처리 추가 |
 | 2026-11-24 | 수명 처리(`AppLifecycle`, 멈춘 시간을 시간 제한에서 뺌), 초기화 5단계 자동화(결제 복구, 광고 보상 재전송), 웹 결제 흉내 `web-sim`과 테스트 씬 시나리오 5개, 결제 창 제공사별 카운터. `steam-sim`은 만들지 않기로 함 |
+| 2026-11-24 | 광고 동의(UMP)를 계획에서 뺐다(1.1) |
+| 2026-11-24 | WebGL 빌드와 프로필, Firebase JS 브리지(`firebase-web`), Pages 배포 스크립트. 제공사 `AlwaysLinkAssembly`, Steam 어셈블리 Windows 조건. 13장 |
+| 2026-11-24 | M5 빈 프로젝트 Git 설치 확인, M6 조합 컴파일·태그 릴리스·알림 스크립트, Steam 제공사 셋(앱 480에서 검증), Firebase 계정·분석 어댑터(미검증). 13장 |
 
 이 문서는 계정, 분석, 광고, 결제, 저장, 업적 기능을 **카테고리 패키지**로 나누고, 각 카테고리 안에 AdMob, Yandex 같은 **제공사 어댑터**를 골라 붙이는 UPM 패키지 묶음의 범위, 구조, 동작 규칙, 배포 방식을 정의한다. 대상 플랫폼은 Android, Steam(Windows), WebGL이다. 최종 산출물은 게임 프로젝트가 Git URL로 필요한 카테고리만 설치하는 UPM 패키지, 제공사마다 SDK 설치부터 동작 확인까지 따라 할 수 있는 연결 매뉴얼, 그리고 그 패키지를 버전으로 고정해 쓰는 샘플 게임이다.
 
@@ -47,6 +50,7 @@
 | Steam 출시와 SteamPipe 업로드 | Valve 테스트 앱(AppID 480)만 쓴다. 자기 앱이 없어 업로드는 하지 않는다 |
 | iOS | 기본 범위 밖. Mac과 Xcode로 여유가 있을 때 선택 단계로 한다 `[확인: 진행 여부]` |
 | 광고 수익 최적화, SDK 내부 미디에이션 설정 | 제공사별 테스트 광고(테스트 ID, 테스트 모드)로 보상형 광고만 다룬다. 여러 제공사를 함께 쓸 때는 클라이언트에서 제공사를 고르는 우선순위 대체만 한다. 각 SDK 대시보드의 워터폴, 비딩 설정은 매뉴얼에 안내만 한다 |
+| 광고 동의(GDPR, UMP) | 하지 않기로 했다(2026-11-24). 테스트 광고만 쓰고 EEA 사용자에게 출시하지 않는다. 출시하려면 광고를 불러오기 전에 AdMob UMP SDK로 동의를 받아야 한다고 광고 매뉴얼에 적는다 |
 | 전면, 배너 광고 | 보상형만 구현한다. `IAdService`는 형식을 더할 수 있게 만들고, 추가 방법을 광고 패키지 README에 적는다 |
 
 ---
@@ -180,6 +184,8 @@ com.frenil.platform-services.ads/
 - SDK가 `.unitypackage`로 `Assets/`에 들어오면 `versionDefines`가 감지하지 못한다. 이때는 Scripting Define Symbols에 같은 `PS_SDK_<제공사>`를 넣는다. 설정 창이 SDK 타입이 있는지 검사하고 심볼을 넣는 버튼을 준다.
 - `[확인]` `defineConstraints`가 같은 asmdef의 `versionDefines` 심볼을 보는지, .tgz로 설치한 SDK에도 동작하는지 M0에서 확인한다.
 - 카테고리 공통 코드(`Runtime/`)는 제공사를 이름으로 알지 않는다. `partial`이나 `#if PS_SDK_*`로 제공사 코드를 공통 클래스에 붙이지 않는다. 쓰지 않는 제공사의 코드가 공통 어셈블리에 남지 않게 하려는 것이다. 제공사는 등록(5.3)으로만 연결된다.
+- 제공사 어셈블리에는 `AssemblyInfo.cs`에 `[assembly: AlwaysLinkAssembly]`를 둔다. 게임 코드는 제공사를 참조하지 않고 프로필로만 고르므로, 없으면 IL2CPP 코드 제거가 어셈블리를 통째로 빼 등록(5.3)이 사라진다(2026-11-24 WebGL 빌드에서 `local-file`이 미지원으로 나와 찾음).
+- 플랫폼 정의로 자기 코드를 끄는 SDK(Steamworks.NET은 WebGL 등에서 `DISABLESTEAMWORKS`)는 `includePlatforms`의 Editor만으로는 부족하다. 에디터 빌드 대상이 그 플랫폼이면 타입이 없어 컴파일 오류가 난다. `defineConstraints`에 플랫폼 심볼(`UNITY_STANDALONE_WIN`)을 더한다.
 - SDK가 없는 제공사의 소스 파일은 설치된 패키지 폴더(`Library/PackageCache`)에 읽기 전용으로 남지만 컴파일되지 않아 어셈블리와 빌드에는 들어가지 않는다.
 
 **공유 SDK 초기화**
@@ -190,7 +196,7 @@ Firebase와 Steamworks는 여러 카테고리가 함께 쓴다. `FirebaseApp.Che
 
 1. `Providers/<이름>/` 폴더와 asmdef를 만들고 위 규칙대로 심볼과 플랫폼을 정한다.
 2. 카테고리의 제공사 기반 클래스를 상속해 어댑터를 만든다. SDK 콜백은 메인 스레드로 넘긴다(5.5).
-3. 등록 코드를 둔다(5.3).
+3. 등록 코드를 둔다(5.3). `AssemblyInfo.cs`에 `[assembly: AlwaysLinkAssembly]`를 둔다.
 4. `Documentation~/providers/<id>.md` 매뉴얼을 4.4 형식으로 쓴다.
 5. 카테고리 Editor 어셈블리의 제공사 카탈로그에 `ProviderDescriptor`를 더한다(설정 항목, 감지 방법, 매뉴얼 경로). SDK 설정 파일 연결과 프로젝트 설정 검사가 필요하면 `Providers/<이름>/Editor/`에 둔다(5.4).
 6. 가짜 SDK 콜백으로 PlayMode 테스트를 더한다.
@@ -548,7 +554,7 @@ analytics 패키지가 맡는다.
 | 사용자 ID 없음 | `NotReady`, 서버에 보내지 않음 | |
 
 - 알려진 한계: 허용 시간(0.5초)보다 늦게 온 보상 콜백은 받지 않고 `Closed`로 처리한다. 값은 조정할 수 있다.
-- 아직 하지 않은 것: 광고 동의(UMP). 광고 중 백그라운드 시간은 시간 제한에서 뺀다(5.5, 2026-11-24). 오디오 정지는 하지 않기로 했다(5.5).
+- 광고 동의(UMP)는 하지 않는다(1.1). 광고 중 백그라운드 시간은 시간 제한에서 뺀다(5.5, 2026-11-24). 오디오 정지는 하지 않기로 했다(5.5).
 
 **엣지케이스 확인 방법**
 
@@ -851,7 +857,7 @@ analytics 패키지가 맡는다.
   - 우선순위 대체, 엣지케이스 처리(6.3), 보상 지급 대기열과 재시도, `testing` 패키지의 가짜 서버.
   - 확인: EditMode 75개, PlayMode 8개(fake 타이밍, AdMob 에디터 흐름, 샘플 씬 시나리오). BlueStacks에서 AdMob·Yandex 테스트 광고와 양방향 우선순위 대체.
   - 문서: 광고 세팅 매뉴얼 `setup.md`, 제공사 매뉴얼 `admob.md`·`yandex.md`, 규칙 `index.md`.
-  - 남은 것: 광고 동의(UMP), 실제 휴대폰 확인. 수명 처리와 자동 재전송은 2026-11-24에 했다(아래).
+  - 남은 것: 실제 휴대폰 확인. 광고 동의(UMP)는 하지 않기로 했다(1.1). 수명 처리와 자동 재전송은 2026-11-24에 했다(아래).
 - **결제 카테고리 1단계 (2026-11-23)**: M1의 결제 부분.
   - 순수 로직: 미지급 대기열(`PurchaseGrantQueue`), 웹 결제 폴링 일정(`PollingSchedule`).
   - 결제 흐름(`PurchaseService`): 주문 → 결제 → 디스크 저장 → 지급(재시도, Pending) → 구매 확정, 복구도 같은 경로. 6.4 "구현에서 정한 것".
@@ -916,7 +922,24 @@ analytics 패키지가 맡는다.
   - 결제 `web-sim`(6.4 "웹 결제 흉내 구현에서 정한 것"). 테스트 씬 결제 시나리오 5개 추가(탭 복귀, 돌아오지 않음, 닫음, 20초 뒤 결제, 최대 대기 초과 뒤 복구). 웹 시나리오는 지금 프로필을 복사해 결제만 `web-sim`으로 바꾼다.
   - 결제 테스트 창: 가짜 스토어 카운터는 `fake`일 때만, 웹 결제 카운터(페이지, 열린 주문, 결제됨·미확정, 조회 수)는 `web-sim`일 때만 보인다.
   - 확인: EditMode 289개(15개 추가), PlayMode 29개(복사본, 웹 결제 시나리오 스모크 추가). 기존 광고·결제 재시작 시나리오와 로비 스모크도 자동 처리로 통과.
-- 남은 것(외부 계정 없이): 광고 동의(UMP, BlueStacks), M5(매뉴얼 점검, 빈 프로젝트 Git URL 설치), M6(Jenkins).
+- **M5 설치 확인, M6 Jenkins, Steam, Firebase 코드 (2026-11-24)**
+  - M5: 저장소 밖 빈 프로젝트 세 개(ads만, purchase만, 전체 + testing)에 커밋 `ddfad29`를 Git 주소(`git+file`)로 설치해 컴파일했다. 오류 0, .meta 누락 없음, SDK 없는 제공사 어셈블리는 빠짐. 전체 프로젝트 EditMode 244개 중 2개 실패: 광고 카탈로그 테스트가 개발 프로젝트에 AdMob·Yandex SDK가 있다고 가정했다 → SDK가 없으면 건너뛰게 고쳤다. 태그(v0.1.0) 설치와 업그레이드 확인(10.3)은 태그를 푸시한 뒤 한다.
+  - 매뉴얼 점검: SDK 제공사 매뉴얼은 4.4의 절 순서를 지킨다. 카테고리 비교표(`index.md`)는 광고에만 있고, 나머지는 패키지 README의 제공사 표가 대신한다.
+  - M6: `ci/package-combos.ps1`(빈 프로젝트에 공통 + 카테고리 하나씩, 전체를 `file:`로 설치해 컴파일, 7개 통과), `ci/release.ps1`(태그와 package.json 버전, CHANGELOG 확인 → GitHub 릴리스와 테스트 앱 첨부), `ci/notify.ps1`(Discord). Jenkinsfile에 조합 컴파일 단계, 태그 빌드의 릴리스 단계, 알림. 설정은 `docs/lobby-flow/guides/jenkins-setup.md` 5-1절. Jenkins에서 실제로 돌리는 것은 아직이다.
+  - 고친 것: PowerShell 5.1에서 `Start-Process -Wait`가 Unity가 남기는 자식 프로세스까지 기다려 끝나지 않았다 → 본체만 기다리고 종료 코드를 보존한다(`ci/unity.ps1`도 같이). `Set-Content -Encoding utf8`이 manifest에 BOM을 붙여 Unity가 읽지 못했다.
+  - Steam(M3): Steamworks.NET 2025.165.0(SDK 1.65). 공통 초기화 `SteamworksVendor`(처음 쓰는 제공사가 한 번 초기화, 매 프레임 콜백, 오버레이 동안 `AppLifecycle` 멈춤). 초기화 단계 `Vendors`를 따로 돌리지 않고 제공사 초기화 안에서 공통 초기화를 부르는 방식으로 했다. 제공사: 계정 `steam`(인증 세션 티켓), 업적 `steam`(달성만 Steam에, 진행도는 기기 기록), 저장 `steam-cloud`(ISteamRemoteStorage). 480용 티켓 확인 `SteamTicketCheckBackend`.
+  - Steam 확인: 실제 Steam 클라이언트와 앱 480으로 PlayMode 4개 통과(`Assets/Sample/Tests/Steam`). 티켓 발급과 확인(같은 클라이언트의 BeginAuthSession이 자기 티켓을 인정), 다른 SteamID 티켓 거절, Steam Cloud 쓰기·읽기·지우기, Spacewar 업적 달성·읽기·초기화. 오버레이는 흉내로만 확인했고 실제 오버레이(Windows 빌드), 프로필 전환과 테스트 씬 연결은 아직이다. Windows 프로필은 fake 시나리오 때문에 그대로 두었다.
+  - Firebase(M4): 공통 초기화 `FirebaseVendor`, 계정 `firebase`(익명 로그인, ID 토큰), 분석 `firebase`(동의 전 자동 수집 끔, `FirebaseNameRule`) 어댑터와 매뉴얼. SDK는 UPM .tgz 설치만 지원한다(`versionDefines`로 심볼을 잡으려고). SDK와 프로젝트가 없어 컴파일과 동작은 `[미검증]`.
+  - 광고 휴대폰 확인 순서를 `setup.md` 7절에 적었다. 확인은 사람이 한다.
+  - 확인: EditMode 296개 통과, 조합 컴파일 7개 통과, Steam PlayMode 4개 통과.
+- **WebGL (M2, 2026-11-24)**
+  - WebGL 빌드 모듈 설치. `AppBuild`에 WebGL(테스트 앱만, gzip + 압축 풀기 대체로 GitHub Pages 대응, 개발 빌드 아님). WebGL 프로필: 광고 fake, 결제 `web-sim`, 계정 fake, 분석 `local-log` + `firebase-web`, 저장 `local-file`, 업적 없음.
+  - Firebase JS 브리지(`Vendors/FirebaseWeb`: `.jslib` + `FirebaseWebBridge`)와 계정·분석 `firebase-web`. SDK는 CDN에서 받고 설정은 `StreamingAssets/firebase-web-config.json`(커밋 안 함, Jenkins Secret file). 설정이 없어 Firebase 쪽 동작은 `[미검증]`.
+  - Pages 배포: `ci/pages.ps1`(gh-pages 브랜치에 빌드를 통째로 올림), Jenkins `DEPLOY_WEBGL`. 실제로 올리지는 않았다.
+  - WebGL 빌드에서 찾아 고친 것: Steam 어셈블리가 에디터 대상 WebGL에서 컴파일 오류(`UNITY_STANDALONE_WIN` 조건 추가, 4.3). 프로필로만 고르는 제공사가 IL2CPP 코드 제거로 빠짐(`local-file` 미지원) → 제공사마다 `AlwaysLinkAssembly`(4.3). 테스트 화면 한글이 안 보임(WebGL에는 OS 글꼴 대체가 없다) → WebGL에서만 기본 글꼴 Text를 나눔고딕으로 바꾸는 `WebGLKoreanFont`.
+  - 확인: 로컬 웹 서버로 빌드(23.8MB)를 열어 초기화, 자동 로그인(fake), 웹 결제 흉내 `gem_100` 지급과 구매 확정, 수집 동의 → `stage_cleared` → `local-log` 기록을 확인했다.
+  - 알려진 것: Resources의 `PlatformServicesConfig`가 모든 플랫폼 프로필을 빌드에 넣어, WebGL에 없는 SDK 설정 에셋(AdMob, Yandex, IAP) 때문에 "스크립트 없음"과 직렬화 크기 경고가 나온다. 동작에는 영향이 없다. 나눔고딕 TTF가 Resources 참조로 모든 샘플 빌드에 들어간다.
+- 남은 것: Firebase 프로젝트와 SDK 연결 뒤 확인(Android, 웹), GitHub Pages 첫 배포, Steam 프로필과 테스트 씬 연결, 실제 오버레이 확인, 휴대폰 광고 확인, v0.1.0 태그와 10.3 업그레이드 확인, Jenkins 실행 확인.
 
 **줄일 때 순서:** 저장(6.5) → 광고 제공사 실제 표시 확인을 AdMob 하나로(Yandex는 빌드까지, 여러 제공사 조합은 fake 테스트로) → Adjust 실제 전송(매핑 테스트만 남김) → Steam 결제 흉내 → Jenkins 릴리스 자동화(빌드까지만). 공통 패키지의 등록과 조합, 코어 대기열, 카테고리 분리, WebGL, Steam 로그인은 줄이지 않는다.
 

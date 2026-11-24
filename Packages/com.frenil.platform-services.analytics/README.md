@@ -9,7 +9,8 @@
 | ID | SDK | 플랫폼 | 상태 |
 |---|---|---|---|
 | `fake`, `fake-b` | 없음 | 전체 | 둘을 함께 적용해 "제공사 하나만 실패"를 재현한다. 초기화 실패, 전송 실패, 응답 없음, 지연, 매핑 누락, Firebase 이름 규칙 |
-| `firebase` | Firebase Unity SDK | Android | 예정 (이름 규칙: 영문자 시작, 40자, `firebase_`·`google_`·`ga_` 금지) |
+| `firebase` | Firebase Unity SDK (UPM .tgz) | Android | 어댑터만 (`[미검증]`, 이름 규칙: 영문자 시작, 40자, `firebase_`·`google_`·`ga_` 금지). [매뉴얼](Documentation~/providers/firebase.md) |
+| `firebase-web` | Firebase JS SDK 10.14.1 (CDN) | WebGL | 브리지와 어댑터 (GA4, `[미검증]`). [매뉴얼](Documentation~/providers/firebase-web.md) |
 | `adjust` | Adjust Unity SDK | Android | 예정 (공통 이름 → 대시보드 이벤트 토큰 표, sandbox만) |
 | `local-log` | 없음 | 전체 (Windows/Steam용) | JSON Lines 파일 기록. 데스크톱용 Firebase Analytics가 없어 대신 쓴다. 매뉴얼 `Documentation~/providers/local-log.md` |
 

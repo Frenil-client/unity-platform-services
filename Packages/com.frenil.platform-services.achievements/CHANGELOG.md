@@ -9,6 +9,8 @@
 - `PlatformAchievements.Configure`, `AchievementTableAsset`, 기록 저장소(파일, 메모리)
 - 가짜 업적 플랫폼 `fake`(`FakeAchievementProvider`, `FakeAchievementPlatform`)
 - 설정 창 업적 제공사 목록
+- Steam 업적 제공사 `steam`(`SteamAchievementProvider`): 달성 시 SetAchievement와 StoreStats 확인, 업적 상태 읽기, 모두 초기화. `SteamAchievementsSettings`(PlatformId → Steam API 이름 표), 매뉴얼 `Documentation~/providers/steam.md`
+- 제공사 어셈블리에 `[assembly: AlwaysLinkAssembly]`: 게임 코드가 참조하지 않고 프로필로만 고르는 제공사가 IL2CPP 코드 제거로 빌드에서 빠지던 문제(WebGL 빌드에서 `local-file`이 미지원으로 나옴)
 
 ### 게임팀이 할 일
 - 없음 (첫 버전)

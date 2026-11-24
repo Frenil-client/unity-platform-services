@@ -2,16 +2,16 @@
 
 계정 카테고리. 플랫폼 계정에 묶이므로 제공사는 하나만 쓴다. 공통 패키지 `com.frenil.platform-services`가 함께 설치돼 있어야 한다.
 
-> 진행 상태: 1단계(세션 저장과 판단 규칙, 로그인 흐름, fake 제공사, 가짜 서버, EditMode 테스트) 완료. 2단계(샘플 테스트 씬의 계정 창과 엣지케이스 시나리오) 완료. Firebase, Steam은 다음 단계.
+> 진행 상태: 1단계(세션 저장과 판단 규칙, 로그인 흐름, fake 제공사, 가짜 서버, EditMode 테스트) 완료. 2단계(샘플 테스트 씬의 계정 창과 엣지케이스 시나리오) 완료. Steam 제공사 완료(에디터에서 앱 480 검증). Firebase는 다음 단계.
 
 ## 제공사
 
 | ID | SDK | 플랫폼 | 상태 |
 |---|---|---|---|
 | `fake` | 없음 | 전체 | 익명 자동 로그인, 창 취소, SDK 실패, 창 필요, 토큰 만료, 계정 바뀜을 재현한다 |
-| `firebase` | Firebase Unity SDK | Android | 예정 (익명 로그인, Google 계정 연결은 선택) |
-| `firebase-web` | Firebase JS SDK | WebGL | 예정 |
-| `steam` | Steamworks.NET | Windows | 예정 (AppID 480, 인증 티켓) |
+| `firebase` | Firebase Unity SDK (UPM .tgz) | Android | 어댑터만 (익명 로그인, `[미검증]`). [매뉴얼](Documentation~/providers/firebase.md) |
+| `firebase-web` | Firebase JS SDK 10.14.1 (CDN) | WebGL | 브리지와 어댑터 (익명 로그인, `[미검증]`). [매뉴얼](Documentation~/providers/firebase-web.md) |
+| `steam` | Steamworks.NET | Windows | 구현 (AppID 480, 인증 세션 티켓, 에디터 검증). 480용 티켓 확인 `SteamTicketCheckBackend`. [매뉴얼](Documentation~/providers/steam.md) |
 
 ## 흐름
 

@@ -2,7 +2,7 @@
 
 저장 카테고리. 슬롯 이름으로 게임 데이터(글자)를 저장하고 불러온다. 공통 패키지 `com.frenil.platform-services`가 함께 설치돼 있어야 한다.
 
-> 진행 상태: 저장 형식(버전, 체크섬, 백업), 충돌 규칙, 형식 변환, 기기 사본 + 클라우드 흐름, `local-file`, 가짜 클라우드 `fake`, EditMode 테스트, 테스트 씬 저장 창. Steam Cloud는 Steam 단계(M3).
+> 진행 상태: 저장 형식(버전, 체크섬, 백업), 충돌 규칙, 형식 변환, 기기 사본 + 클라우드 흐름, `local-file`, 가짜 클라우드 `fake`, EditMode 테스트, 테스트 씬 저장 창. Steam Cloud 제공사(에디터에서 앱 480 검증).
 
 ## 제공사
 
@@ -10,7 +10,7 @@
 |---|---|---|---|
 | `local-file` | 없음 | 전체 | 기기 안에만 저장. Android, WebGL 기본 |
 | `fake` | 없음 | 전체 | 가짜 클라우드(Steam Cloud 자리). 오프라인, 쓰기 실패, 응답 없음, 지연, 다른 기기 저장 흉내 |
-| `steam-cloud` | Steamworks.NET | Windows | 예정 (M3) |
+| `steam-cloud` | Steamworks.NET | Windows | 구현 (ISteamRemoteStorage 파일, 에디터 검증). [매뉴얼](Documentation~/providers/steam-cloud.md) |
 
 저장 원본이 둘이면 충돌 규칙이 복잡해지므로 단일 제공사 카테고리다.
 
