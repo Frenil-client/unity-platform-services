@@ -1,0 +1,37 @@
+{
+    "name": "Frenil.PlatformServices.Analytics.Firebase",
+    "rootNamespace": "Frenil.PlatformServices.Analytics.Firebase",
+    "references": [
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.Analytics.Core",
+        "Frenil.PlatformServices.Analytics",
+        "Frenil.PlatformServices.Vendors.Firebase"
+    ],
+    "includePlatforms": [
+        "Android",
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "PS_SDK_FIREBASE_APP",
+        "PS_SDK_FIREBASE_ANALYTICS"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.google.firebase.app",
+            "expression": "",
+            "define": "PS_SDK_FIREBASE_APP"
+        },
+        {
+            "name": "com.google.firebase.analytics",
+            "expression": "",
+            "define": "PS_SDK_FIREBASE_ANALYTICS"
+        }
+    ],
+    "noEngineReferences": false
+}

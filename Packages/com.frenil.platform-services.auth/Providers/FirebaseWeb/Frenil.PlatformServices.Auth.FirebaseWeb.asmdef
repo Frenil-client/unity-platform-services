@@ -1,0 +1,22 @@
+{
+    "name": "Frenil.PlatformServices.Auth.FirebaseWeb",
+    "rootNamespace": "Frenil.PlatformServices.Auth.FirebaseWeb",
+    "references": [
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.Auth",
+        "Frenil.PlatformServices.Vendors.FirebaseWeb"
+    ],
+    "includePlatforms": [
+        "Editor",
+        "WebGL"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

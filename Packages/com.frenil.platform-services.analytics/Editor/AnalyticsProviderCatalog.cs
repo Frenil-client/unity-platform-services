@@ -5,7 +5,7 @@ namespace Frenil.PlatformServices.Analytics.Editor
 {
     /// <summary>
     /// 분석 제공사 카탈로그. 여러 제공사로 동시에 보내므로 설정 창에서 여러 개를 적용할 수 있다.
-    /// Firebase, Adjust는 해당 단계에서 추가한다.
+    /// Adjust는 계정을 받으면 추가한다.
     /// </summary>
     internal sealed class AnalyticsProviderCatalog : IProviderCatalogSource
     {
@@ -13,6 +13,30 @@ namespace Frenil.PlatformServices.Analytics.Editor
 
         public IEnumerable<ProviderDescriptor> GetProviders()
         {
+            yield return new ProviderDescriptor
+            {
+                CategoryId = AnalyticsCategory.Id,
+                ProviderId = "firebase-web",
+                DisplayName = "Firebase Analytics 웹 (GA4)",
+                Platforms = "WebGL",
+                AssemblyName = "Frenil.PlatformServices.Analytics.FirebaseWeb",
+                InstallKind = SdkInstallKind.None,
+                ManualPath = "Documentation~/providers/firebase-web.md",
+            };
+
+            yield return new ProviderDescriptor
+            {
+                CategoryId = AnalyticsCategory.Id,
+                ProviderId = "firebase",
+                DisplayName = "Firebase Analytics",
+                Platforms = "Android",
+                AssemblyName = "Frenil.PlatformServices.Analytics.Firebase",
+                InstallKind = SdkInstallKind.Package,
+                SdkSymbol = "PS_SDK_FIREBASE_ANALYTICS",
+                SdkPackageName = "com.google.firebase.analytics",
+                ManualPath = "Documentation~/providers/firebase.md",
+            };
+
             yield return new ProviderDescriptor
             {
                 CategoryId = AnalyticsCategory.Id,

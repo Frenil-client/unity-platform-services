@@ -1,0 +1,28 @@
+{
+    "name": "Frenil.PlatformServices.Vendors.Firebase",
+    "rootNamespace": "Frenil.PlatformServices.Vendors.Firebase",
+    "references": [
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices"
+    ],
+    "includePlatforms": [
+        "Android",
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "PS_SDK_FIREBASE_APP"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.google.firebase.app",
+            "expression": "",
+            "define": "PS_SDK_FIREBASE_APP"
+        }
+    ],
+    "noEngineReferences": false
+}

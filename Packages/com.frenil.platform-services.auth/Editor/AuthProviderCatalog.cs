@@ -15,6 +15,30 @@ namespace Frenil.PlatformServices.Auth.Editor
             yield return new ProviderDescriptor
             {
                 CategoryId = AuthCategory.Id,
+                ProviderId = "firebase-web",
+                DisplayName = "Firebase 계정 웹 (익명 로그인)",
+                Platforms = "WebGL",
+                AssemblyName = "Frenil.PlatformServices.Auth.FirebaseWeb",
+                InstallKind = SdkInstallKind.None,
+                ManualPath = "Documentation~/providers/firebase-web.md",
+            };
+
+            yield return new ProviderDescriptor
+            {
+                CategoryId = AuthCategory.Id,
+                ProviderId = "firebase",
+                DisplayName = "Firebase 계정 (익명 로그인)",
+                Platforms = "Android",
+                AssemblyName = "Frenil.PlatformServices.Auth.Firebase",
+                InstallKind = SdkInstallKind.Package,
+                SdkSymbol = "PS_SDK_FIREBASE_AUTH",
+                SdkPackageName = "com.google.firebase.auth",
+                ManualPath = "Documentation~/providers/firebase.md",
+            };
+
+            yield return new ProviderDescriptor
+            {
+                CategoryId = AuthCategory.Id,
                 ProviderId = "steam",
                 DisplayName = "Steam 계정",
                 Platforms = "Windows (Steam)",

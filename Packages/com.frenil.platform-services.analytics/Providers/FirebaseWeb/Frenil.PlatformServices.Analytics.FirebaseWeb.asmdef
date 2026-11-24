@@ -1,0 +1,23 @@
+{
+    "name": "Frenil.PlatformServices.Analytics.FirebaseWeb",
+    "rootNamespace": "Frenil.PlatformServices.Analytics.FirebaseWeb",
+    "references": [
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.Analytics.Core",
+        "Frenil.PlatformServices.Analytics",
+        "Frenil.PlatformServices.Vendors.FirebaseWeb"
+    ],
+    "includePlatforms": [
+        "Editor",
+        "WebGL"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

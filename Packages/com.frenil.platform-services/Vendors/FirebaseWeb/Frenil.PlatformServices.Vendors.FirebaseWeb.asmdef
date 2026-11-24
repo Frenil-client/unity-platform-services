@@ -1,0 +1,20 @@
+{
+    "name": "Frenil.PlatformServices.Vendors.FirebaseWeb",
+    "rootNamespace": "Frenil.PlatformServices.Vendors.FirebaseWeb",
+    "references": [
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices"
+    ],
+    "includePlatforms": [
+        "Editor",
+        "WebGL"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

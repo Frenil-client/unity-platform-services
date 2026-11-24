@@ -1,0 +1,36 @@
+{
+    "name": "Frenil.PlatformServices.Auth.Firebase",
+    "rootNamespace": "Frenil.PlatformServices.Auth.Firebase",
+    "references": [
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.Auth",
+        "Frenil.PlatformServices.Vendors.Firebase"
+    ],
+    "includePlatforms": [
+        "Android",
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "PS_SDK_FIREBASE_APP",
+        "PS_SDK_FIREBASE_AUTH"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.google.firebase.app",
+            "expression": "",
+            "define": "PS_SDK_FIREBASE_APP"
+        },
+        {
+            "name": "com.google.firebase.auth",
+            "expression": "",
+            "define": "PS_SDK_FIREBASE_AUTH"
+        }
+    ],
+    "noEngineReferences": false
+}
