@@ -15,4 +15,4 @@ MonoBehaviour:
   editorOverride: {fileID: 0}
   android: {fileID: 11400000, guid: 429b4d81367bc554db3d122d8efda5a3, type: 2}
   windows: {fileID: 11400000, guid: e26a24641d3ca384fbcb03363714c0c5, type: 2}
-  webGL: {fileID: 0}
+  webGL: {fileID: 11400000, guid: d7a0b05fe49042b3ad0c29e7f09e157e, type: 2}

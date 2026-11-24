@@ -1,0 +1,15 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 82fd41d53ac346b8ab0fbab418c8b5b2, type: 3}
+  m_Name: SampleFontSettings
+  m_EditorClassIdentifier: PlatformServices.Sample::PlatformServicesSample.SampleFontSettings
+  _korean: {fileID: 12800000, guid: 200df1158885f624cb6fa7760a6fb641, type: 3}

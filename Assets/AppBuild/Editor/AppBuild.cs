@@ -66,6 +66,10 @@ namespace ProjectBuild.Editor
             EditorApplication.Exit(ok ? 0 : 1);
         }
 
+        /// <summary>현재 플랫폼(Build Profiles에서 고른 것)으로 플랫폼 서비스 테스트 앱을 만든다. WebGL은 Builds/WebGL/PlatformTest.</summary>
+        [MenuItem("Tools/App Build/플랫폼 서비스 테스트 앱 (현재 플랫폼)")]
+        private static void BuildPlatformTestMenu() => Build("platform-test");
+
         /// <summary>에디터에서 부를 때. 결과 경로를 로그에 남긴다.</summary>
         public static bool Build(string appId)
         {
@@ -94,6 +98,7 @@ namespace ProjectBuild.Editor
                 {
                     BuildTarget.Android => PlayerBuild.BuildAndroidDevelopment(false, out path, app.FileName),
                     BuildTarget.StandaloneWindows64 => PlayerBuild.BuildWindowsDevelopment(out path, app.FileName),
+                    BuildTarget.WebGL => BuildWebGL(app, out path),
                     _ => NotSupported(target, out path),
                 };
 
@@ -107,6 +112,55 @@ namespace ProjectBuild.Editor
                 PlayerSettings.productName = productName;
                 PlayerSettings.SetApplicationIdentifier(namedTarget, identifier);
                 AssetDatabase.SaveAssets();
+            }
+        }
+
+        /// <summary>
+        /// WebGL은 플랫폼 서비스 테스트 앱만 만든다(로비 데모는 CCD 원격 콘텐츠를 쓴다). 결과 폴더는 Builds/WebGL/&lt;이름&gt;.
+        /// GitHub Pages는 Content-Encoding 헤더를 줄 수 없어, gzip 압축에 압축 풀기 대체(decompressionFallback)를 켠다.
+        /// 공개 데모라 개발 빌드가 아니다. 바꾼 PlayerSettings는 빌드 뒤 되돌린다.
+        /// </summary>
+        private static bool BuildWebGL(App app, out string path)
+        {
+            path = null;
+            if (app.Id != "platform-test")
+            {
+                Debug.LogError($"{LogPrefix} WebGL 은 platform-test 만 만든다");
+                return false;
+            }
+
+            path = $"Builds/WebGL/{app.FileName}";
+            var compression = PlayerSettings.WebGL.compressionFormat;
+            var fallback = PlayerSettings.WebGL.decompressionFallback;
+            try
+            {
+                PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+                PlayerSettings.WebGL.decompressionFallback = true;
+
+                var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = Array.ConvertAll(app.Scenes, s => s),
+                    locationPathName = path,
+                    target = BuildTarget.WebGL,
+                    options = BuildOptions.None,
+                });
+
+                var summary = report.summary;
+                if (summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+                {
+                    Debug.LogError($"{LogPrefix} WebGL 빌드 실패({summary.result}): 오류 {summary.totalErrors}개");
+                    return false;
+                }
+
+                Debug.Log($"{LogPrefix} WebGL 빌드 완료 ({summary.totalTime.TotalSeconds:0.0}초, {summary.totalSize / (1024f * 1024f):0.0}MB)");
+                return true;
+            }
+            finally
+            {
+                PlayerSettings.WebGL.compressionFormat = compression;
+                PlayerSettings.WebGL.decompressionFallback = fallback;
+                // Input System 이 빌드 동안 바꾼 preloadedAssets 를 디스크에서도 되돌린다(PlayerBuild 와 같다).
+                EditorUtility.SetDirty(Unsupported.GetSerializedAssetInterfaceSingleton("PlayerSettings"));
             }
         }
 
