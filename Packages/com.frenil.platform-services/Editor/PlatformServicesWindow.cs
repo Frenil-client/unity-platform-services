@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
+using UnityEditorInternal;
 using UnityEngine;
 
 namespace Frenil.PlatformServices.Editor
@@ -17,6 +18,9 @@ namespace Frenil.PlatformServices.Editor
         [SerializeField] private string _providerId;
         [SerializeField] private ProfileTarget _target;
         [SerializeField] private bool _targetInitialized;
+        [SerializeField] private AssemblyDefinitionAsset _gameAssembly;
+        [SerializeField] private List<string> _linkSkipped = new List<string>();
+        [SerializeField] private bool _linkTesting;
 
         private readonly Dictionary<string, List<ProviderDescriptor>> _catalogCache =
             new Dictionary<string, List<ProviderDescriptor>>();
@@ -259,6 +263,51 @@ namespace Frenil.PlatformServices.Editor
 
             Section("현재 빌드 대상");
             DrawProfileStatus();
+
+            Section("게임 어셈블리 참조");
+            DrawAssemblyLinker();
+        }
+
+        /// <summary>게임 asmdef에 고른 카테고리의 어셈블리 참조를 넣는다. asmdef 없이(Assembly-CSharp) 쓰면 필요 없다.</summary>
+        private void DrawAssemblyLinker()
+        {
+            EditorGUILayout.LabelField("게임 코드를 asmdef로 나눴다면 쓸 카테고리의 어셈블리(카테고리 Core와 서비스, 공통 둘)를 참조해야 합니다. asmdef 없이 쓰면 자동으로 참조되므로 필요 없습니다.",
+                EditorStyles.wordWrappedMiniLabel);
+            _gameAssembly = (AssemblyDefinitionAsset)EditorGUILayout.ObjectField("게임 asmdef", _gameAssembly, typeof(AssemblyDefinitionAsset), false);
+
+            var chosen = new List<string>();
+            foreach (var category in CategoryInfo.All)
+            {
+                if (!PackageState.IsInstalled(category.PackageName)) continue;
+                var on = !_linkSkipped.Contains(category.Id);
+                var next = EditorGUILayout.ToggleLeft($"{category.DisplayName} ({category.Id})", on);
+                if (next != on)
+                {
+                    if (next) _linkSkipped.Remove(category.Id);
+                    else _linkSkipped.Add(category.Id);
+                }
+
+                if (next) chosen.Add(category.Id);
+            }
+
+            if (chosen.Count == 0) EditorGUILayout.HelpBox("설치된 카테고리가 없습니다.", MessageType.Info);
+
+            if (PackageState.IsInstalled(CategoryInfo.PackagePrefix + "testing"))
+            {
+                _linkTesting = EditorGUILayout.ToggleLeft("가짜 서버(testing)도 참조 (적용 확인용, 출시 코드에는 넣지 않음)", _linkTesting);
+            }
+
+            using (new EditorGUI.DisabledScope(_gameAssembly == null || chosen.Count == 0))
+            {
+                if (GUILayout.Button("참조 넣기"))
+                {
+                    var added = GameAssemblyLinker.Link(_gameAssembly, chosen, _linkTesting && PackageState.IsInstalled(CategoryInfo.PackagePrefix + "testing"));
+                    Debug.Log(added.Count == 0
+                        ? $"[PlatformServices] {_gameAssembly.name}: 넣을 참조가 없습니다(이미 모두 있음)."
+                        : $"[PlatformServices] {_gameAssembly.name}: 참조 {added.Count}개 추가 - {string.Join(", ", added)}");
+                    GUIUtility.ExitGUI();
+                }
+            }
         }
 
         private static void InstallCategory(CategoryInfo category)

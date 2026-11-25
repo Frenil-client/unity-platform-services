@@ -1,6 +1,12 @@
 # 외부 프로젝트에 패키지 적용하기 (직접 확인 시나리오)
 
-이 저장소 밖의 새 Unity 프로젝트에 플랫폼 서비스를 처음부터 붙여 보는 순서다. 게임팀이 실제로 밟을 길을 그대로 따른다: Git 주소로 설치 → 설정 창에서 카테고리와 제공사 고르기 → 게임 코드 → 테스트 씬 샘플.
+이 저장소 밖의 새 Unity 프로젝트에 플랫폼 서비스를 처음부터 붙여 **카테고리가 제대로 적용되는지 확인하는** 순서다. 확인용 가짜 서버(`testing`)를 쓴다.
+
+> **실제 게임에 붙일 때(최소 경로)**는 확인용 패키지가 필요 없다.
+> 1. 공통 패키지를 Git 주소로 설치하고, 설정 창(**Window ▸ Frenil ▸ Platform Services**)에서 쓸 카테고리만 설치한다.
+> 2. 설정 창에서 설정 에셋과 빌드 대상 프로필을 만들고 카테고리마다 실제 제공사를 적용한다.
+> 3. 계정, 광고 보상, 결제를 쓰면 게임 서버 API를 연결한다(`IAuthBackend`, `IAdRewardBackend`, `IPurchaseBackend`). 공통 README "게임이 연결할 서버".
+> 4. 게임 asmdef가 있으면 설정 창 **게임 어셈블리 참조**로 참조를 넣고, `PlatformServices.InitializeAsync()`를 부른다.
 
 - 걸리는 시간: 40분 안팎(패키지 받는 시간 포함)
 - 필요한 것: Unity 6000.3.9f1, Git(GitHub 로그인된 상태). 외부 SDK와 계정은 필요 없다.
@@ -94,13 +100,13 @@ https://github.com/Frenil-client/unity-platform-services.git?path=Packages/com.f
 | 저장 | `local-file` | 적용 |
 | 업적 | `fake` | 적용 |
 | 리소스 | `fake` | 적용 (Addressables가 없으면 받을 것 없는 최신 상태로 돈다) |
-| 광고 | `fake` | **목록에 없다**(AdMob, Yandex만 있다). 아래처럼 직접 넣는다 |
+| 광고 | `fake` | 적용 |
 
-광고: `Windows.asset`을 골라 인스펙터의 `categories`에 항목을 추가하고 `categoryId`에 `ads`, `providers`에 `providerId` `fake`를 적는다. `settings`는 비운다.
+fake 제공사는 카테고리 화면 아래 "테스트용" 절에 있다.
 
 **기대 결과**
 - [ ] 적용한 제공사 버튼이 "적용 해제"로 바뀐다.
-- [ ] `Windows.asset` 인스펙터에 카테고리 여섯 개가 보인다.
+- [ ] `Windows.asset` 인스펙터에 카테고리 일곱 개가 보인다.
 
 ---
 
@@ -109,7 +115,7 @@ https://github.com/Frenil-client/unity-platform-services.git?path=Packages/com.f
 ### 5. 게임 코드 붙이기
 
 1. `Assets/Game/QuickstartGame.cs`를 만들고 아래를 붙여 넣는다. 각 패키지 README의 "사용" 절을 이어 붙인 것이다. README만 보고 직접 써 봐도 된다(막힌 곳은 10단계에 적는다).
-2. asmdef는 만들지 않는다. 패키지 어셈블리가 모두 자동 참조라 `Assembly-CSharp`에서 바로 보인다.
+2. asmdef는 만들지 않는다. 패키지 어셈블리가 모두 자동 참조라 `Assembly-CSharp`에서 바로 보인다. (asmdef를 쓰면 설정 창 첫 화면 **게임 어셈블리 참조**에서 asmdef를 고르고 카테고리를 체크한 뒤 **참조 넣기**. 가짜 서버를 쓰는 이 코드는 "가짜 서버(testing)도 참조"를 켠다.)
 3. 씬에 빈 GameObject를 만들고 `QuickstartGame`을 붙인다.
 
 ```csharp

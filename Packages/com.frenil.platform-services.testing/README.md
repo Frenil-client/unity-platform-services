@@ -1,6 +1,6 @@
 # Frenil Platform Services - Testing
 
-가짜 서버와 실패 시나리오. 개발과 테스트에서만 쓴다. 공통 패키지 `com.frenil.platform-services`가 함께 설치돼 있어야 한다.
+카테고리 적용 확인용(선택). 가짜 서버와 실패 시나리오, 카테고리별 엣지케이스 테스트 씬(샘플)이 들어 있다. 출시 코드에는 넣지 않고, 카테고리 적용을 확인할 필요가 없으면 받지 않는다. 공통 패키지 `com.frenil.platform-services`가 함께 설치돼 있어야 한다.
 
 카테고리별 부분은 해당 카테고리 패키지가 설치돼 있을 때만 컴파일된다 (`versionDefines`).
 

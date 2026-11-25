@@ -37,6 +37,7 @@ PurchaseAsync(productId)
 
 ```csharp
 // 시작 때 한 번 (서비스 초기화 전)
+// 계정 패키지를 쓰면 로그인이 사용자 ID를 채운다. 계정 패키지가 없을 때만 게임이 직접 넣는다.
 PlatformServices.Player.SetPlayerId(userId);
 PlatformPurchase.Configure(myPurchaseBackend);          // IPurchaseBackend 구현
 var purchase = PlatformPurchase.Service;

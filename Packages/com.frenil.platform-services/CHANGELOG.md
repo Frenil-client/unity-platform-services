@@ -19,6 +19,7 @@
 - Firebase 공통 초기화 `FirebaseVendor`(Vendors/Firebase, Firebase Unity SDK가 있을 때만)와 WebGL용 Firebase JS 브리지 `FirebaseWebBridge`, `FirebaseWeb.jslib`(Vendors/FirebaseWeb)
 - 제공사 어셈블리에 `[assembly: AlwaysLinkAssembly]`: 게임 코드가 참조하지 않고 프로필로만 고르는 제공사가 IL2CPP 코드 제거로 빌드에서 빠지던 문제(WebGL 빌드에서 `local-file`이 미지원으로 나옴)
 - Steam 어셈블리는 빌드 대상이 Windows일 때만 컴파일한다(`UNITY_STANDALONE_WIN`). Steamworks.NET이 WebGL 대상에서 자기 코드를 끄므로 에디터 대상이 WebGL이면 컴파일 오류가 났다
+- 설정 창 **게임 어셈블리 참조**(`GameAssemblyLinker`): 게임 asmdef에 고른 카테고리의 Core와 서비스, 공통 두 어셈블리(고르면 가짜 서버까지)를 넣는다. 있는 참조와 GUID 참조는 그대로 둔다
 - 패키지 의존성 `com.unity.modules.unitywebrequest`: WebGL Firebase 브리지가 설정 파일을 읽는 데 쓴다. 빈 프로젝트에서 모듈이 없으면 컴파일 오류가 났다(조합 컴파일 all)
 - 공통 이벤트 이름 `content_downloaded`와 설정 창 카테고리 `content`(리소스)
 - `PlatformServicesConfig.FallbackProfile`: 설정 에셋이 없거나 현재 빌드 대상 칸이 비었을 때 쓸 프로필. 테스트 씬 샘플처럼 프로필을 들고 다니는 곳이 넣는다

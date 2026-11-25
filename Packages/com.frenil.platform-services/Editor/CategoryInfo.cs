@@ -8,11 +8,12 @@ namespace Frenil.PlatformServices.Editor
     /// </summary>
     public sealed class CategoryInfo
     {
-        private CategoryInfo(string id, string displayName, CompositionMode mode)
+        private CategoryInfo(string id, string displayName, CompositionMode mode, string assemblyStem)
         {
             Id = id;
             DisplayName = displayName;
             Mode = mode;
+            AssemblyStem = assemblyStem;
         }
 
         public string Id { get; }
@@ -24,18 +25,24 @@ namespace Frenil.PlatformServices.Editor
 
         public string PackageName => PackagePrefix + Id;
 
+        /// <summary>어셈블리 이름의 카테고리 부분. 예: CloudSave → Frenil.PlatformServices.CloudSave(.Core).</summary>
+        public string AssemblyStem { get; }
+
+        /// <summary>게임 코드가 참조하는 어셈블리: 카테고리 순수 로직(Core)과 서비스.</summary>
+        public IReadOnlyList<string> GameAssemblies => new[] { $"Frenil.PlatformServices.{AssemblyStem}.Core", $"Frenil.PlatformServices.{AssemblyStem}" };
+
         public static readonly string PackagePrefix = "com.frenil.platform-services.";
 
         /// <summary>설정 창에 보이는 순서.</summary>
         public static readonly IReadOnlyList<CategoryInfo> All = new[]
         {
-            new CategoryInfo("ads", "광고", CompositionMode.Priority),
-            new CategoryInfo("purchase", "결제", CompositionMode.Single),
-            new CategoryInfo("auth", "계정", CompositionMode.Single),
-            new CategoryInfo("analytics", "분석", CompositionMode.Broadcast),
-            new CategoryInfo("cloudsave", "저장", CompositionMode.Single),
-            new CategoryInfo("achievements", "업적", CompositionMode.Single),
-            new CategoryInfo("content", "리소스", CompositionMode.Single),
+            new CategoryInfo("ads", "광고", CompositionMode.Priority, "Ads"),
+            new CategoryInfo("purchase", "결제", CompositionMode.Single, "Purchase"),
+            new CategoryInfo("auth", "계정", CompositionMode.Single, "Auth"),
+            new CategoryInfo("analytics", "분석", CompositionMode.Broadcast, "Analytics"),
+            new CategoryInfo("cloudsave", "저장", CompositionMode.Single, "CloudSave"),
+            new CategoryInfo("achievements", "업적", CompositionMode.Single, "Achievements"),
+            new CategoryInfo("content", "리소스", CompositionMode.Single, "Content"),
         };
 
         public static CategoryInfo Find(string id)
