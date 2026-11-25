@@ -159,6 +159,7 @@ namespace PlatformServicesSample
                 SampleLog.Info(label + " 요청");
                 var result = await PlatformAuth.Service.SignInAsync(interactive);
                 Show(result);
+                if (result.IsSuccess) await ShowProviderTokenAsync();
             }
             catch (Exception e)
             {
@@ -192,6 +193,15 @@ namespace PlatformServicesSample
                 SampleLog.Error("로그인 예외: " + e.Message);
                 Debug.LogException(e);
             }
+        }
+
+        /// <summary>게임 서버에 넘길 제공사 토큰(Steam 티켓, Firebase ID 토큰 등)을 받아 길이만 보인다. 값은 비밀이라 로그에 남기지 않는다.</summary>
+        private async Awaitable ShowProviderTokenAsync()
+        {
+            var token = await PlatformAuth.Service.GetProviderTokenAsync();
+            var line = token.IsSuccess ? $"제공사 토큰: {token.Value?.Length ?? 0}자" : $"제공사 토큰 실패: {token.Error}";
+            SampleLog.Info(line);
+            _lastResult.text += "\n" + line;
         }
 
         private void Show(Result<AuthUser> result)
