@@ -50,13 +50,16 @@ namespace ProjectBuild.Editor
             },
         };
 
-        /// <summary><c>-app lobby-demo|platform-test</c>(기본 lobby-demo). 현재 플랫폼(-buildTarget)의 개발 빌드.</summary>
+        /// <summary>
+        /// <c>-app lobby-demo|platform-test</c>(기본 lobby-demo). 현재 플랫폼(-buildTarget)의 개발 빌드.
+        /// <c>-profile Steam</c>처럼 Profiles 폴더의 프로필 이름을 주면 빌드 동안만 설정 에셋의 그 플랫폼 칸을 바꾸고, 파일 이름 끝에 프로필 이름을 붙인다.
+        /// </summary>
         public static void Player()
         {
             bool ok;
             try
             {
-                ok = Build(Arg("app", "lobby-demo"));
+                ok = Build(Arg("app", "lobby-demo"), Arg("profile", null));
             }
             catch (Exception e)
             {
@@ -72,8 +75,56 @@ namespace ProjectBuild.Editor
         [MenuItem("Tools/App Build/플랫폼 서비스 테스트 앱 (현재 플랫폼)")]
         private static void BuildPlatformTestMenu() => Build("platform-test");
 
-        /// <summary>에디터에서 부를 때. 결과 경로를 로그에 남긴다.</summary>
-        public static bool Build(string appId)
+        /// <summary>Steam 프로필(계정, 업적, Steam Cloud가 steam)로 Windows 테스트 앱을 만든다. Builds/Windows/PlatformTestSteam.</summary>
+        [MenuItem("Tools/App Build/플랫폼 서비스 테스트 앱 (Windows, Steam 프로필)")]
+        private static void BuildPlatformTestSteamMenu() => Build("platform-test", "Steam");
+
+        private const string ProfileFolder = "Assets/PlatformServices/Profiles";
+        private const string ConfigPath = "Assets/PlatformServices/Resources/PlatformServicesConfig.asset";
+
+        /// <summary>에디터에서 부를 때. 결과 경로를 로그에 남긴다. profileName이 있으면 빌드 동안만 그 프로필을 현재 플랫폼 칸에 넣는다.</summary>
+        public static bool Build(string appId, string profileName = null)
+        {
+            if (string.IsNullOrEmpty(profileName)) return BuildApp(appId, null);
+
+            var profile = AssetDatabase.LoadAssetAtPath<Frenil.PlatformServices.PlatformServicesProfile>($"{ProfileFolder}/{profileName}.asset");
+            var config = AssetDatabase.LoadAssetAtPath<Frenil.PlatformServices.PlatformServicesConfig>(ConfigPath);
+            var slot = EditorUserBuildSettings.activeBuildTarget switch
+            {
+                BuildTarget.Android => "android",
+                BuildTarget.StandaloneWindows64 => "windows",
+                BuildTarget.WebGL => "webGL",
+                _ => null,
+            };
+            if (profile == null || config == null || slot == null)
+            {
+                Debug.LogError($"{LogPrefix} -profile {profileName}: {(profile == null ? $"{ProfileFolder}/{profileName}.asset 없음" : config == null ? $"{ConfigPath} 없음" : "이 플랫폼에 프로필 칸이 없음")}");
+                return false;
+            }
+
+            // 빌드가 에셋을 다시 읽으면 들고 있던 객체 참조가 끊긴다. 원래 값은 경로로 들고 있다가 빌드 뒤 다시 읽는다.
+            var originalPath = AssetDatabase.GetAssetPath(new SerializedObject(config).FindProperty(slot).objectReferenceValue);
+            try
+            {
+                SetSlot(slot, profile);
+                Debug.Log($"{LogPrefix} 프로필: {slot} = {profileName}");
+                return BuildApp(appId, profileName);
+            }
+            finally
+            {
+                SetSlot(slot, string.IsNullOrEmpty(originalPath) ? null : AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(originalPath));
+            }
+        }
+
+        private static void SetSlot(string slot, UnityEngine.Object profile)
+        {
+            var serialized = new SerializedObject(AssetDatabase.LoadAssetAtPath<Frenil.PlatformServices.PlatformServicesConfig>(ConfigPath));
+            serialized.FindProperty(slot).objectReferenceValue = profile;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssets();
+        }
+
+        private static bool BuildApp(string appId, string fileSuffix)
         {
             var app = Array.Find(Apps, a => a.Id == appId);
             if (app == null)
@@ -106,8 +157,8 @@ namespace ProjectBuild.Editor
                 string path;
                 var ok = target switch
                 {
-                    BuildTarget.Android => PlayerBuild.BuildAndroidDevelopment(false, out path, app.FileName),
-                    BuildTarget.StandaloneWindows64 => PlayerBuild.BuildWindowsDevelopment(out path, app.FileName),
+                    BuildTarget.Android => PlayerBuild.BuildAndroidDevelopment(false, out path, app.FileName + fileSuffix),
+                    BuildTarget.StandaloneWindows64 => PlayerBuild.BuildWindowsDevelopment(out path, app.FileName + fileSuffix),
                     BuildTarget.WebGL => BuildWebGL(app, out path),
                     _ => NotSupported(target, out path),
                 };

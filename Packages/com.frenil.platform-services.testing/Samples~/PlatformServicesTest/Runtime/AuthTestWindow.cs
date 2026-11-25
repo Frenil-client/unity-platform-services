@@ -1,6 +1,7 @@
 // 이 카테고리 패키지가 있을 때만 컴파일한다(asmdef versionDefines). 없으면 테스트 화면의 버튼이 꺼진다.
 #if PS_SAMPLE_HAS_AUTH
 using System;
+using System.Linq;
 using System.Text;
 using Frenil.PlatformServices;
 using Frenil.PlatformServices.Auth;
@@ -54,7 +55,7 @@ namespace PlatformServicesSample
         protected override void OnOpened()
         {
             _lastResult.text = "아직 실행하지 않았습니다.";
-            _scenarioInfo.text = "아래 목록에서 시나리오를 고르면 상황이 적용됩니다.\n적용은 앱 재시작과 같아서 자동 로그인 결과가 바로 나옵니다.";
+            _scenarioInfo.text = IsFake ? "아래 목록에서 시나리오를 고르면 상황이 적용됩니다.\n적용은 앱 재시작과 같아서 자동 로그인 결과가 바로 나옵니다." : NotFakeNote;
             Refresh();
         }
 
@@ -93,7 +94,8 @@ namespace PlatformServicesSample
             }
 
             _builder.Append("\n게임 사용자 ID: ").Append(PlatformServices.Player.PlayerId ?? "<color=#ffb74d>없음</color>");
-            _builder.Append("\nSDK 사용자: ").Append(FakeAuthAccount.CurrentUserId ?? "없음")
+            // 가짜 SDK는 로그인 전에도 계정을 들고 있다. 실제 SDK는 로그인 결과의 제공사 사용자를 보여 준다.
+            _builder.Append("\nSDK 사용자: ").Append((IsFake ? FakeAuthAccount.CurrentUserId : service.CurrentUser?.ProviderUserId) ?? "없음")
                 .Append("    저장 세션: ").Append(saved == null ? "없음" : saved.PlayerId);
             _builder.Append("\n서버 사용자 ").Append(server.PlayerCount).Append("명 · 검증 요청 ").Append(server.VerifyRequestCount)
                 .Append("회").Append(server.Offline ? "    <color=#ffb74d>서버 오프라인</color>" : string.Empty);
@@ -173,7 +175,9 @@ namespace PlatformServicesSample
                 var first = service.SignInAsync();
                 if (first.GetAwaiter().IsCompleted)
                 {
-                    SampleLog.Info("첫 로그인이 바로 끝나 동시 요청이 아닙니다. '로그아웃' 뒤 '로그인 연타' 시나리오를 먼저 적용하세요.");
+                    SampleLog.Info(IsFake
+                        ? "첫 로그인이 바로 끝나 동시 요청이 아닙니다. '로그아웃' 뒤 '로그인 연타' 시나리오를 먼저 적용하세요."
+                        : "첫 로그인이 바로 끝나 동시 요청이 아닙니다(이미 로그인됨). '로그아웃' 뒤 다시 누르세요.");
                     Show(await first);
                     return;
                 }
@@ -278,8 +282,20 @@ namespace PlatformServicesSample
             }
         }
 
+        // 시나리오는 가짜 SDK와 가짜 서버를 직접 조작한다. 실제 제공사(steam 등)에는 걸리지 않는다.
+        private static bool IsFake => PlatformAuth.Service.ActiveProviders.Contains(FakeAuthProvider.Id);
+
+        private static string NotFakeNote =>
+            $"<color=#ffb74d>계정 제공사가 fake가 아니라({string.Join(", ", PlatformAuth.Service.ActiveProviders)}) 시나리오를 적용할 수 없습니다.</color> 버튼은 실제 제공사로 동작합니다.";
+
         private async Awaitable ApplyScenarioAsync(AuthEdgeCaseScenario scenario)
         {
+            if (!IsFake)
+            {
+                _scenarioInfo.text = NotFakeNote;
+                return;
+            }
+
             _scenarioInfo.text = $"<b>{scenario.Title}</b>\n적용 중...";
             SampleLog.Info($"계정 시나리오 적용: [{scenario.Code}] {scenario.Title}");
             var note = await AuthEdgeCaseScenarios.ApplyAsync(scenario);

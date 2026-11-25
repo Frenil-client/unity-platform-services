@@ -1,6 +1,6 @@
 # Steam 업적 (`steam`)
 
-> 상태: 업적 읽기, 달성 기록(StoreStats 확인), 모두 초기화를 에디터에서 검증함 (2026-11-24, 앱 480, Steamworks.NET 2025.165.0, Unity 6000.3.9f1). 테스트 씬 업적 창 연결과 Steam 알림 표시는 `[미검증]`.
+> 상태: 업적 읽기, 달성 기록(StoreStats 확인), 모두 초기화를 에디터에서 검증함 (2026-11-24, 앱 480, Steamworks.NET 2025.165.0, Unity 6000.3.9f1). 테스트 씬 업적 창(Windows 빌드, `-profile Steam`)에서 달성, 진행도, 없는 업적(`ACH_UNKNOWN`), 동기화, 초기화를 검증함 (2026-11-25). 창은 fake가 아니면 플랫폼 쪽 진행도 열을 숨기고 시나리오를 막는다. Steam 알림 표시는 `[미검증]`.
 
 지금 Steam 계정의 업적을 읽고 달성을 기록한다. 설치, 앱 ID, Steamworks 초기화는 계정 패키지의 [Steam 계정 매뉴얼](../../../com.frenil.platform-services.auth/Documentation~/providers/steam.md)과 같다.
 

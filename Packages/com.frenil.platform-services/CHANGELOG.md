@@ -23,6 +23,8 @@
 - 패키지 의존성 `com.unity.modules.unitywebrequest`: WebGL Firebase 브리지가 설정 파일을 읽는 데 쓴다. 빈 프로젝트에서 모듈이 없으면 컴파일 오류가 났다(조합 컴파일 all)
 - 공통 이벤트 이름 `content_downloaded`와 설정 창 카테고리 `content`(리소스)
 - `PlatformServicesConfig.FallbackProfile`: 설정 에셋이 없거나 현재 빌드 대상 칸이 비었을 때 쓸 프로필. 테스트 씬 샘플처럼 프로필을 들고 다니는 곳이 넣는다
+- 빌드 처리기 `ConfigBuildStrip`: 빌드 동안만 설정 에셋에서 빌드 대상이 아닌 플랫폼 칸과 에디터 칸을 비운다. 다른 플랫폼의 SDK 설정 에셋(예: Windows 빌드의 AdMob 설정)이 빌드에 들어가 실행 때 "스크립트 없음" 오류가 나던 문제. 끝나면 되돌리고, 실패로 못 되돌렸으면 다음 에디터 로드 때 되돌린다
+- Steam 오버레이 열림과 닫힘을 로그로 남긴다(멈춤 상태와 `AppLifecycle.ActiveSeconds`)
 
 ### 게임팀이 할 일
 - 없음 (첫 버전)

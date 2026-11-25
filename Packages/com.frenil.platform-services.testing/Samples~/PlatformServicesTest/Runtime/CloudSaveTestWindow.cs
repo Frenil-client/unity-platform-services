@@ -1,6 +1,7 @@
 // 이 카테고리 패키지가 있을 때만 컴파일한다(asmdef versionDefines). 없으면 테스트 화면의 버튼이 꺼진다.
 #if PS_SAMPLE_HAS_CLOUDSAVE
 using System;
+using System.Linq;
 using System.Text;
 using Frenil.PlatformServices;
 using Frenil.PlatformServices.CloudSave;
@@ -59,7 +60,7 @@ namespace PlatformServicesSample
         protected override void OnOpened()
         {
             _lastResult.text = "아직 실행하지 않았습니다.";
-            _scenarioInfo.text = "아래 목록에서 시나리오를 고르면 상황이 적용됩니다.\n적용은 앱 재시작과 같습니다.";
+            _scenarioInfo.text = IsFake ? "아래 목록에서 시나리오를 고르면 상황이 적용됩니다.\n적용은 앱 재시작과 같습니다." : NotFakeNote;
             Refresh();
         }
 
@@ -100,7 +101,7 @@ namespace PlatformServicesSample
 
             _builder.Append("\n<color=#9ecbff>사본</color>  ").Append(Describe(SafeRead(() => SampleBackend.SaveSlots.ReadMain(PlayerKey, SampleSaveData.Slot))));
             _builder.Append("\n<color=#9ecbff>백업</color>  ").Append(Describe(SafeRead(() => SampleBackend.SaveSlots.ReadBackup(PlayerKey, SampleSaveData.Slot))));
-            _builder.Append("\n<color=#9ecbff>클라우드</color>  ").Append(service.IsCloud ? Describe(FakeCloud.Peek(PlayerKey, SampleSaveData.Slot)) : "없음 (기기 저장)");
+            _builder.Append("\n<color=#9ecbff>클라우드</color>  ").Append(!service.IsCloud ? "없음 (기기 저장)" : IsFake ? Describe(FakeCloud.Peek(PlayerKey, SampleSaveData.Slot)) : "실제 클라우드라 여기서 읽지 않음 (불러오기로 확인)");
             _builder.Append("\n게임 상태: 보석 ").Append(_gems).Append(" · 스테이지 ").Append(_stage);
             _info.text = _builder.ToString();
 
@@ -292,8 +293,20 @@ namespace PlatformServicesSample
             }
         }
 
+        // 시나리오는 가짜 클라우드를 직접 조작한다. 실제 제공사(steam-cloud 등)에는 걸리지 않는다.
+        private static bool IsFake => PlatformCloudSave.Service.ActiveProviders.Contains(FakeCloudSaveProvider.Id);
+
+        private static string NotFakeNote =>
+            $"<color=#ffb74d>저장 제공사가 fake가 아니라({string.Join(", ", PlatformCloudSave.Service.ActiveProviders)}) 시나리오를 적용할 수 없습니다.</color> 버튼은 실제 제공사로 동작합니다.";
+
         private async Awaitable ApplyScenarioAsync(CloudSaveEdgeCaseScenario scenario)
         {
+            if (!IsFake)
+            {
+                _scenarioInfo.text = NotFakeNote;
+                return;
+            }
+
             _scenarioInfo.text = $"<b>{scenario.Title}</b>\n적용 중...";
             SampleLog.Info($"저장 시나리오 적용: [{scenario.Code}] {scenario.Title}");
             var note = await CloudSaveEdgeCaseScenarios.ApplyAsync(scenario, () => EnsureSubscribed(PlatformCloudSave.Service));

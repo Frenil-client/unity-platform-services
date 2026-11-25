@@ -1,7 +1,7 @@
 # Steam 계정 (`steam`)
 
 > 상태: 초기화, 티켓 발급, 티켓 확인(`SteamTicketCheckBackend`)과 다른 SteamID 거절을 에디터에서 검증함 (2026-11-24, Steamworks.NET 2025.165.0, Steamworks SDK 1.65, Unity 6000.3.9f1).
-> 실제 오버레이(Windows 빌드)는 `[미검증]`. 오버레이 멈춤 처리는 흉내(`SimulateOverlay`)로만 확인했다.
+> Windows 빌드(테스트 앱, `-profile Steam`)에서 로그인, 업적, Steam Cloud, 오버레이 멈춤을 검증함 (2026-11-25). 오버레이는 Steam 클라이언트로 실행할 때만 떴다(아래 5번).
 
 Steam 클라이언트에 로그인한 계정을 게임 계정으로 쓴다. 업적(`achievements/steam`), Steam Cloud(`cloudsave/steam-cloud`)와 같은 Steamworks 초기화를 함께 쓴다.
 
@@ -45,9 +45,10 @@ Steam 클라이언트에 로그인한 계정을 게임 계정으로 쓴다. 업�
 
 1. Steam 클라이언트를 켜고 로그인한다.
 2. 에디터에서 Play 한다. 콘솔에 `Steamworks initialized (app 480, user 7656…)`가 나온다.
-3. 계정 창 ▸ 로그인 `[미검증: 테스트 씬]`. 결과의 제공사 사용자 ID가 SteamID64(17자리, 7656…)이고 표시 이름이 Steam 닉네임이다.
+3. 계정 창 ▸ 로그인 (검증함 2026-11-25, Windows 빌드). 결과의 제공사 사용자 ID가 SteamID64(17자리, 7656…)이고 표시 이름이 Steam 닉네임이다.
 4. Steam 클라이언트 친구 목록에 "Spacewar 플레이 중"이 보인다(에디터를 닫으면 사라진다).
-5. `[미검증]` Shift+Tab으로 오버레이를 연다. `AppLifecycle.IsPaused`가 참이 되고 그동안 시간 제한이 흐르지 않는다. 에디터에서는 오버레이가 뜨지 않으므로 Windows 빌드에서 확인한다.
+5. 오버레이를 연다(기본 Shift+Tab, Steam ▸ 설정 ▸ 게임 중에서 바꿀 수 있다). 로그에 `Steam overlay opened (paused True, active time …)`, 닫으면 `closed (paused False, …)`가 나오고 두 시각이 같다(멈춘 동안 시간 제한이 흐르지 않음). 검증함 (2026-11-25, Windows 빌드 D3D12).
+   - **오버레이는 Steam 클라이언트로 실행해야 뜬다.** 에디터와 실행 파일을 직접 실행한 경우(D3D12, D3D11, `steam_appid.txt` 모두)에는 뜨지 않았다. 480으로 시험할 때는 Steam ▸ 게임 추가 ▸ 비 Steam 게임 추가로 실행 파일을 넣어 실행한다.
 
 검증함 (2026-11-24, Steam 클라이언트와 앱 480, 에디터 PlayMode 테스트 `SteamProviderTests`): SteamID64와 닉네임, 234바이트 티켓 발급, `SteamTicketCheckBackend`가 같은 SteamID 티켓을 `k_EAuthSessionResponseOK`로 인정, 다른 SteamID로 보낸 티켓을 `k_EBeginAuthSessionResultInvalidTicket`로 거절. 앱 480에서도 같은 클라이언트의 `BeginAuthSession`으로 자기 티켓을 확인할 수 있다.
 

@@ -2,7 +2,8 @@
     "name": "AppBuild.Editor",
     "rootNamespace": "ProjectBuild.Editor",
     "references": [
-        "AddressablesDelivery.Editor"
+        "AddressablesDelivery.Editor",
+        "Frenil.PlatformServices"
     ],
     "includePlatforms": [
         "Editor"

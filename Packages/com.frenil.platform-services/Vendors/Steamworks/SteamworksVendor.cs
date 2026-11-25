@@ -91,6 +91,7 @@ namespace Frenil.PlatformServices.Vendors.Steamworks
             if (active == IsOverlayActive) return;
             IsOverlayActive = active;
             AppLifecycle.SetPaused(OverlayPauseReason, active);
+            Debug.Log($"[PlatformServices] Steam overlay {(active ? "opened" : "closed")} (paused {AppLifecycle.IsPaused}, active time {AppLifecycle.ActiveSeconds:0.0}s).");
             OverlayChanged?.Invoke(active);
         }
 

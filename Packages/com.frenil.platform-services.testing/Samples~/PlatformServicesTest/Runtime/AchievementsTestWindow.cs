@@ -2,6 +2,7 @@
 #if PS_SAMPLE_HAS_ACHIEVEMENTS
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using Frenil.PlatformServices;
 using Frenil.PlatformServices.Achievements;
@@ -139,7 +140,7 @@ namespace PlatformServicesSample
         protected override void OnOpened()
         {
             _lastResult.text = "아직 실행하지 않았습니다.";
-            _scenarioInfo.text = "아래 목록에서 시나리오를 고르면 상황이 적용됩니다.\n적용은 앱 재시작과 같습니다.";
+            _scenarioInfo.text = IsFake ? "아래 목록에서 시나리오를 고르면 상황이 적용됩니다.\n적용은 앱 재시작과 같습니다." : NotFakeNote;
             Refresh();
         }
 
@@ -169,15 +170,18 @@ namespace PlatformServicesSample
             var fake = FakeAchievementProvider.Latest;
             if (fake != null && (fake.Offline || fake.FailSet || fake.Hang)) _builder.Append("    <color=#ffb74d>플랫폼 ").Append(fake.Offline ? "오프라인" : fake.Hang ? "응답 없음" : "반영 거절").Append("</color>");
 
-            var platform = FakeAchievementPlatform.Of(PlayerKey);
+            // 플랫폼 쪽 상태는 가짜 플랫폼일 때만 여기서 읽는다. Steam은 Steam 오버레이의 업적 목록에서 본다.
+            var platform = IsFake ? FakeAchievementPlatform.Of(PlayerKey) : null;
             foreach (var state in service.All)
             {
-                var definition = FindDefinition(state.Id);
-                platform.TryGetValue(definition?.PlatformId ?? state.Id, out var remote);
                 _builder.Append("\n").Append(state.Unlocked ? "<color=#81c784>■</color> " : "□ ").Append(state.Id)
                     .Append("  기기 ").Append(state.Progress).Append('/').Append(state.Target)
-                    .Append(state.Pending ? " <color=#ffb74d>(반영 대기)</color>" : string.Empty)
-                    .Append("  · 플랫폼 ").Append(remote.progress).Append(remote.unlocked ? " 달성" : string.Empty);
+                    .Append(state.Pending ? " <color=#ffb74d>(반영 대기)</color>" : string.Empty);
+                if (platform == null) continue;
+
+                var definition = FindDefinition(state.Id);
+                platform.TryGetValue(definition?.PlatformId ?? state.Id, out var remote);
+                _builder.Append("  · 플랫폼 ").Append(remote.progress).Append(remote.unlocked ? " 달성" : string.Empty);
             }
 
             _info.text = _builder.ToString();
@@ -302,8 +306,20 @@ namespace PlatformServicesSample
             }
         }
 
+        // 시나리오는 가짜 플랫폼을 직접 조작한다. 실제 제공사(steam 등)에는 걸리지 않는다.
+        private static bool IsFake => PlatformAchievements.Service.ActiveProviders.Contains(FakeAchievementProvider.Id);
+
+        private static string NotFakeNote =>
+            $"<color=#ffb74d>업적 제공사가 fake가 아니라({string.Join(", ", PlatformAchievements.Service.ActiveProviders)}) 시나리오를 적용할 수 없습니다.</color> 버튼은 실제 제공사로 동작합니다.";
+
         private async Awaitable ApplyScenarioAsync(AchievementEdgeCaseScenario scenario)
         {
+            if (!IsFake)
+            {
+                _scenarioInfo.text = NotFakeNote;
+                return;
+            }
+
             _scenarioInfo.text = $"<b>{scenario.Title}</b>\n적용 중...";
             SampleLog.Info($"업적 시나리오 적용: [{scenario.Code}] {scenario.Title}");
             var note = await RebuildAsync(scenario.BeforeInit, scenario.PlatformState, scenario.Clear, scenario.AfterInit);

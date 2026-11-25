@@ -1,6 +1,6 @@
 # Steam Cloud (`steam-cloud`)
 
-> 상태: 쓰기, 읽기, 지우기를 에디터에서 검증함 (2026-11-24, 앱 480, Steamworks.NET 2025.165.0, Unity 6000.3.9f1). 다른 기기에서 받기와 테스트 씬 저장 창 연결은 `[미검증]`.
+> 상태: 쓰기, 읽기, 지우기를 에디터에서 검증함 (2026-11-24, 앱 480, Steamworks.NET 2025.165.0, Unity 6000.3.9f1). 테스트 씬 저장 창(Windows 빌드, `-profile Steam`)에서 저장, 불러오기, 클라우드에 남은 이전 저장(rev 1) 때문에 첫 저장이 `SAVE_CONFLICT`로 막히고 불러온 뒤 rev 2로 올라가는 것을 검증함 (2026-11-25). 실제 다른 PC에서 받기는 `[미검증]`.
 
 저장 글자(봉투)를 슬롯마다 Steam Cloud 파일 하나에 쓴다(ISteamRemoteStorage). 설치, 앱 ID, 초기화는 계정 패키지의 [Steam 계정 매뉴얼](../../../com.frenil.platform-services.auth/Documentation~/providers/steam.md)과 같다.
 
