@@ -1,6 +1,6 @@
 # Firebase Analytics (`firebase`)
 
-> 상태: `[미검증]`. 어댑터 코드만 있다. Firebase 프로젝트와 SDK를 연결해 확인하면 SDK 버전과 날짜를 적는다.
+> 상태: 검증함 (2026-11-25, Firebase Unity SDK 14.2.0, BlueStacks Android 9). 동의 뒤 `stage_cleared`가 `firebase: Sent`, logcat `FA-SVC`에 `Logging event: … name=stage_cleared`와 업로드. DebugView 화면은 보지 않았다.
 
 공통 이벤트를 Firebase Analytics로 보낸다. 설치, 프로젝트 만들기, `google-services.json`은 계정 패키지의 [Firebase 계정 매뉴얼](../../../com.frenil.platform-services.auth/Documentation~/providers/firebase.md)과 같다(분석만 쓰면 `com.google.firebase.app`과 `com.google.firebase.analytics`만 설치한다).
 
@@ -29,7 +29,9 @@
 1. 설정 창에서 Firebase Analytics가 **설치됨**인지 본다(심볼 `PS_SDK_FIREBASE_APP`, `PS_SDK_FIREBASE_ANALYTICS`).
 2. Android 프로필의 분석 제공사에 `firebase`를 더한다. 분석은 여러 제공사로 동시에 보내므로 `local-log`와 함께 둬도 된다.
 
-## 동작 확인 `[미검증]`
+## 동작 확인 (검증함 2026-11-25, 3번 DebugView 화면은 `[미검증]`)
+
+DebugView 없이 확인하려면 `adb shell setprop log.tag.FA-SVC VERBOSE` 뒤 logcat에서 `Logging event`와 `Uploading data`를 본다.
 
 1. 기기에서 디버그 모드를 켠다: `adb shell setprop debug.firebase.analytics.app <패키지 이름>`.
 2. 앱을 실행하고 수집에 동의한 뒤 분석 창 ▸ 정상 보내기.

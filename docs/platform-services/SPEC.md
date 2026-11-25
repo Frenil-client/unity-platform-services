@@ -980,7 +980,9 @@ analytics 패키지가 맡는다.
   - 로비: Boot 패치, 챕터 다운로드, 로비 화면 리소스, 데이터 로드, 미리보기 로드, 테스트 메뉴가 리소스 카테고리를 쓴다. CCD 배지는 `IContentCatalogGuard`. 프로필: Windows/Steam `fake`(기본 실제 통과), Android `addressables`, WebGL은 리소스 없음(테스트 앱이 원격 콘텐츠를 싣지 않는다).
   - 테스트 씬: 리소스 창과 시나리오 9개. 조합 컴파일에 `content`(Addressables 없이), `content-addressables` 추가해 9개 통과. 그 과정에서 찾은 것: 공통 패키지의 WebGL Firebase 브리지가 `UnityWebRequest` 모듈을 쓰는데 의존성이 없어 빈 프로젝트 전체 조합이 컴파일되지 않았다 → `package.json`에 모듈 의존성. Addressables 제공사가 `AudioClip`을 직접 써 오디오 모듈 없는 프로젝트에서 오류 → 주 에셋으로 읽게 바꿈.
   - 확인: EditMode 307개, 로비 PlayMode 9개, Boot 임시 PlayMode(카탈로그 확인, 데이터 4개 로드, 보유 수 0), 빈 프로젝트 샘플 PlayMode(리소스 창, 확인 24.0MB, 받기, 로드).
-- 남은 것: Firebase 프로젝트와 SDK 연결 뒤 확인(Android, 웹), GitHub Pages 첫 배포, Steam 프로필과 테스트 씬 연결, 실제 오버레이 확인, 휴대폰 광고 확인, v0.1.0 태그와 10.3 업그레이드 확인, Jenkins 실행 확인.
+- **Firebase 웹 확인 (2026-11-25)**: 테스트용 Firebase 프로젝트로 WebGL 테스트 앱(계정 `firebase-web`, 분석 `local-log` + `firebase-web`)을 로컬 웹 서버에서 열어 초기화, 익명 로그인(uid 기억), 이벤트 전송을 확인했다. WebGL 프로필의 계정을 `firebase-web`으로 바꿨다. 처음 콘솔에서 Authentication을 시작하지 않아 `CONFIGURATION_NOT_FOUND`가 나왔고 매뉴얼 문제 해결에 더했다. GA4 DebugView는 보지 않았다.
+- **Firebase Android 확인 (2026-11-25)**: Firebase Unity SDK 14.2.0(.tgz, `LocalPackages/`, 커밋 안 함)을 넣고 Android 프로필의 계정을 `firebase`, 분석에 `firebase`를 더해 테스트 앱을 BlueStacks에서 확인했다. 초기화, 익명 로그인(앱을 다시 켜도 같은 uid), `stage_cleared` 업로드(logcat `FA-SVC`). AdMob, Yandex, Unity IAP와 Gradle 충돌 없음. 찾은 것: `google-services.json`에 Player Settings 기본 패키지 이름이 없으면(테스트 앱 이름만 있으면) batchmode에서 Firebase 설정이 경고 없이 빠진다 → 두 앱을 등록한 파일을 쓴다(매뉴얼). Firebase가 만드는 Gradle 템플릿은 SDK 없는 클론을 깨므로 커밋하지 않는다. 확인 뒤 Android 프로필은 `fake`로 되돌렸다(SDK 없는 CI와 로비의 데모 계정 전환이 `fake`를 쓴다).
+- 남은 것: GitHub Pages 첫 배포, Steam 프로필과 테스트 씬 연결, 실제 오버레이 확인, 휴대폰 광고 확인, v0.1.0 태그와 10.3 업그레이드 확인, Jenkins 실행 확인.
 
 **줄일 때 순서:** 저장(6.5) → 광고 제공사 실제 표시 확인을 AdMob 하나로(Yandex는 빌드까지, 여러 제공사 조합은 fake 테스트로) → Adjust 실제 전송(매핑 테스트만 남김) → Steam 결제 흉내 → Jenkins 릴리스 자동화(빌드까지만). 공통 패키지의 등록과 조합, 코어 대기열, 카테고리 분리, WebGL, Steam 로그인은 줄이지 않는다.
 

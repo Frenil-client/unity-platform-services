@@ -1,6 +1,6 @@
 # Firebase 웹 (`firebase-web`, 계정과 분석)
 
-> 상태: 브리지가 WebGL 빌드에 링크되고, 설정 파일이 없을 때 `firebase-web`만 빠지고 나머지 제공사가 동작하는 것을 확인함 (2026-11-24, Unity 6000.3.9f1). Firebase 웹 앱 설정을 넣은 로그인과 이벤트는 `[미검증]`.
+> 상태: 검증함 (2026-11-25, Unity 6000.3.9f1, Firebase JS 10.14.1). 로컬 웹 서버에서 초기화(`analytics True`), 익명 로그인(uid 28자, 브라우저 IndexedDB에 기억), 분석 이벤트 전송을 오류 없이 확인했다. GA4 DebugView 표시와 GitHub Pages 도메인은 아직 보지 않았다. 설정 파일이 없을 때 `firebase-web`만 빠지고 나머지 제공사가 동작하는 것도 확인함 (2026-11-24).
 
 WebGL에서 Firebase JS SDK(compat)로 익명 로그인(계정 `firebase-web`)과 GA4 이벤트(분석 `firebase-web`)를 한다. 두 제공사는 공통 패키지의 `Vendors/FirebaseWeb`(`FirebaseWeb.jslib`, `FirebaseWebBridge`)을 같이 쓴다. 분석 패키지의 매뉴얼도 이 문서다.
 
@@ -41,7 +41,7 @@ WebGL 프로필(`Assets/PlatformServices/Profiles/WebGL.asset`)에서:
 - 분석: `local-log`와 `firebase-web`이 들어 있다. 설정 파일이 없으면 `firebase-web`만 초기화에 실패하고 나머지는 계속 보낸다.
 - 계정: 기본은 `fake`다. 설정 파일을 넣었으면 `firebase-web`으로 바꾼다(계정은 단일 제공사).
 
-## 동작 확인 `[미검증]`
+## 동작 확인 (검증함 2026-11-25, 5번 DebugView는 `[미검증]`)
 
 1. 설정 파일을 넣고 WebGL로 테스트 앱을 빌드한다: `Unity -batchmode -buildTarget WebGL -executeMethod ProjectBuild.Editor.AppBuild.Player -app platform-test`.
 2. `Builds/WebGL/PlatformTest`를 로컬 웹 서버로 연다(예: `python -m http.server`). `file://`로는 열리지 않는다.
@@ -60,6 +60,7 @@ WebGL 프로필(`Assets/PlatformServices/Profiles/WebGL.asset`)에서:
 |---|---|---|
 | `FIREBASE_WEB_CONFIG` | 설정 파일이 없거나 JSON이 아니다 | 위 2번. 키 이름과 값에 따옴표가 있어야 한다 |
 | `FIREBASE_WEB_LOAD` | CDN 스크립트를 받지 못했다(오프라인, 차단 확장) | 네트워크와 광고 차단 확장을 본다 |
+| `auth/configuration-not-found` (`signUp` 400 `CONFIGURATION_NOT_FOUND`) | 콘솔에서 Authentication을 한 번도 시작하지 않았다 | Authentication ▸ 시작하기를 누른 뒤 위 3번 |
 | `auth/operation-not-allowed` | 익명 로그인을 켜지 않았다 | 위 3번 |
 | `auth/unauthorized-domain` | 승인된 도메인에 없다 | 위 3번 |
 | `auth/network-request-failed` (Network) | 네트워크 없음 | 서비스가 오프라인 이어 쓰기를 한다(6.1) |

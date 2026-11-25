@@ -25,7 +25,7 @@ MonoBehaviour:
       settings: {fileID: 0}
   - categoryId: auth
     providers:
-    - providerId: fake
+    - providerId: firebase-web
       settings: {fileID: 0}
   - categoryId: analytics
     providers:

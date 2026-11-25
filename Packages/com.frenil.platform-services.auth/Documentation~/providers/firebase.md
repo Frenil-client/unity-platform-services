@@ -1,6 +1,6 @@
 # Firebase 계정 (`firebase`)
 
-> 상태: `[미검증]`. 어댑터 코드만 있다. Firebase 프로젝트와 SDK를 연결해 확인하면 SDK 버전과 날짜를 적는다.
+> 상태: 검증함 (2026-11-25, Unity 6000.3.9f1, Firebase Unity SDK 14.2.0 .tgz, BlueStacks Android 9). 익명 로그인(uid 28자, 앱을 다시 켜도 같은 uid). AdMob 25.5.0, Yandex 8.6.0, Unity IAP와 Gradle 충돌 없음.
 
 Firebase Authentication의 익명 로그인으로 게임 계정을 만든다. 분석(`analytics/firebase`)과 같은 Firebase 초기화(`Frenil.PlatformServices.Vendors.Firebase`)를 쓴다.
 
@@ -29,14 +29,16 @@ Firebase Unity SDK는 UPM 패키지(.tgz)로 설치한다. `.unitypackage`로 �
 ## 프로젝트 설정
 
 - Firebase 에디터 도구가 `google-services.json`으로 `Assets/Plugins/Android/FirebaseApp.androidlib`과 `Assets/StreamingAssets/google-services-desktop.json`을 만든다. 둘 다 생성물이라 커밋하지 않는다.
-- Android 해석: External Dependency Manager ▸ Android Resolver ▸ Force Resolve. AdMob, Yandex, Unity IAP와 Gradle 충돌이 없는지 본다 `[확인]`.
+- Android 해석: External Dependency Manager ▸ Android Resolver ▸ Force Resolve. AdMob, Yandex, Unity IAP와 Gradle 충돌은 없었다(14.2.0). EDM이 `Assets/Plugins/Android/`에 `mainTemplate.gradle`, `settingsTemplate.gradle`, `gradleTemplate.properties`와 `Assets/GeneratedLocalRepo/`를 만든다. Firebase 의존성이 들어 있어 SDK가 없는 클론과 CI를 깨뜨리므로 커밋하지 않는다.
+- `google-services.json`에는 **Player Settings의 기본 패키지 이름이 들어 있어야 한다.** 테스트 앱은 빌드 동안만 `.platformtest`를 붙이므로(`AppBuild`), 콘솔에 두 패키지를 모두 등록하고 둘 다 든 파일을 받는다. 기본 이름이 없으면 에디터 도구가 batchmode에서 경고 없이 `FirebaseApp.androidlib`을 만들지 않고, 앱은 `FIREBASE_INIT`(`Failed to read Firebase options`)로 실패한다.
+- SDK보다 `google-services.json`을 먼저 넣었다면 파일을 다시 저장해(수정 시각 갱신) 다시 임포트되게 한다.
 
 ## 활성화
 
 1. 설정 창에서 Firebase 계정이 **설치됨**인지 본다(심볼 `PS_SDK_FIREBASE_APP`, `PS_SDK_FIREBASE_AUTH`).
 2. Android 프로필의 계정 제공사를 `firebase`로 바꾼다.
 
-## 동작 확인 `[미검증]`
+## 동작 확인 (검증함 2026-11-25)
 
 1. Android 기기(또는 BlueStacks)에 개발 빌드를 설치하고 실행한다.
 2. logcat에 `Firebase initialized (project <프로젝트 ID>)`, 계정 창 ▸ 로그인 결과에 Firebase uid(28자)와 `anonymous`.
