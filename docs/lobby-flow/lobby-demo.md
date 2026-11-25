@@ -1,6 +1,6 @@
 # Lobby Flow: 게임에 적용했을 때
 
-[← README](../../README.md) · [테스트 씬](../platform-services/test-scene.md) · [Lobby Flow 콘텐츠 업데이트](content-update.md)
+[← README](../../README.md) · [테스트 씬](../platform-services/test-scene.md) · [Lobby Flow 콘텐츠 업데이트](content-update.md) · [카테고리 사용법](../platform-services/usage/README.md)
 
 Lobby Flow는 플랫폼 서비스를 **실제 게임처럼 붙였을 때 어떻게 동작하는지** 보여 주는 데모 게임입니다. 테스트 씬이 카테고리를 하나씩 떼어 실패 상황을 재현한다면, 로비는 일곱 카테고리를 한 게임의 흐름 안에서 함께 씁니다. 플레이어는 로그인하고, 광고를 보고 보석을 받고, 상점에서 사고, 업적을 달성하고, 챕터 콘텐츠를 받아 들어갑니다.
 

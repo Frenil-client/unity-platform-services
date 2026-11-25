@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1190" viewBox="0 0 1080 1190" role="img" aria-labelledby="title desc">
+<title id="title">저장 사용</title><desc id="desc">로드 결과를 게임에 적용한 뒤 저장을 허용합니다.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#667783"/></marker></defs>
+<rect width="100%" height="100%" fill="#fff"/>
+<g font-family="Malgun Gothic, Noto Sans KR, sans-serif">
+<text x="48" y="60" font-size="28" font-weight="700" fill="#18252e">저장 사용</text>
+<text x="48" y="96" font-size="15" fill="#52616b">로드 결과를 게임에 적용한 뒤 저장을 허용합니다.</text>
+<path d="M48 122 H1032" stroke="#d9e0e5"/>
+<path d="M 308 254 L 308 294" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 308 390 L 308 430" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 308 526 L 308 566" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="320" y="551" font-size="13" fill="#52616b" stroke="#fff" stroke-width="5" paint-order="stroke">예</text>
+<path d="M 568 478 L 696 478" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="622" y="466" font-size="13" fill="#52616b" stroke="#fff" stroke-width="5" paint-order="stroke">아니오</text>
+<path d="M 308 662 L 308 702" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 308 798 L 308 838" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 308 934 L 308 974" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="320" y="959" font-size="13" fill="#52616b" stroke="#fff" stroke-width="5" paint-order="stroke">예</text>
+<path d="M 568 886 L 696 886" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="622" y="874" font-size="13" fill="#52616b" stroke="#fff" stroke-width="5" paint-order="stroke">아니오</text>
+<rect x="48" y="158" width="520" height="96" rx="6" fill="#edf5f5" stroke="#578589" stroke-width="1.2"/>
+<text x="308.0" y="199.0" text-anchor="middle" font-size="16" fill="#23343f">Configure(SaveFormat) · 마이그레이션 등록</text>
+<text x="308.0" y="223.0" text-anchor="middle" font-size="16" fill="#23343f">ConflictHandler 연결 후 초기화</text>
+<rect x="48" y="294" width="520" height="96" rx="6" fill="#edf5f5" stroke="#578589" stroke-width="1.2"/>
+<text x="308.0" y="335.0" text-anchor="middle" font-size="16" fill="#23343f">로그인 후 LoadAsync(slot)</text>
+<text x="308.0" y="359.0" text-anchor="middle" font-size="16" fill="#23343f">충돌 시 사용자 선택을 받아 처리</text>
+<polygon points="308.0,430 568,478.0 308.0,526 48,478.0" fill="#fff" stroke="#a7b2ba" stroke-width="1.2"/>
+<text x="308.0" y="483.0" text-anchor="middle" font-size="16" fill="#23343f">로드 성공인가?</text>
+<rect x="48" y="566" width="520" height="96" rx="6" fill="#edf5f5" stroke="#578589" stroke-width="1.2"/>
+<text x="308.0" y="607.0" text-anchor="middle" font-size="16" fill="#23343f">Value == null이면 새 게임</text>
+<text x="308.0" y="631.0" text-anchor="middle" font-size="16" fill="#23343f">그 외 Payload를 파싱해 게임 상태에 적용</text>
+<rect x="48" y="702" width="520" height="96" rx="6" fill="#edf5f5" stroke="#578589" stroke-width="1.2"/>
+<text x="308.0" y="755.0" text-anchor="middle" font-size="16" fill="#23343f">진행 변경 시 SaveAsync(slot, payload)</text>
+<polygon points="308.0,838 568,886.0 308.0,934 48,886.0" fill="#fff" stroke="#a7b2ba" stroke-width="1.2"/>
+<text x="308.0" y="891.0" text-anchor="middle" font-size="16" fill="#23343f">저장 성공인가?</text>
+<rect x="48" y="974" width="520" height="96" rx="6" fill="#f4f6f7" stroke="#a7b2ba" stroke-width="1.2"/>
+<text x="308.0" y="1015.0" text-anchor="middle" font-size="16" fill="#23343f">로컬 저장 완료 표시</text>
+<text x="308.0" y="1039.0" text-anchor="middle" font-size="16" fill="#23343f">필요 시 SyncAsync()로 업로드 재시도</text>
+<rect x="696" y="430" width="336" height="96" rx="6" fill="#f4f6f7" stroke="#a7b2ba" stroke-width="1.2"/>
+<text x="864.0" y="459.0" text-anchor="middle" font-size="16" fill="#23343f">로드 실패</text>
+<text x="864.0" y="483.0" text-anchor="middle" font-size="16" fill="#23343f">오류 안내 · 재시도</text>
+<text x="864.0" y="507.0" text-anchor="middle" font-size="16" fill="#23343f">기본값으로 덮어쓰지 않음</text>
+<rect x="696" y="838" width="336" height="96" rx="6" fill="#f4f6f7" stroke="#a7b2ba" stroke-width="1.2"/>
+<text x="864.0" y="867.0" text-anchor="middle" font-size="16" fill="#23343f">SAVE_CONFLICT</text>
+<text x="864.0" y="891.0" text-anchor="middle" font-size="16" fill="#23343f">다시 LoadAsync → 상태 적용</text>
+<text x="864.0" y="915.0" text-anchor="middle" font-size="16" fill="#23343f">그 외 오류는 저장 실패 안내</text>
+<text x="48" y="1125" font-size="13" fill="#52616b">계정이 바뀌면 기존 진행을 비우고 새 사용자의 저장을 로드합니다. 업로드 대기는 로컬 저장 실패와 구분하며 SlotChanged 구독은 소유자가 해제합니다.</text>
+</g></svg>

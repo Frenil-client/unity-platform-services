@@ -1,6 +1,6 @@
 # Lobby Flow: 콘텐츠 업데이트와 리소스 수명
 
-[← README](../../README.md) · [Lobby Flow 플랫폼 기능](lobby-demo.md) · [테스트 씬](../platform-services/test-scene.md)
+[← README](../../README.md) · [Lobby Flow 플랫폼 기능](lobby-demo.md) · [테스트 씬](../platform-services/test-scene.md) · [카테고리 사용법](../platform-services/usage/README.md)
 
 로비 데모의 Addressables 원격 콘텐츠를 겨울 v1에서 봄 v2로 앱 업데이트 없이 바꾸고, 비동기 로딩의 리소스 수명을 계측한 기록이다. 실행 중 패치와 리소스 로드는 플랫폼 서비스의 리소스 카테고리(`content`)를 쓴다.
 

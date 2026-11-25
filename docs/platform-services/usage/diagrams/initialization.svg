@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1190" viewBox="0 0 1080 1190" role="img" aria-labelledby="title desc">
+<title id="title">공통 초기화</title><desc id="desc">부팅 담당 객체가 설정과 구독을 소유합니다.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#667783"/></marker></defs>
+<rect width="100%" height="100%" fill="#fff"/>
+<g font-family="Malgun Gothic, Noto Sans KR, sans-serif">
+<text x="48" y="60" font-size="28" font-weight="700" fill="#18252e">공통 초기화</text>
+<text x="48" y="96" font-size="15" fill="#52616b">부팅 담당 객체가 설정과 구독을 소유합니다.</text>
+<path d="M48 122 H1032" stroke="#d9e0e5"/>
+<path d="M 308 254 L 308 294" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 308 390 L 308 430" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 308 526 L 308 566" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 308 662 L 308 702" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 568 614 L 696 614" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="622" y="602" font-size="13" fill="#52616b" stroke="#fff" stroke-width="5" paint-order="stroke">내부</text>
+<path d="M 308 798 L 308 838" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="320" y="823" font-size="13" fill="#52616b" stroke="#fff" stroke-width="5" paint-order="stroke">예</text>
+<path d="M 568 750 L 696 750" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="622" y="738" font-size="13" fill="#52616b" stroke="#fff" stroke-width="5" paint-order="stroke">아니오</text>
+<path d="M 308 934 L 308 974" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="48" y="158" width="520" height="96" rx="6" fill="#edf5f5" stroke="#578589" stroke-width="1.2"/>
+<text x="308.0" y="199.0" text-anchor="middle" font-size="16" fill="#23343f">PlatformX.Configure(...)</text>
+<text x="308.0" y="223.0" text-anchor="middle" font-size="16" fill="#23343f">서버 · 스키마 · 저장 형식 · 업적 정의 연결</text>
+<rect x="48" y="294" width="520" height="96" rx="6" fill="#edf5f5" stroke="#578589" stroke-width="1.2"/>
+<text x="308.0" y="335.0" text-anchor="middle" font-size="16" fill="#23343f">서비스 참조 보관 · 이벤트 구독</text>
+<text x="308.0" y="359.0" text-anchor="middle" font-size="16" fill="#23343f">UserChanged / Granted / Unlocked</text>
+<rect x="48" y="430" width="520" height="96" rx="6" fill="#edf5f5" stroke="#578589" stroke-width="1.2"/>
+<text x="308.0" y="471.0" text-anchor="middle" font-size="16" fill="#23343f">분석 동의 확인 및 SetConsent(...)</text>
+<text x="308.0" y="495.0" text-anchor="middle" font-size="16" fill="#23343f">Configure 이후, 초기화 이전</text>
+<rect x="48" y="566" width="520" height="96" rx="6" fill="#edf5f5" stroke="#578589" stroke-width="1.2"/>
+<text x="308.0" y="619.0" text-anchor="middle" font-size="16" fill="#23343f">await PlatformServices.InitializeAsync()</text>
+<polygon points="308.0,702 568,750.0 308.0,798 48,750.0" fill="#fff" stroke="#a7b2ba" stroke-width="1.2"/>
+<text x="308.0" y="743.0" text-anchor="middle" font-size="16" fill="#23343f">필수 서비스가 사용 가능한가?</text>
+<text x="308.0" y="767.0" text-anchor="middle" font-size="16" fill="#23343f">IsSupported / State / 로그인 상태</text>
+<rect x="48" y="838" width="520" height="96" rx="6" fill="#edf5f5" stroke="#578589" stroke-width="1.2"/>
+<text x="308.0" y="879.0" text-anchor="middle" font-size="16" fill="#23343f">사용자 데이터 로드 · 게임 진입</text>
+<text x="308.0" y="903.0" text-anchor="middle" font-size="16" fill="#23343f">선택 기능은 상태에 맞춰 UI 구성</text>
+<rect x="696" y="702" width="336" height="96" rx="6" fill="#f4f6f7" stroke="#a7b2ba" stroke-width="1.2"/>
+<text x="864.0" y="743.0" text-anchor="middle" font-size="16" fill="#23343f">필수 기능 실패</text>
+<text x="864.0" y="767.0" text-anchor="middle" font-size="16" fill="#23343f">오류 안내 · 초기화 또는 로그인 재시도</text>
+<rect x="696" y="566" width="336" height="96" rx="6" fill="#f4f6f7" stroke="#a7b2ba" stroke-width="1.2"/>
+<text x="864.0" y="595.0" text-anchor="middle" font-size="16" fill="#23343f">패키지 자동 처리</text>
+<text x="864.0" y="619.0" text-anchor="middle" font-size="16" fill="#23343f">공유 SDK → 계정 → 나머지 서비스</text>
+<text x="864.0" y="643.0" text-anchor="middle" font-size="16" fill="#23343f">복구 작업은 백그라운드로 시작</text>
+<rect x="48" y="974" width="520" height="96" rx="6" fill="#f4f6f7" stroke="#a7b2ba" stroke-width="1.2"/>
+<text x="308.0" y="1015.0" text-anchor="middle" font-size="16" fill="#23343f">소유 객체 종료 시 구독 해제</text>
+<text x="308.0" y="1039.0" text-anchor="middle" font-size="16" fill="#23343f">화면별 리소스는 화면 종료 시 반환</text>
+<text x="48" y="1125" font-size="13" fill="#52616b">InitializeAsync 완료는 미지급 복구 완료를 보장하지 않습니다. 명시적 프로필로 재구성하면 서비스 참조와 구독도 다시 연결합니다.</text>
+</g></svg>

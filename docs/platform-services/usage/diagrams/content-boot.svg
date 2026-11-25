@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1054" viewBox="0 0 1080 1054" role="img" aria-labelledby="title desc">
+<title id="title">시작 콘텐츠 패치</title><desc id="desc">로그인 전에도 리소스 서비스를 먼저 사용할 수 있습니다.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#667783"/></marker></defs>
+<rect width="100%" height="100%" fill="#fff"/>
+<g font-family="Malgun Gothic, Noto Sans KR, sans-serif">
+<text x="48" y="60" font-size="28" font-weight="700" fill="#18252e">시작 콘텐츠 패치</text>
+<text x="48" y="96" font-size="15" fill="#52616b">로그인 전에도 리소스 서비스를 먼저 사용할 수 있습니다.</text>
+<path d="M48 122 H1032" stroke="#d9e0e5"/>
+<path d="M 308 254 L 308 294" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 308 390 L 308 430" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="320" y="415" font-size="13" fill="#52616b" stroke="#fff" stroke-width="5" paint-order="stroke">예</text>
+<path d="M 568 342 L 696 342" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="622" y="330" font-size="13" fill="#52616b" stroke="#fff" stroke-width="5" paint-order="stroke">아니오</text>
+<path d="M 308 526 L 308 566" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="320" y="551" font-size="13" fill="#52616b" stroke="#fff" stroke-width="5" paint-order="stroke">예</text>
+<path d="M 568 478 L 696 478" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="622" y="466" font-size="13" fill="#52616b" stroke="#fff" stroke-width="5" paint-order="stroke">아니오</text>
+<path d="M 308 662 L 308 702" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="320" y="687" font-size="13" fill="#52616b" stroke="#fff" stroke-width="5" paint-order="stroke">동의</text>
+<path d="M 308 798 L 308 838" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="320" y="823" font-size="13" fill="#52616b" stroke="#fff" stroke-width="5" paint-order="stroke">예</text>
+<path d="M 568 750 L 696 750" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="622" y="738" font-size="13" fill="#52616b" stroke="#fff" stroke-width="5" paint-order="stroke">아니오</text>
+<rect x="48" y="158" width="520" height="96" rx="6" fill="#edf5f5" stroke="#578589" stroke-width="1.2"/>
+<text x="308.0" y="199.0" text-anchor="middle" font-size="16" fill="#23343f">PlatformContent.Configure(bootLabel)</text>
+<text x="308.0" y="223.0" text-anchor="middle" font-size="16" fill="#23343f">Boot 화면: CheckAsync()</text>
+<polygon points="308.0,294 568,342.0 308.0,390 48,342.0" fill="#fff" stroke="#a7b2ba" stroke-width="1.2"/>
+<text x="308.0" y="347.0" text-anchor="middle" font-size="16" fill="#23343f">확인 성공인가?</text>
+<polygon points="308.0,430 568,478.0 308.0,526 48,478.0" fill="#fff" stroke="#a7b2ba" stroke-width="1.2"/>
+<text x="308.0" y="483.0" text-anchor="middle" font-size="16" fill="#23343f">HasUpdate인가?</text>
+<rect x="48" y="566" width="520" height="96" rx="6" fill="#edf5f5" stroke="#578589" stroke-width="1.2"/>
+<text x="308.0" y="607.0" text-anchor="middle" font-size="16" fill="#23343f">다운로드 크기 안내 · 사용자 확인</text>
+<text x="308.0" y="631.0" text-anchor="middle" font-size="16" fill="#23343f">DownloadAsync(BootLabel, progress)</text>
+<polygon points="308.0,702 568,750.0 308.0,798 48,750.0" fill="#fff" stroke="#a7b2ba" stroke-width="1.2"/>
+<text x="308.0" y="755.0" text-anchor="middle" font-size="16" fill="#23343f">다운로드 성공인가?</text>
+<rect x="48" y="838" width="520" height="96" rx="6" fill="#f4f6f7" stroke="#a7b2ba" stroke-width="1.2"/>
+<text x="308.0" y="879.0" text-anchor="middle" font-size="16" fill="#23343f">시작 콘텐츠 준비 완료</text>
+<text x="308.0" y="903.0" text-anchor="middle" font-size="16" fill="#23343f">로그인 또는 다음 부팅 단계로 진행</text>
+<rect x="696" y="294" width="336" height="96" rx="6" fill="#f4f6f7" stroke="#a7b2ba" stroke-width="1.2"/>
+<text x="864.0" y="323.0" text-anchor="middle" font-size="16" fill="#23343f">Network일 때 HasCachedAsync()</text>
+<text x="864.0" y="347.0" text-anchor="middle" font-size="16" fill="#23343f">캐시 있음: 오프라인 시작</text>
+<text x="864.0" y="371.0" text-anchor="middle" font-size="16" fill="#23343f">캐시 없음 / 기타 오류: 안내 후 재시도</text>
+<rect x="696" y="430" width="336" height="96" rx="6" fill="#f4f6f7" stroke="#a7b2ba" stroke-width="1.2"/>
+<text x="864.0" y="471.0" text-anchor="middle" font-size="16" fill="#23343f">업데이트 없음</text>
+<text x="864.0" y="495.0" text-anchor="middle" font-size="16" fill="#23343f">다음 부팅 단계로 진행</text>
+<rect x="696" y="702" width="336" height="96" rx="6" fill="#f4f6f7" stroke="#a7b2ba" stroke-width="1.2"/>
+<text x="864.0" y="731.0" text-anchor="middle" font-size="16" fill="#23343f">실패: 다음 단계 진입 중단</text>
+<text x="864.0" y="755.0" text-anchor="middle" font-size="16" fill="#23343f">재시도 시 DownloadAsync 재호출</text>
+<text x="864.0" y="779.0" text-anchor="middle" font-size="16" fill="#23343f">취소: Boot 화면 유지</text>
+<text x="48" y="989" font-size="13" fill="#52616b">CheckAsync는 이 서비스의 초기화도 수행합니다. 다운로드 확인을 거절하면 화면을 유지합니다. 실패한 패치 뒤 리소스 로드를 강행하지 않습니다.</text>
+</g></svg>

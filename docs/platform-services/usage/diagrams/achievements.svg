@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1054" viewBox="0 0 1080 1054" role="img" aria-labelledby="title desc">
+<title id="title">업적 사용</title><desc id="desc">이벤트의 의미에 맞게 세 가지 기록 API 중 하나를 고릅니다.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#667783"/></marker></defs>
+<rect width="100%" height="100%" fill="#fff"/>
+<g font-family="Malgun Gothic, Noto Sans KR, sans-serif">
+<text x="48" y="60" font-size="28" font-weight="700" fill="#18252e">업적 사용</text>
+<text x="48" y="96" font-size="15" fill="#52616b">이벤트의 의미에 맞게 세 가지 기록 API 중 하나를 고릅니다.</text>
+<path d="M48 122 H1032" stroke="#d9e0e5"/>
+<path d="M 308 254 L 308 294" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 308 390 L 308 430" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 308 526 L 308 566" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="320" y="551" font-size="13" fill="#52616b" stroke="#fff" stroke-width="5" paint-order="stroke">API 선택</text>
+<path d="M 308 662 L 308 702" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 308 798 L 308 838" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 568 750 L 696 750" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="622" y="738" font-size="13" fill="#52616b" stroke="#fff" stroke-width="5" paint-order="stroke">미지원 / 실패</text>
+<rect x="48" y="158" width="520" height="96" rx="6" fill="#edf5f5" stroke="#578589" stroke-width="1.2"/>
+<text x="308.0" y="199.0" text-anchor="middle" font-size="16" fill="#23343f">Configure(AchievementDefinition[])</text>
+<text x="308.0" y="223.0" text-anchor="middle" font-size="16" fill="#23343f">Unlocked 구독 후 공통 초기화</text>
+<rect x="48" y="294" width="520" height="96" rx="6" fill="#edf5f5" stroke="#578589" stroke-width="1.2"/>
+<text x="308.0" y="335.0" text-anchor="middle" font-size="16" fill="#23343f">게임 이벤트 발생</text>
+<text x="308.0" y="359.0" text-anchor="middle" font-size="16" fill="#23343f">구매 성공 · 광고 지급 확인 · 전투 종료</text>
+<polygon points="308.0,430 568,478.0 308.0,526 48,478.0" fill="#fff" stroke="#a7b2ba" stroke-width="1.2"/>
+<text x="308.0" y="483.0" text-anchor="middle" font-size="16" fill="#23343f">기록하려는 값의 의미는?</text>
+<rect x="48" y="566" width="520" height="96" rx="6" fill="#edf5f5" stroke="#578589" stroke-width="1.2"/>
+<text x="308.0" y="595.0" text-anchor="middle" font-size="16" fill="#23343f">즉시 달성: UnlockAsync(id)</text>
+<text x="308.0" y="619.0" text-anchor="middle" font-size="16" fill="#23343f">증가량: IncrementAsync(id, delta)</text>
+<text x="308.0" y="643.0" text-anchor="middle" font-size="16" fill="#23343f">누적값: ReportProgressAsync(id, progress)</text>
+<rect x="48" y="702" width="520" height="96" rx="6" fill="#edf5f5" stroke="#578589" stroke-width="1.2"/>
+<text x="308.0" y="743.0" text-anchor="middle" font-size="16" fill="#23343f">호출 결과 확인 · All로 업적 목록 갱신</text>
+<text x="308.0" y="767.0" text-anchor="middle" font-size="16" fill="#23343f">Unlocked 수신 시 달성 알림</text>
+<rect x="48" y="838" width="520" height="96" rx="6" fill="#f4f6f7" stroke="#a7b2ba" stroke-width="1.2"/>
+<text x="308.0" y="879.0" text-anchor="middle" font-size="16" fill="#23343f">Pending이면 반영 대기 표시</text>
+<text x="308.0" y="903.0" text-anchor="middle" font-size="16" fill="#23343f">필요 시 SyncAsync() · 화면 구독 해제</text>
+<rect x="696" y="702" width="336" height="96" rx="6" fill="#f4f6f7" stroke="#a7b2ba" stroke-width="1.2"/>
+<text x="864.0" y="731.0" text-anchor="middle" font-size="16" fill="#23343f">IsSupported == false</text>
+<text x="864.0" y="755.0" text-anchor="middle" font-size="16" fill="#23343f">업적 UI 숨김 또는 비활성화</text>
+<text x="864.0" y="779.0" text-anchor="middle" font-size="16" fill="#23343f">실패 시 오류 내용 확인</text>
+<text x="48" y="989" font-size="13" fill="#52616b">서버 지급 확인 후 관련 업적을 기록합니다. 플랫폼 업적 동기화와 게임 자체 보상 지급은 별개입니다. ResetAllAsync는 개발 용도입니다.</text>
+</g></svg>

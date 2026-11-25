@@ -70,13 +70,17 @@ PlatformAnalytics.Configure(schema);
 await PlatformServices.InitializeAsync();      // 계정 → 자동 로그인 → 나머지 카테고리
 
 var shown = await PlatformAds.Service.ShowRewardedAsync("reward_daily");
-var claim = await PlatformAds.ClaimRewardAsync(shown.Value);           // 서버가 지급을 확인한 뒤에만 보상
+if (shown.IsSuccess && shown.Value.Outcome == AdShowOutcome.Completed)
+{
+    var claim = await PlatformAds.ClaimRewardAsync(shown.Value);       // 서버 지급 결과 확인
+}
 var bought = await PlatformPurchase.Service.PurchaseAsync("gem_100");  // 주문 → 결제 → 디스크 저장 → 지급 → 구매 확정
-await PlatformAchievements.Service.UnlockAsync("first_purchase");
+if (bought.IsSuccess)
+    await PlatformAchievements.Service.UnlockAsync("first_purchase");
 await PlatformCloudSave.Service.SaveAsync("main", json);
 ```
 
-계정, 광고 보상, 결제는 게임 서버 API를 연결해야 동작합니다(`IAuthBackend`, `IAdRewardBackend`, `IPurchaseBackend`). 붙이는 동안에는 `com.frenil.platform-services.testing`의 가짜 서버로 확인합니다. 설치부터 실행까지는 [공통 패키지 README](Packages/com.frenil.platform-services/README.md)와 [빈 프로젝트에 적용하기](docs/platform-services/quickstart-check.md)에, 제공사별 SDK 연결은 각 패키지의 `Documentation~/providers`에 있습니다.
+카테고리마다 호출 순서와 결과 분기는 [카테고리 사용법](docs/platform-services/usage/README.md)에 흐름도로 정리했습니다. 계정, 광고 보상, 결제는 게임 서버 API를 연결해야 동작합니다(`IAuthBackend`, `IAdRewardBackend`, `IPurchaseBackend`). 붙이는 동안에는 `com.frenil.platform-services.testing`의 가짜 서버로 확인합니다. 설치부터 실행까지는 [공통 패키지 README](Packages/com.frenil.platform-services/README.md)와 [빈 프로젝트에 적용하기](docs/platform-services/quickstart-check.md)에, 제공사별 SDK 연결은 각 패키지의 `Documentation~/providers`에 있습니다.
 
 ## 설계에서 정한 것
 
@@ -139,6 +143,7 @@ ci/, Jenkinsfile                          테스트, 조합 컴파일, 빌드, �
 
 | 문서 | 내용 |
 |---|---|
+| [카테고리 사용법](docs/platform-services/usage/README.md) | 공통 초기화와 카테고리 7개의 호출 흐름도, 결과 처리 |
 | [테스트 씬](docs/platform-services/test-scene.md) | 카테고리 창, 엣지케이스 시나리오, 실제 제공사로 빌드하기 |
 | [Lobby Flow 플랫폼 기능](docs/lobby-flow/lobby-demo.md) | 게임 흐름, 화면별 카테고리, 데모 서버, 출시라면 바뀌는 것 |
 | [Lobby Flow 콘텐츠 업데이트](docs/lobby-flow/content-update.md) | Addressables 겨울 v1 → 봄 v2, CCD 배포, 리소스 수명 계측 |

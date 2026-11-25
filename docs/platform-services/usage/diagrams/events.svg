@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1054" viewBox="0 0 1080 1054" role="img" aria-labelledby="title desc">
+<title id="title">공통 이벤트와 분석</title><desc id="desc">게임은 플랫폼 이벤트를 중복 전송하지 않습니다.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#667783"/></marker></defs>
+<rect width="100%" height="100%" fill="#fff"/>
+<g font-family="Malgun Gothic, Noto Sans KR, sans-serif">
+<text x="48" y="60" font-size="28" font-weight="700" fill="#18252e">공통 이벤트와 분석</text>
+<text x="48" y="96" font-size="15" fill="#52616b">게임은 플랫폼 이벤트를 중복 전송하지 않습니다.</text>
+<path d="M48 122 H1032" stroke="#d9e0e5"/>
+<path d="M 308 254 L 308 294" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 308 390 L 308 430" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 308 526 L 308 566" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 308 662 L 308 702" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 308 798 L 308 838" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 696 750 L 568 750" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="48" y="158" width="520" height="96" rx="6" fill="#edf5f5" stroke="#578589" stroke-width="1.2"/>
+<text x="308.0" y="199.0" text-anchor="middle" font-size="16" fill="#23343f">PlatformAnalytics.Configure(schema)</text>
+<text x="308.0" y="223.0" text-anchor="middle" font-size="16" fill="#23343f">schema.AddPlatformEvents() 포함</text>
+<rect x="48" y="294" width="520" height="96" rx="6" fill="#edf5f5" stroke="#578589" stroke-width="1.2"/>
+<text x="308.0" y="347.0" text-anchor="middle" font-size="16" fill="#23343f">분석 동의 설정 · 서비스 초기화</text>
+<rect x="48" y="430" width="520" height="96" rx="6" fill="#edf5f5" stroke="#578589" stroke-width="1.2"/>
+<text x="308.0" y="471.0" text-anchor="middle" font-size="16" fill="#23343f">게임이 카테고리 API 호출</text>
+<text x="308.0" y="495.0" text-anchor="middle" font-size="16" fill="#23343f">로그인 · 광고 보상 · 구매 · 업적 · 다운로드</text>
+<rect x="48" y="566" width="520" height="96" rx="6" fill="#f4f6f7" stroke="#a7b2ba" stroke-width="1.2"/>
+<text x="308.0" y="607.0" text-anchor="middle" font-size="16" fill="#23343f">패키지가 공통 이벤트 발행</text>
+<text x="308.0" y="631.0" text-anchor="middle" font-size="16" fill="#23343f">분석 초기화 전이면 대기열에 보관</text>
+<rect x="48" y="702" width="520" height="96" rx="6" fill="#f4f6f7" stroke="#a7b2ba" stroke-width="1.2"/>
+<text x="308.0" y="743.0" text-anchor="middle" font-size="16" fill="#23343f">동의 · 스키마 · 매핑 검사</text>
+<text x="308.0" y="767.0" text-anchor="middle" font-size="16" fill="#23343f">등록된 분석 제공사로 전송</text>
+<rect x="48" y="838" width="520" height="96" rx="6" fill="#f4f6f7" stroke="#a7b2ba" stroke-width="1.2"/>
+<text x="308.0" y="879.0" text-anchor="middle" font-size="16" fill="#23343f">Tracked 이벤트로 결과 확인</text>
+<text x="308.0" y="903.0" text-anchor="middle" font-size="16" fill="#23343f">디버그 UI가 닫히면 해당 구독 해제</text>
+<rect x="696" y="702" width="336" height="96" rx="6" fill="#edf5f5" stroke="#578589" stroke-width="1.2"/>
+<text x="864.0" y="743.0" text-anchor="middle" font-size="16" fill="#23343f">게임 고유 이벤트</text>
+<text x="864.0" y="767.0" text-anchor="middle" font-size="16" fill="#23343f">Track / TrackAsync로 직접 기록</text>
+<text x="48" y="989" font-size="13" fill="#52616b">login / ad_reward_granted / purchase_completed / achievement_unlocked / content_downloaded는 각 카테고리가 발행합니다.</text>
+</g></svg>

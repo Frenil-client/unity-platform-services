@@ -1,6 +1,6 @@
 # 테스트 씬: 카테고리별 기능과 실패 상황 재현
 
-[← README](../../README.md) · [Lobby Flow 플랫폼 기능](../lobby-flow/lobby-demo.md) · [Lobby Flow 콘텐츠 업데이트](../lobby-flow/content-update.md)
+[← README](../../README.md) · [Lobby Flow 플랫폼 기능](../lobby-flow/lobby-demo.md) · [Lobby Flow 콘텐츠 업데이트](../lobby-flow/content-update.md) · [카테고리 사용법](usage/README.md)
 
 테스트 씬은 게임이 아니라 **카테고리를 붙인 뒤 확인하는 도구**입니다. 설치한 카테고리마다 창이 하나씩 열리고, 창에서 기능을 직접 호출하거나 엣지케이스 시나리오를 골라 그 상황을 재현합니다. 시나리오는 fake 제공사, 가짜 서버, 시간 값을 바꿔 "응답 유실", "콜백 누락", "결제 직후 앱 종료" 같은 상황을 만듭니다.
 

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1190" viewBox="0 0 1080 1190" role="img" aria-labelledby="title desc">
+<title id="title">화면 리소스 수명</title><desc id="desc">화면이 핸들 묶음을 소유하고 닫힐 때 반환합니다.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#667783"/></marker></defs>
+<rect width="100%" height="100%" fill="#fff"/>
+<g font-family="Malgun Gothic, Noto Sans KR, sans-serif">
+<text x="48" y="60" font-size="28" font-weight="700" fill="#18252e">화면 리소스 수명</text>
+<text x="48" y="96" font-size="15" fill="#52616b">화면이 핸들 묶음을 소유하고 닫힐 때 반환합니다.</text>
+<path d="M48 122 H1032" stroke="#d9e0e5"/>
+<path d="M 308 254 L 308 294" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 308 390 L 308 430" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="320" y="415" font-size="13" fill="#52616b" stroke="#fff" stroke-width="5" paint-order="stroke">예</text>
+<path d="M 568 342 L 696 342" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="622" y="330" font-size="13" fill="#52616b" stroke="#fff" stroke-width="5" paint-order="stroke">아니오</text>
+<path d="M 308 526 L 308 566" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 308 662 L 308 702" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M 308 798 L 308 838" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="320" y="823" font-size="13" fill="#52616b" stroke="#fff" stroke-width="5" paint-order="stroke">예</text>
+<path d="M 568 750 L 696 750" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="622" y="738" font-size="13" fill="#52616b" stroke="#fff" stroke-width="5" paint-order="stroke">아니오</text>
+<path d="M 308 934 L 308 974" fill="none" stroke="#667783" stroke-width="1.5" marker-end="url(#arrow)"/>
+<rect x="48" y="158" width="520" height="96" rx="6" fill="#edf5f5" stroke="#578589" stroke-width="1.2"/>
+<text x="308.0" y="199.0" text-anchor="middle" font-size="16" fill="#23343f">입장 요청: GetDownloadSizeAsync(label)</text>
+<text x="308.0" y="223.0" text-anchor="middle" font-size="16" fill="#23343f">실패하면 입장 중단</text>
+<polygon points="308.0,294 568,342.0 308.0,390 48,342.0" fill="#fff" stroke="#a7b2ba" stroke-width="1.2"/>
+<text x="308.0" y="335.0" text-anchor="middle" font-size="16" fill="#23343f">필요한 다운로드가 완료됐는가?</text>
+<text x="308.0" y="359.0" text-anchor="middle" font-size="16" fill="#23343f">크기 &gt; 0이면 안내 후 DownloadAsync</text>
+<rect x="48" y="430" width="520" height="96" rx="6" fill="#edf5f5" stroke="#578589" stroke-width="1.2"/>
+<text x="308.0" y="471.0" text-anchor="middle" font-size="16" fill="#23343f">화면 필드에 assets 보관</text>
+<text x="308.0" y="495.0" text-anchor="middle" font-size="16" fill="#23343f">CreateHandleSet(화면 이름)</text>
+<rect x="48" y="566" width="520" height="96" rx="6" fill="#edf5f5" stroke="#578589" stroke-width="1.2"/>
+<text x="308.0" y="619.0" text-anchor="middle" font-size="16" fill="#23343f">await assets.LoadAsync&lt;T&gt;(address)</text>
+<polygon points="308.0,702 568,750.0 308.0,798 48,750.0" fill="#fff" stroke="#a7b2ba" stroke-width="1.2"/>
+<text x="308.0" y="755.0" text-anchor="middle" font-size="16" fill="#23343f">화면이 유효하고 결과가 null이 아닌가?</text>
+<rect x="48" y="838" width="520" height="96" rx="6" fill="#edf5f5" stroke="#578589" stroke-width="1.2"/>
+<text x="308.0" y="891.0" text-anchor="middle" font-size="16" fill="#23343f">UI에 리소스 적용 · 화면 사용</text>
+<rect x="48" y="974" width="520" height="96" rx="6" fill="#f4f6f7" stroke="#a7b2ba" stroke-width="1.2"/>
+<text x="308.0" y="1015.0" text-anchor="middle" font-size="16" fill="#23343f">화면 닫기: 사용 중인 UI / 인스턴스 정리</text>
+<text x="308.0" y="1039.0" text-anchor="middle" font-size="16" fill="#23343f">assets.Dispose() · 필드 참조 비우기</text>
+<rect x="696" y="294" width="336" height="96" rx="6" fill="#f4f6f7" stroke="#a7b2ba" stroke-width="1.2"/>
+<text x="864.0" y="335.0" text-anchor="middle" font-size="16" fill="#23343f">실패 / 다운로드 거절</text>
+<text x="864.0" y="359.0" text-anchor="middle" font-size="16" fill="#23343f">진입하지 않고 안내 · 재시도</text>
+<rect x="696" y="702" width="336" height="96" rx="6" fill="#f4f6f7" stroke="#a7b2ba" stroke-width="1.2"/>
+<text x="864.0" y="731.0" text-anchor="middle" font-size="16" fill="#23343f">null: 대체 UI 또는 적용 중단</text>
+<text x="864.0" y="755.0" text-anchor="middle" font-size="16" fill="#23343f">로드 중 화면 종료 시 Dispose</text>
+<text x="864.0" y="779.0" text-anchor="middle" font-size="16" fill="#23343f">늦게 도착한 핸들은 자동 반환</text>
+<text x="48" y="1125" font-size="13" fill="#52616b">메서드 종료와 화면 종료는 다릅니다. 화면용 핸들을 짧은 using 범위에 두지 않습니다. 직접 받은 ContentHandle&lt;T&gt;는 소유자가 Release()합니다.</text>
+</g></svg>
