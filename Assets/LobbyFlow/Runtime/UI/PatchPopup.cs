@@ -1,4 +1,4 @@
-using AddressablesDelivery.Patching;
+using Frenil.PlatformServices.Content;
 using TMPro;
 using UISystem;
 using UnityEngine;

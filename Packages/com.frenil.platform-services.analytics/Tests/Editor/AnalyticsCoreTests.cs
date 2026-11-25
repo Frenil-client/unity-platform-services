@@ -95,7 +95,7 @@ namespace Frenil.PlatformServices.Analytics.Tests
         {
             var schema = new AnalyticsSchema().AddPlatformEvents();
             var issues = MappingCheck.Check(schema, EventMapping.Table().Map("login", "t1"));
-            CollectionAssert.AreEquivalent(new[] { "ad_reward_granted", "purchase_completed", "achievement_unlocked" },
+            CollectionAssert.AreEquivalent(new[] { "ad_reward_granted", "purchase_completed", "achievement_unlocked", "content_downloaded" },
                 issues.Where(i => i.Kind == SchemaIssueKind.MissingMapping).Select(i => i.EventName));
         }
 

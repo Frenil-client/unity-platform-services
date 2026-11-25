@@ -22,6 +22,7 @@
 | 2026-11-24 | WebGL 빌드와 프로필, Firebase JS 브리지(`firebase-web`), Pages 배포 스크립트. 제공사 `AlwaysLinkAssembly`, Steam 어셈블리 Windows 조건. 13장 |
 | 2026-11-24 | M5 빈 프로젝트 Git 설치 확인, M6 조합 컴파일·태그 릴리스·알림 스크립트, Steam 제공사 셋(앱 480에서 검증), Firebase 계정·분석 어댑터(미검증). 13장 |
 | 2026-11-24 | 테스트 씬을 testing 패키지 샘플(`Samples~/PlatformServicesTest`)로 옮김. `PlatformServicesConfig.FallbackProfile` 추가. 4.5, 13장 |
+| 2026-11-25 | 리소스 카테고리(`content`, Addressables) 추가, 로비의 패치와 리소스 로드를 카테고리로 전환, Delivery 실행 코드 이전. 4.1, 4.2, 5.1, 5.3, 6.7, 13장 |
 
 이 문서는 계정, 분석, 광고, 결제, 저장, 업적 기능을 **카테고리 패키지**로 나누고, 각 카테고리 안에 AdMob, Yandex 같은 **제공사 어댑터**를 골라 붙이는 UPM 패키지 묶음의 범위, 구조, 동작 규칙, 배포 방식을 정의한다. 대상 플랫폼은 Android, Steam(Windows), WebGL이다. 최종 산출물은 게임 프로젝트가 Git URL로 필요한 카테고리만 설치하는 UPM 패키지, 제공사마다 SDK 설치부터 동작 확인까지 따라 할 수 있는 연결 매뉴얼, 그리고 그 패키지를 버전으로 고정해 쓰는 샘플 게임이다.
 
@@ -119,6 +120,7 @@
 | `com.frenil.platform-services.purchase` | 결제: `IPurchaseService`, 미지급 대기열, 결제 상태 전이, 웹 결제 폴링 정책 | 공통 |
 | `com.frenil.platform-services.cloudsave` | 저장: `ICloudSaveService`, 저장 형식 버전, 충돌 규칙 | 공통 |
 | `com.frenil.platform-services.achievements` | 업적: `IAchievementService` | 공통 |
+| `com.frenil.platform-services.content` | 리소스: `IContentService`, 원격 카탈로그 확인, 라벨 다운로드와 이어 받기, 리소스 로드와 반환, 보유 수 | 공통 |
 | `com.frenil.platform-services.testing` | `FakeBackend`, 시나리오 주입, 디버그 패널. 카테고리별 부분은 해당 카테고리 패키지가 설치돼 있을 때만 컴파일 | 공통 |
 
 - 광고 보상과 결제 지급은 서버 요청에 사용자 ID가 필요하다. 이를 위해 광고, 결제 패키지가 계정 패키지를 요구하지 않는다. 공통 패키지의 `IPlayerContext`에서 현재 사용자 ID를 읽는다. 계정 패키지가 설치돼 있으면 로그인 결과로 채우고, 없으면 게임 코드가 직접 채운다.
@@ -145,6 +147,7 @@
 | cloudsave | `local-file` | 전체 | 없음 |
 | cloudsave | `steam-cloud` | Windows | Steamworks.NET |
 | achievements | `steam` | Windows | Steamworks.NET |
+| content | `addressables` | 전체 | Addressables (`com.unity.addressables`) |
 
 - 구현하지 않고 매뉴얼에서 "같은 방법으로 붙인다"고만 설명하는 확장 예: auth `gpgs`, achievements `gpgs`, ads `ironsource`.
 
@@ -284,6 +287,7 @@ unity-platform-services/          Unity 프로젝트 (개발과 샘플을 겸함
 | `IPurchaseService` | purchase | 상품 목록, 구매, 미지급 복구, 구매 결과 이벤트 |
 | `ICloudSaveService` | cloudsave | 슬롯 저장과 불러오기, 저장 시각과 버전 |
 | `IAchievementService` | achievements | 업적 달성, 진행도, 목록 |
+| `IContentService` | content | 원격 카탈로그 확인, 라벨 크기와 다운로드, 받아 둔 리소스로 시작, 리소스 로드와 화면 단위 반환 |
 | `IPlayerContext` | 공통 | 현재 사용자 ID와 변경 이벤트. auth가 있으면 auth가 채우고, 없으면 게임이 채운다 |
 
 ### 5.2 결과와 오류
@@ -329,6 +333,7 @@ SDK 원문 오류 코드와 제공사 ID를 `Result`에 함께 담고 버리지 
 | purchase | 하나만 | 단일 | 스토어가 플랫폼에 묶인다 |
 | cloudsave | 하나만 | 단일 | 저장 원본이 둘이면 충돌 규칙이 복잡해져 허용하지 않는다 |
 | achievements | 하나만 | 단일 | 플랫폼 계정에 묶인다 |
+| content | 하나만 | 단일 | 리소스 시스템은 하나다 |
 
 **진입점**
 
@@ -340,11 +345,12 @@ SDK 원문 오류 코드와 제공사 ID를 `Result`에 함께 담고 버리지 
 카테고리는 자기 초기화 단계를 공통 패키지에 알린다. 진입점이 단계 순서대로 초기화하고, 설치되지 않은 카테고리는 건너뛴다. 게임 코드는 순서를 몰라도 된다.
 
 1. 수집 동의 확인
-2. 공유 SDK 초기화(Firebase, Steamworks)
+2. 공유 SDK 초기화(Firebase, Steamworks), content
 3. auth
 4. analytics, ads, purchase, cloudsave, achievements (병렬)
 5. purchase의 미지급 복구, ads의 보상 대기열 재요청
 
+- content는 2단계다. 시작 패치를 로그인보다 먼저 하는 게임을 위해 서비스 호출이 스스로 초기화를 먼저 확인한다. `PlatformServices.InitializeAsync` 전에 `PlatformContent.Service.CheckAsync`를 불러도 된다(이때 프로필로 모든 서비스가 만들어지지만 다른 카테고리의 설정은 늦게 읽으므로 상관없다, 2026-11-25).
 - 1단계(수집 동의)는 게임이 서비스 초기화 전에 묻는다. 분석 서비스는 초기화 전에도 저장된 동의를 읽고 쓴다(2026-11-23).
 - 3단계의 자동 로그인은 4단계의 분석보다 먼저 끝나므로, 공통 이벤트 통로는 기록자(분석)가 없는 동안 나간 이벤트를 최근 64개까지 쌓아 두고 분석이 준비되면 넘긴다. 분석이 설치되지 않았으면 오래된 것부터 버린다(2026-11-23).
 - 서비스는 Ready가 된 직후 한 번 `OnReady`를 받는다. 저장과 업적은 여기서 지난 실행의 업로드·반영 대기를 다시 보낸다.
@@ -367,7 +373,7 @@ SDK 원문 오류 코드와 제공사 ID를 `Result`에 함께 담고 버리지 
 
 **1. 플랫폼 화면 (카테고리 목록)**
 
-- 공통 패키지가 알고 있는 카테고리 6개(auth, analytics, ads, purchase, cloudsave, achievements)를 모두 보여 준다. 설치하지 않은 카테고리도 목록에 나온다.
+- 공통 패키지가 알고 있는 카테고리 7개(auth, analytics, ads, purchase, cloudsave, achievements, content)를 모두 보여 준다. 설치하지 않은 카테고리도 목록에 나온다.
 - 체크 표시는 해당 카테고리 패키지가 설치돼 있는지다.
 - 카테고리 버튼을 누르면:
   - 설치 안 됨 → 확인 창 뒤에 카테고리 패키지를 설치한다(`UnityEditor.PackageManager.Client.Add`). 주소는 지금 설치된 공통 패키지와 같은 저장소, 같은 태그에서 `path`만 바꿔 만든다. 그래서 공통 패키지와 카테고리 패키지의 버전이 어긋나지 않는다. 설치되면 카테고리의 공통 스크립트(서비스 인터페이스, 조합, 대기열)가 프로젝트에 들어온다.
@@ -670,6 +676,25 @@ analytics 패키지가 맡는다.
 | 계정 | 기록은 사용자별. 사용자가 바뀌면 그 사용자의 기록을 읽고 플랫폼 상태를 다시 받는다 |
 | 초기화(개발용) | 개발 빌드에서만 `ResetAllAsync` |
 
+### 6.7 리소스 (content)
+
+로비 데모의 Addressables 원격 콘텐츠 흐름(Boot 시작 패치, 챕터 들어갈 때 다운로드, 화면 단위 리소스 소유)을 카테고리로 옮겼다(2026-11-25). 빌드, CCD 업로드, CI는 에디터 도구 `com.frenil.addressables-delivery`가 계속 맡는다.
+
+| 플랫폼 | 제공사 | 규칙 |
+|---|---|---|
+| 전체 | `addressables` | 원격 카탈로그 확인과 갱신, 라벨 다운로드, 로드. 프로젝트에 적용(Delivery)이 시작 때 자동 카탈로그 갱신을 끈다 |
+| 에디터, 개발 | `fake` | 기본은 실제 Addressables 통과. 시나리오: 최신, 업데이트 있음, 오프라인(받아 둠, 첫 실행), 다운로드 끊김, 로드 실패와 지연 |
+
+| 상황 | 처리 |
+|---|---|
+| 시작 확인 | `CheckAsync`: 카탈로그 확인과 갱신 → 시작 라벨(`PlatformContent.Configure`)의 남은 크기. 서버에 닿지 않으면 Network |
+| 오프라인 시작 | `HasCachedAsync`: 시작 라벨을 다 받아 두었으면 true. 게임은 "저장된 콘텐츠로 시작"으로 들어간다 |
+| 다운로드 | 진행률은 받은 바이트 기준. 끊기면 Network이고 다시 부르면 받은 번들은 건너뛴다. 끝까지 받으면 `Downloaded`와 공통 이벤트 `content_downloaded`(label, provider, bytes) |
+| CCD 배지 | 카탈로그 확인 앞뒤를 `IContentCatalogGuard`로 감싼다. 확인이 실패하면 받아 둔 카탈로그에 맞게 되돌린다 |
+| 로드와 반환 | `LoadAsync<T>`는 핸들 하나(Release 한 번). `CreateHandleSet(owner)`는 화면 하나의 묶음(Dispose 한 번). 반환된 뒤 도착한 결과는 바로 반환하고 null |
+| 보유 수 | `ContentCounters`: 보유 리소스, 인스턴스, 누적 로드, 늦은 결과 반환. 반복 뒤 시작 값으로 돌아오는지 본다 |
+| 흉내 실패 | fake가 만든 실패는 `SdkCode == SIMULATED`. 실제 장애와 구분해 기록한다 |
+
 ---
 
 ## 7. 가짜 구현과 시나리오
@@ -950,6 +975,11 @@ analytics 패키지가 맡는다.
   - 확인(빈 프로젝트, PlayMode): 광고 + UISystem만 → 광고 버튼만 켜짐, 나머지 다섯 "미설치", 광고 창 열림, 경고 없음. 계정, 결제 추가 → 세 버튼 켜짐. 전부 추가 → 여섯 창 모두 열림. 개발 프로젝트 EditMode 296개 통과. 메뉴 설치는 Git 설치 프로젝트에서 확인하지 않았다.
   - 확인: 개발 프로젝트 EditMode 296개 통과(사본 포함 컴파일). 저장소 밖 빈 프로젝트에 여섯 카테고리, testing, UISystem을 설치하고 Package Manager API(`Sample.Import`)로 가져와 PlayMode 1개 통과: 샘플 프로필로 초기화, 자동 로그인, UI 부팅 설정 자동 생성, 여섯 카테고리 창 열림, 오류와 경고 없음.
   - 남은 것: 원격 Git 주소로 받아 Package Manager 화면에서 가져오기(사람이 직접).
+- **리소스 카테고리 (2026-11-25)**
+  - `com.frenil.platform-services.content`: 서비스(확인, 받아 둔 리소스로 시작, 라벨 크기와 다운로드, 캐시 지우기, 로드와 화면 단위 묶음), `addressables`와 `fake` 제공사, 공통 이벤트 `content_downloaded`, 설정 창, EditMode 11개. Delivery 패키지의 실행 코드(패치 서비스, 모의 패치, 핸들 묶음, 카운터, 용량 표시)를 옮기고 Delivery에는 CCD 주소와 에디터 도구만 남겼다(6.7).
+  - 로비: Boot 패치, 챕터 다운로드, 로비 화면 리소스, 데이터 로드, 미리보기 로드, 테스트 메뉴가 리소스 카테고리를 쓴다. CCD 배지는 `IContentCatalogGuard`. 프로필: Windows/Steam `fake`(기본 실제 통과), Android `addressables`, WebGL은 리소스 없음(테스트 앱이 원격 콘텐츠를 싣지 않는다).
+  - 테스트 씬: 리소스 창과 시나리오 9개. 조합 컴파일에 `content`(Addressables 없이), `content-addressables` 추가해 9개 통과. 그 과정에서 찾은 것: 공통 패키지의 WebGL Firebase 브리지가 `UnityWebRequest` 모듈을 쓰는데 의존성이 없어 빈 프로젝트 전체 조합이 컴파일되지 않았다 → `package.json`에 모듈 의존성. Addressables 제공사가 `AudioClip`을 직접 써 오디오 모듈 없는 프로젝트에서 오류 → 주 에셋으로 읽게 바꿈.
+  - 확인: EditMode 307개, 로비 PlayMode 9개, Boot 임시 PlayMode(카탈로그 확인, 데이터 4개 로드, 보유 수 0), 빈 프로젝트 샘플 PlayMode(리소스 창, 확인 24.0MB, 받기, 로드).
 - 남은 것: Firebase 프로젝트와 SDK 연결 뒤 확인(Android, 웹), GitHub Pages 첫 배포, Steam 프로필과 테스트 씬 연결, 실제 오버레이 확인, 휴대폰 광고 확인, v0.1.0 태그와 10.3 업그레이드 확인, Jenkins 실행 확인.
 
 **줄일 때 순서:** 저장(6.5) → 광고 제공사 실제 표시 확인을 AdMob 하나로(Yandex는 빌드까지, 여러 제공사 조합은 fake 테스트로) → Adjust 실제 전송(매핑 테스트만 남김) → Steam 결제 흉내 → Jenkins 릴리스 자동화(빌드까지만). 공통 패키지의 등록과 조합, 코어 대기열, 카테고리 분리, WebGL, Steam 로그인은 줄이지 않는다.

@@ -1,0 +1,28 @@
+{
+    "name": "Frenil.PlatformServices.Content.Tests.Editor",
+    "rootNamespace": "Frenil.PlatformServices.Content.Tests",
+    "references": [
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.Content.Core",
+        "Frenil.PlatformServices.Content",
+        "Frenil.PlatformServices.Content.Fake",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

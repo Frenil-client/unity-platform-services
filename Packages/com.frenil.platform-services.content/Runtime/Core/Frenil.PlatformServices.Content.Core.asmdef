@@ -1,0 +1,16 @@
+{
+    "name": "Frenil.PlatformServices.Content.Core",
+    "rootNamespace": "Frenil.PlatformServices.Content",
+    "references": [
+        "Frenil.PlatformServices.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

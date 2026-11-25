@@ -1,6 +1,6 @@
 # Frenil Platform Services (공통)
 
-플랫폼 기능 카테고리(계정, 분석, 광고, 결제, 저장, 업적)를 공통 인터페이스 뒤에 두는 패키지 묶음의 공통 패키지다. 이 패키지만으로는 기능이 없다. 필요한 카테고리 패키지를 함께 설치한다.
+플랫폼 기능 카테고리(계정, 분석, 광고, 결제, 저장, 업적, 리소스)를 공통 인터페이스 뒤에 두는 패키지 묶음의 공통 패키지다. 이 패키지만으로는 기능이 없다. 필요한 카테고리 패키지를 함께 설치한다.
 
 > 개발 중(0.x). 실결제 없음.
 
@@ -25,6 +25,7 @@ UPM의 `dependencies`에는 Git URL을 적을 수 없어, 카테고리 패키지
 | `com.frenil.platform-services.purchase` | `IPurchaseService` |
 | `com.frenil.platform-services.cloudsave` | `ICloudSaveService` |
 | `com.frenil.platform-services.achievements` | `IAchievementService` |
+| `com.frenil.platform-services.content` | `IContentService` (Addressables 원격 콘텐츠와 리소스 로드) |
 
 ## 사용
 

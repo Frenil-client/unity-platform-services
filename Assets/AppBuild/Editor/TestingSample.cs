@@ -65,6 +65,15 @@ namespace ProjectBuild.Editor
             Import();
         }
 
+        /// <summary>배치 모드에서 사본을 원본에 되돌리고 종료한다. <c>-executeMethod ProjectBuild.Editor.TestingSample.ExportAndExit</c></summary>
+        public static void ExportAndExit()
+        {
+            AssetDatabase.SaveAssets();
+            var changed = Mirror(ImportPath, SourcePath, ExportSkip);
+            Debug.Log($"{LogPrefix} {ImportPath} → {SourcePath}: 파일 {changed}개 바꿈");
+            EditorApplication.Exit(0);
+        }
+
         [MenuItem("Tools/Platform Services/테스트 샘플을 패키지에 되돌리기")]
         private static void ExportMenu()
         {

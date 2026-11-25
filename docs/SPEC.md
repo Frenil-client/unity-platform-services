@@ -4,8 +4,8 @@
 
 | 작업 | 다루는 것 | SPEC | 코드 |
 |---|---|---|---|
-| 플랫폼 서비스 | 계정, 광고, 결제 등 카테고리 패키지와 제공사(SDK) 어댑터, 3단 설정 창, 엣지케이스 테스트 씬 | [platform-services/SPEC.md](platform-services/SPEC.md) | `Packages/com.frenil.platform-services*` (테스트 씬은 testing 패키지 샘플) |
-| Lobby Flow | Boot → 패치 → 로비 → 챕터 데모 게임, Addressables 원격 콘텐츠(CCD), 리소스 수명, Jenkins 빌드와 업로드 | [lobby-flow/SPEC.md](lobby-flow/SPEC.md) | `Packages/com.frenil.addressables-delivery`, `Assets/LobbyFlow`, `Assets/LobbyFlowContent`, `Jenkinsfile`, `ci/` |
+| 플랫폼 서비스 | 계정, 광고, 결제, 리소스(Addressables) 등 카테고리 패키지와 제공사(SDK) 어댑터, 3단 설정 창, 엣지케이스 테스트 씬 | [platform-services/SPEC.md](platform-services/SPEC.md) | `Packages/com.frenil.platform-services*` (테스트 씬은 testing 패키지 샘플) |
+| Lobby Flow | Boot → 패치 → 로비 → 챕터 데모 게임, Addressables 원격 콘텐츠(CCD) 빌드와 배포, Jenkins 빌드와 업로드. 실행 중 패치와 리소스 로드는 플랫폼 서비스 리소스 카테고리를 쓴다 | [lobby-flow/SPEC.md](lobby-flow/SPEC.md) | `Packages/com.frenil.addressables-delivery`, `Assets/LobbyFlow`, `Assets/LobbyFlowContent`, `Jenkinsfile`, `ci/` |
 
 - Lobby Flow의 기록과 가이드는 `docs/lobby-flow/records`, `docs/lobby-flow/guides`에 있다. 기록 문서는 당시 저장소 이름(`unity-lobby-flow`)과 경로를 그대로 둔다.
 - 플랫폼 서비스의 SDK 연결 매뉴얼은 각 패키지의 `Documentation~`에 있다.
@@ -61,3 +61,19 @@ Lobby 본문   → 캐릭터 상세(살펴본 캐릭터 기록) · 코스튬 · 
 | Android 개발 빌드 | Addressables, AdMob, Yandex, Unity IAP를 함께 넣고 APK 빌드 성공(Gradle 충돌 없음). BlueStacks에서 실행 확인 |
 | 테스트 | EditMode 186개, PlayMode 18개(Jenkins #28, 새 저장소 `main`) |
 | UI 배율 | 테스트 씬 창은 이제 로비의 UIBootstrap(기준 1920×1080)으로 열린다. 이전 설정(1080×1920)과 둘 다 `matchWidthOrHeight` 0.5라 배율이 √(너비×높이 / (1920×1080))으로 같다 |
+
+## 리소스 카테고리로 합침 (2026-11-25)
+
+로비의 Addressables 실행 코드(시작 패치, 챕터 다운로드, 화면 단위 리소스 소유, 보유 수)가 플랫폼 서비스와 따로 놀던 것을 리소스 카테고리(`com.frenil.platform-services.content`)로 옮겼다. 이제 로비의 계정, 광고, 결제, 분석, 저장, 업적, 리소스가 같은 프로필, 같은 설정 창, 같은 테스트 씬, 같은 공통 이벤트 통로를 쓴다.
+
+| 전 | 후 |
+|---|---|
+| `LobbyServices.PatchService`가 테스트 메뉴 값으로 `AddressablesPatchService` / `SimulatedPatchService`를 골랐다 | 프로필의 `content` 제공사(`fake`는 기본 실제 Addressables 통과, Android는 `addressables`). 테스트 메뉴의 모의 패치 버튼은 `FakeContent` 시나리오를 바꾼다 |
+| 패치 실패는 `PatchNetworkException` 예외 | 다른 카테고리처럼 `Result`(Network, 흉내면 `SIMULATED`) |
+| `AssetHandleSet`, `ResourceCounters`(Delivery 패키지) | `ContentHandleSet`, `ContentCounters`. 미리보기 로더(`ContentPreviewAssetLoader`)와 데이터 로더도 서비스로 로드한다 |
+| 다운로드 완료는 로그만 | 공통 이벤트 `content_downloaded`. 로비 분석 스키마가 공통 이벤트를 포함하므로 따로 코드 없이 기록된다(Boot 패치는 수집 동의를 묻기 전이라 첫 실행에는 기록하지 않는다) |
+| CCD 배지는 패치 서비스 안에서 적용 | `IContentCatalogGuard`(로비의 `CcdBadgeGuard`)가 카탈로그 확인 앞뒤에 적용하고 되돌린다 |
+| 테스트 씬에 리소스 없음 | 리소스 창과 시나리오 9개(최신, 업데이트, 오프라인 두 가지, 끊김 뒤 이어 받기, 챕터 라벨, 로드 실패, 늦은 결과, 실제 통과) |
+
+- Addressables 콘텐츠와 빌드는 바꾸지 않았다. CCD 주소 클래스 이름(`LobbyFlow.Patching.CcdConfig`)도 그대로라 카탈로그 내용은 같다.
+- 확인: EditMode 307개 통과(리소스 11개, 용량 표시 테스트 이전), 로비 PlayMode 9개 통과(모의 패치 테스트는 리소스 패키지 테스트로 옮김), Boot 임시 PlayMode로 `fake` 통과 모드에서 카탈로그 확인과 데이터 4개 로드(보유 수 0으로 돌아옴) 확인. 빈 프로젝트에서 테스트 씬 리소스 창, 확인, 받기, 로드 확인.

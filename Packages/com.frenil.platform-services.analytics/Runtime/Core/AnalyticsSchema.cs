@@ -109,7 +109,7 @@ namespace Frenil.PlatformServices.Analytics
         }
 
         /// <summary>
-        /// 광고, 결제, 계정, 업적 패키지가 공통 이벤트 통로로 내보내는 이벤트(PlatformEvents.Names)를 더한다.
+        /// 광고, 결제, 계정, 업적, 리소스 패키지가 공통 이벤트 통로로 내보내는 이벤트(PlatformEvents.Names)를 더한다.
         /// 게임 스키마에 넣어 두면 분석이 그 결과를 따로 코드 없이 기록한다.
         /// </summary>
         public AnalyticsSchema AddPlatformEvents()
@@ -129,6 +129,10 @@ namespace Frenil.PlatformServices.Analytics
             Define("achievement_unlocked",
                 new ParamDefinition("achievement_id", ParamType.String, true),
                 new ParamDefinition("provider", ParamType.String, true));
+            Define("content_downloaded",
+                new ParamDefinition("label", ParamType.String, true),
+                new ParamDefinition("provider", ParamType.String, true),
+                new ParamDefinition("bytes", ParamType.Int));
             return this;
         }
 

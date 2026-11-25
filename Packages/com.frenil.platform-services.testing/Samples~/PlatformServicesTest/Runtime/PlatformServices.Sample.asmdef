@@ -29,7 +29,10 @@
         "Frenil.PlatformServices.CloudSave.Fake",
         "Frenil.PlatformServices.Achievements.Core",
         "Frenil.PlatformServices.Achievements",
-        "Frenil.PlatformServices.Achievements.Fake"
+        "Frenil.PlatformServices.Achievements.Fake",
+        "Frenil.PlatformServices.Content.Core",
+        "Frenil.PlatformServices.Content",
+        "Frenil.PlatformServices.Content.Fake"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
@@ -70,6 +73,11 @@
             "name": "com.frenil.platform-services.achievements",
             "expression": "",
             "define": "PS_SAMPLE_HAS_ACHIEVEMENTS"
+        },
+        {
+            "name": "com.frenil.platform-services.content",
+            "expression": "",
+            "define": "PS_SAMPLE_HAS_CONTENT"
         },
         {
             "name": "com.frenil.uisystem",

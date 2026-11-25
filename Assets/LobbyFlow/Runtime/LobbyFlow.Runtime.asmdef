@@ -23,6 +23,9 @@
         "Frenil.PlatformServices.CloudSave",
         "Frenil.PlatformServices.Achievements.Core",
         "Frenil.PlatformServices.Achievements",
+        "Frenil.PlatformServices.Content.Core",
+        "Frenil.PlatformServices.Content",
+        "Frenil.PlatformServices.Content.Fake",
         "Frenil.PlatformServices.Auth.Fake",
         "Frenil.PlatformServices.CloudSave.Fake"
     ],

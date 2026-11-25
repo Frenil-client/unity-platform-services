@@ -2,10 +2,13 @@
   "name": "com.frenil.platform-services",
   "version": "0.1.0",
   "displayName": "Frenil Platform Services",
-  "description": "Common layer for platform service categories (auth, analytics, ads, purchase, cloud save, achievements). Provides results, provider registration, composition, profiles and the PlatformServices entry point. Install category packages next to it.",
+  "description": "Common layer for platform service categories (auth, analytics, ads, purchase, cloud save, achievements, content). Provides results, provider registration, composition, profiles and the PlatformServices entry point. Install category packages next to it.",
   "unity": "6000.3",
   "author": {
     "name": "Frenil"
+  },
+  "dependencies": {
+    "com.unity.modules.unitywebrequest": "1.0.0"
   },
   "keywords": [
     "platform",

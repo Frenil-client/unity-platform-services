@@ -1,0 +1,26 @@
+{
+    "name": "Frenil.PlatformServices.Content.Fake",
+    "rootNamespace": "Frenil.PlatformServices.Content.Fake",
+    "references": [
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.Content.Core",
+        "Frenil.PlatformServices.Content",
+        "Frenil.PlatformServices.Content.Addressables"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.addressables",
+            "expression": "",
+            "define": "PS_SDK_ADDRESSABLES"
+        }
+    ],
+    "noEngineReferences": false
+}

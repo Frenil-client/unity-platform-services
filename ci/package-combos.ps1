@@ -5,7 +5,7 @@
 #   ci/package-combos.ps1                 모든 조합
 #   ci/package-combos.ps1 -Combos ads,all 고른 조합만
 param(
-    [string[]]$Combos = @('auth', 'analytics', 'ads', 'purchase', 'cloudsave', 'achievements', 'all')
+    [string[]]$Combos = @('auth', 'analytics', 'ads', 'purchase', 'cloudsave', 'achievements', 'content', 'content-addressables', 'all')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -23,14 +23,19 @@ $logDir = Join-Path $root 'ci-logs'
 New-Item -ItemType Directory -Force $logDir | Out-Null
 
 $core = 'com.frenil.platform-services'
-$categories = 'auth', 'analytics', 'ads', 'purchase', 'cloudsave', 'achievements'
+$categories = 'auth', 'analytics', 'ads', 'purchase', 'cloudsave', 'achievements', 'content'
+# 카테고리 하나에 SDK 패키지를 더한 조합. 제공사 어셈블리(versionDefines)가 SDK와 함께 컴파일되는지 본다.
+$sdkCombos = @{ 'content-addressables' = @{ Category = 'content'; Registry = @{ 'com.unity.addressables' = '2.8.1' } } }
 
 function Get-ComboPackages([string]$combo) {
     if ($combo -eq 'all') {
         return @($core) + ($categories | ForEach-Object { "$core.$_" }) + @("$core.testing")
     }
+    if ($sdkCombos.ContainsKey($combo)) {
+        return @($core, "$core.$($sdkCombos[$combo].Category)")
+    }
     if ($categories -notcontains $combo) {
-        throw "모르는 조합: $combo (가능: $($categories -join ', '), all)"
+        throw "모르는 조합: $combo (가능: $($categories -join ', '), $($sdkCombos.Keys -join ', '), all)"
     }
     return @($core, "$core.$combo")
 }
@@ -48,6 +53,9 @@ foreach ($combo in $Combos) {
     }
     $dependencies['com.unity.test-framework'] = '1.6.0'
     $dependencies['com.unity.ugui'] = '2.0.0'
+    if ($sdkCombos.ContainsKey($combo)) {
+        foreach ($entry in $sdkCombos[$combo].Registry.GetEnumerator()) { $dependencies[$entry.Key] = $entry.Value }
+    }
     $manifest = [ordered]@{ dependencies = $dependencies; testables = $packages }
     # Unity 는 BOM 이 붙은 manifest.json 을 읽지 못한다. PowerShell 5.1 의 -Encoding utf8 은 BOM 을 붙이므로 직접 쓴다.
     $json = $manifest | ConvertTo-Json -Depth 4

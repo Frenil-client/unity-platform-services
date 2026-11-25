@@ -61,12 +61,12 @@ https://github.com/Frenil-client/unity-platform-services.git?path=Packages/com.f
 
 1. 첫 화면 "카테고리" 목록에서 체크가 꺼진 카테고리를 누른다.
 2. "카테고리 설치" 창의 주소가 1단계 주소에서 `path=`만 바뀐 형태(같은 저장소, 같은 `#main`)인지 보고 **설치**.
-3. 계정, 분석, 광고, 결제, 저장, 업적 여섯 개를 모두 설치한다. 하나씩 끝난 뒤 다음을 누른다.
+3. 계정, 분석, 광고, 결제, 저장, 업적, 리소스 일곱 개를 모두 설치한다. 하나씩 끝난 뒤 다음을 누른다.
 
 **기대 결과**
-- [ ] 여섯 카테고리 모두 체크가 켜진다.
-- [ ] `Packages/manifest.json`에 카테고리 여섯 줄이 1단계와 같은 저장소 주소로 들어 있다.
-- [ ] 콘솔에 오류가 없다. SDK가 없는 제공사(AdMob, Yandex, Unity IAP, Steam, Firebase)는 조용히 컴파일에서 빠진다.
+- [ ] 일곱 카테고리 모두 체크가 켜진다.
+- [ ] `Packages/manifest.json`에 카테고리 일곱 줄이 1단계와 같은 저장소 주소로 들어 있다.
+- [ ] 콘솔에 오류가 없다. SDK가 없는 제공사(AdMob, Yandex, Unity IAP, Steam, Firebase, Addressables)는 조용히 컴파일에서 빠진다.
 
 ---
 
@@ -93,6 +93,7 @@ https://github.com/Frenil-client/unity-platform-services.git?path=Packages/com.f
 | 결제 | `fake` | 적용 |
 | 저장 | `local-file` | 적용 |
 | 업적 | `fake` | 적용 |
+| 리소스 | `fake` | 적용 (Addressables가 없으면 받을 것 없는 최신 상태로 돈다) |
 | 광고 | `fake` | **목록에 없다**(AdMob, Yandex만 있다). 아래처럼 직접 넣는다 |
 
 광고: `Windows.asset`을 골라 인스펙터의 `categories`에 항목을 추가하고 `categoryId`에 `ads`, `providers`에 `providerId` `fake`를 적는다. `settings`는 비운다.

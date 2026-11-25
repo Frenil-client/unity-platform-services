@@ -36,6 +36,7 @@ Track(eventName, params)
 | `ad_reward_granted` | 광고: 서버가 보상 지급을 확인 | `placement`, `provider`, `amount` |
 | `purchase_completed` | 결제: 서버가 지급을 확인(구매 확정만 다시 한 복구는 내보내지 않음) | `product_id`, `provider`, `recovered` |
 | `achievement_unlocked` | 업적: 이 기기에서 달성(한 번) | `achievement_id`, `provider` |
+| `content_downloaded` | 리소스: 라벨을 끝까지 받음 | `label`, `provider`, `bytes` |
 
 ## 사용
 

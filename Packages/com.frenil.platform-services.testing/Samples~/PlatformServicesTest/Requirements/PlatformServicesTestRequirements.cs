@@ -29,6 +29,7 @@ namespace PlatformServicesSample.Editor
             ("com.frenil.platform-services.purchase", "결제"),
             ("com.frenil.platform-services.cloudsave", "저장"),
             ("com.frenil.platform-services.achievements", "업적"),
+            ("com.frenil.platform-services.content", "리소스"),
             (UISystemPackage, "UISystem"),
         };
 

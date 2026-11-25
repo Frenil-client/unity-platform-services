@@ -43,3 +43,7 @@ MonoBehaviour:
     providers:
     - providerId: fake
       settings: {fileID: 0}
+  - categoryId: content
+    providers:
+    - providerId: fake
+      settings: {fileID: 0}

@@ -1,6 +1,6 @@
 using System;
 using System.Threading;
-using AddressablesDelivery.Patching;
+using Frenil.PlatformServices.Content;
 using LobbyFlow.Content;
 using UISystem;
 using UnityEngine;
@@ -22,19 +22,17 @@ namespace LobbyFlow.UI
         public static async Awaitable<bool> EnsureAsync(ChapterRecord chapter)
         {
             var cancellationToken = CancellationToken.None;
-            var patch = LobbyServices.PatchService;
+            var patch = LobbyServices.Resources;
 
-            long bytes;
-            try
+            var size = await patch.GetDownloadSizeAsync(chapter.DownloadLabel);
+            if (!size.IsSuccess)
             {
-                bytes = await patch.GetDownloadSizeAsync(chapter.DownloadLabel, cancellationToken);
-            }
-            catch (PatchNetworkException e)
-            {
-                LobbyLog.Warning($"챕터 다운로드 크기 확인 실패 {chapter.Id}: {e.Message}");
+                LobbyLog.Warning($"챕터 다운로드 크기 확인 실패 {chapter.Id}: {size.Error}");
                 MessageToast.Show("챕터 콘텐츠를 확인하지 못했습니다.");
                 return false;
             }
+
+            var bytes = size.Value;
 
             if (bytes == 0)
                 return true;
@@ -53,20 +51,16 @@ namespace LobbyFlow.UI
 
             while (true)
             {
-                try
-                {
-                    LobbyLog.Info($"챕터 다운로드 시작 {chapter.Id}");
-                    await patch.DownloadAsync(chapter.DownloadLabel, popup.ShowProgress, cancellationToken);
+                LobbyLog.Info($"챕터 다운로드 시작 {chapter.Id}");
+                var download = await patch.DownloadAsync(chapter.DownloadLabel, popup.ShowProgress);
+                if (download.IsSuccess)
                     break;
-                }
-                catch (PatchNetworkException e)
+
+                LobbyLog.Warning($"챕터 다운로드 실패 {chapter.Id}: {download.Error}");
+                if (!await ErrorPopup.AskRetryAsync("다운로드가 중단됐습니다.\n다시 시도하면 받은 부분부터 이어서 받습니다.", cancellationToken, "취소"))
                 {
-                    LobbyLog.Warning($"챕터 다운로드 실패 {chapter.Id}: {e.Message}");
-                    if (!await ErrorPopup.AskRetryAsync("다운로드가 중단됐습니다.\n다시 시도하면 받은 부분부터 이어서 받습니다.", cancellationToken, "취소"))
-                    {
-                        await manager.CloseAsync(popup);
-                        return false;
-                    }
+                    await manager.CloseAsync(popup);
+                    return false;
                 }
             }
 

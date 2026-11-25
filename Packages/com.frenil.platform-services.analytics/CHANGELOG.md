@@ -14,6 +14,7 @@
 - 공통 이벤트를 Ready 뒤 기록자로 받는다. 초기화 전에 나간 공통 이벤트도 기록된다
 - `local-log` 제공사: 분석 SDK가 없는 플랫폼(Windows/Steam)에서 JSON Lines 파일로 남긴다. 크기를 넘으면 한 세대 넘김, `EventLogLine`(순수 로직)
 - 공통 이벤트 정의에 `achievement_unlocked`
+- 공통 이벤트 정의에 `content_downloaded`(리소스)
 - 설정 창 분석 제공사 목록(`AnalyticsProviderCatalog`)
 - Firebase Analytics 제공사 `firebase`(Android)와 `firebase-web`(WebGL, GA4). 동의 전 자동 수집 끔
 - 제공사 어셈블리에 `[assembly: AlwaysLinkAssembly]`: 게임 코드가 참조하지 않고 프로필로만 고르는 제공사가 IL2CPP 코드 제거로 빌드에서 빠지던 문제(WebGL 빌드에서 `local-file`이 미지원으로 나옴)

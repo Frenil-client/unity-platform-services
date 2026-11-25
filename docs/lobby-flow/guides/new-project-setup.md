@@ -92,30 +92,27 @@
 
 ## 5. 시작 코드
 
-시작 씬에서 패치 서비스를 부른다. 시작할 때 자동 갱신은 꺼져 있으므로 `CheckAsync`를 불러야 원격 변경이 반영된다.
+패치와 리소스 로드는 플랫폼 서비스의 리소스 카테고리(`com.frenil.platform-services.content`)로 한다. 프로필의 `content`에 `addressables`(실제) 또는 `fake`(시나리오, 기본은 실제 통과)를 적는다. 시작할 때 자동 갱신은 꺼져 있으므로 `CheckAsync`를 불러야 원격 변경이 반영된다.
 
 ```csharp
-using AddressablesDelivery.Patching;
+using Frenil.PlatformServices.Content;
 
-var patch = new AddressablesPatchService("patch_boot");
-try
+PlatformContent.Configure("patch_boot");                 // CCD 배지를 쓰면 IContentCatalogGuard를 함께 넘긴다
+var patch = PlatformContent.Service;                       // 로그인 전에 불러도 된다
+
+var check = await patch.CheckAsync();
+if (check.IsSuccess)
 {
-    var check = await patch.CheckAsync(token);
-    if (check.HasUpdate)
-        await patch.DownloadAsync("patch_boot", p => progressBar.value = p.Ratio, token);
+    if (check.Value.HasUpdate)
+        await patch.DownloadAsync("patch_boot", p => progressBar.value = p.Ratio);
 }
-catch (PatchNetworkException)
+else if (!await patch.HasCachedAsync())
 {
-    if (!await patch.HasCachedContentAsync(token))
-    {
-        // 처음 실행인데 서버에 닿지 못했다. 재시도를 안내한다.
-    }
-    // 받아 둔 콘텐츠가 있으면 그대로 시작한다.
+    // 처음 실행인데 서버에 닿지 못했다. 재시도를 안내한다. 받아 둔 콘텐츠가 있으면 그대로 시작한다.
 }
 ```
 
-화면 흐름만 먼저 만들 때는 `SimulatedPatchService`로 바꾸고 `PatchSimulationSettings.Mode`로 최신, 업데이트 있음, 오프라인을 고른다.
-
+화면 흐름만 먼저 만들 때는 프로필의 `content`를 `fake`로 두고 `FakeContent.Mode`로 최신, 업데이트 있음, 오프라인(받아 둠, 첫 실행)을 고른다. 다운로드 끊김은 `FakeContent.FailDownloadOnce`.
 ## 6. 첫 빌드와 확인
 
 **Tools ▸ Addressables Delivery ▸ 빌드 창**에서 한다.

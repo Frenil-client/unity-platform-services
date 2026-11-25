@@ -1,6 +1,6 @@
 using System.Collections;
 using System.Text.RegularExpressions;
-using AddressablesDelivery.Loading;
+using Frenil.PlatformServices.Content;
 using LobbyFlow.Loading;
 using LobbyFlow.Preview;
 using NUnit.Framework;
@@ -29,8 +29,8 @@ namespace LobbyFlow.Tests
             _anchor = new GameObject("PreviewAnchor").transform;
             _loader = new FakePreviewLoader(_prefab);
             _presenter = new CharacterPreviewPresenter(_loader, _anchor, "Test");
-            _instancesBefore = ResourceCounters.LiveInstances;
-            _staleBefore = ResourceCounters.StaleReleased;
+            _instancesBefore = ContentCounters.LiveInstances;
+            _staleBefore = ContentCounters.StaleReleased;
         }
 
         [TearDown]
@@ -60,13 +60,13 @@ namespace LobbyFlow.Tests
             Assert.That(_loader.Released, Is.EqualTo(1), "늦게 도착한 결과를 반환하지 않았다");
             Assert.That(_presenter.Current.PreviewKey, Is.EqualTo("b"));
             Assert.That(_anchor.childCount, Is.EqualTo(1));
-            Assert.That(ResourceCounters.StaleReleased - _staleBefore, Is.EqualTo(1));
+            Assert.That(ContentCounters.StaleReleased - _staleBefore, Is.EqualTo(1));
 
             _presenter.Dispose();
             yield return Frames();
             Assert.That(_loader.Released, Is.EqualTo(_loader.Acquired), "보유 리소스를 모두 반환하지 않았다");
             Assert.That(_anchor.childCount, Is.EqualTo(0));
-            Assert.That(ResourceCounters.LiveInstances, Is.EqualTo(_instancesBefore));
+            Assert.That(ContentCounters.LiveInstances, Is.EqualTo(_instancesBefore));
         }
 
         [UnityTest]
@@ -80,7 +80,7 @@ namespace LobbyFlow.Tests
             yield return Frames();
             Assert.That(_loader.Released, Is.EqualTo(1), "화면이 사라진 뒤 도착한 결과를 반환하지 않았다");
             Assert.That(_anchor.childCount, Is.EqualTo(0));
-            Assert.That(ResourceCounters.LiveInstances, Is.EqualTo(_instancesBefore));
+            Assert.That(ContentCounters.LiveInstances, Is.EqualTo(_instancesBefore));
         }
 
         [UnityTest]
@@ -135,7 +135,7 @@ namespace LobbyFlow.Tests
             yield return Frames();
             Assert.That(_anchor.childCount, Is.EqualTo(1));
             Assert.That(_loader.Released, Is.EqualTo(1));
-            Assert.That(ResourceCounters.LiveInstances - _instancesBefore, Is.EqualTo(1));
+            Assert.That(ContentCounters.LiveInstances - _instancesBefore, Is.EqualTo(1));
         }
 
         /// <summary>완료 뒤 이어지는 실행과 Destroy 가 반영될 때까지 두 프레임 기다린다.</summary>

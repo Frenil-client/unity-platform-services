@@ -15,6 +15,10 @@ using Frenil.PlatformServices.CloudSave;
 #if PS_SAMPLE_HAS_PURCHASE
 using Frenil.PlatformServices.Purchase;
 #endif
+#if PS_SAMPLE_HAS_CONTENT
+using Frenil.PlatformServices.Content;
+using Frenil.PlatformServices.Content.Fake;
+#endif
 using System.Collections.Generic;
 using UISystem;
 using UnityEngine;
@@ -102,6 +106,14 @@ namespace PlatformServicesSample
             PlatformPurchase.Configure(SampleBackend.Purchases);
             var purchase = PlatformPurchase.Service;
             purchase.Granted += r => SampleLog.Info($"지난 실행의 구매 지급 확인: {r.ProductId} · 구매 확정 {(r.Confirmed ? "됨" : "안 됨")}");
+#endif
+
+#if PS_SAMPLE_HAS_CONTENT
+            // 리소스: 시작 라벨(게임이 이미 정했으면 그대로)과 fake 제공사가 돌려줄 샘플 리소스.
+            if (string.IsNullOrEmpty(PlatformContent.BootLabel)) PlatformContent.Configure(ContentEdgeCaseScenarios.SampleBootLabel);
+            FakeContent.Register(ContentEdgeCaseScenarios.SampleAddress, new TextAsset("안녕하세요, 리소스 카테고리") { name = "greeting" });
+            // 서비스를 처음 꺼내면 프로필로 모든 카테고리를 만든다. 다른 카테고리 Configure 뒤에 둔다.
+            PlatformContent.Service.Downloaded += label => SampleLog.Info($"리소스 받기 끝(Downloaded 알림): {label}");
 #endif
 
             await InitializeAsync();
@@ -200,6 +212,14 @@ namespace PlatformServicesSample
                 if (categoryId == "analytics")
                 {
                     await manager.OpenAsync<AnalyticsTestWindow>();
+                    return;
+                }
+#endif
+
+#if PS_SAMPLE_HAS_CONTENT
+                if (categoryId == "content")
+                {
+                    await manager.OpenAsync<ContentTestWindow>();
                     return;
                 }
 #endif

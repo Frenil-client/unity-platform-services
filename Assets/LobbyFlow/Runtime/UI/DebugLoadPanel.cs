@@ -1,7 +1,8 @@
 using System.Collections.Generic;
+using System.Linq;
 using AddressablesDelivery;
-using AddressablesDelivery.Loading;
-using AddressablesDelivery.Patching;
+using Frenil.PlatformServices.Content;
+using Frenil.PlatformServices.Content.Fake;
 using LobbyFlow.Content;
 using LobbyFlow.Diagnostics;
 using LobbyFlow.Loading;
@@ -13,7 +14,7 @@ using UnityEngine.UI;
 namespace LobbyFlow.UI
 {
     /// <summary>
-    /// 지연·실패 주입과 모의 패치 조건을 바꾸는 테스트 메뉴, 리소스 집계 표시. 개발 빌드에서만 남는다.
+    /// 지연·실패 주입과 패치 시나리오(리소스 fake 제공사)를 바꾸는 테스트 메뉴, 리소스 집계 표시. 개발 빌드에서만 남는다.
     /// UI 스택 밖의 독립 Canvas 로 두어 팝업 Dim 아래에서도 조작할 수 있게 하고, 씬을 넘어 하나만 유지한다.
     /// </summary>
     [RequireComponent(typeof(Canvas))]
@@ -60,8 +61,8 @@ namespace LobbyFlow.UI
             _delayOnceButton.onClick.AddListener(() => LoadFaultSettings.DelayOnce = !LoadFaultSettings.DelayOnce);
             _failButton.onClick.AddListener(LoadFaultSettings.CycleFailMode);
             _ignoreCancelButton.onClick.AddListener(() => LoadFaultSettings.IgnoreCancellation = !LoadFaultSettings.IgnoreCancellation);
-            _patchModeButton.onClick.AddListener(PatchSimulationSettings.CycleMode);
-            _patchFailButton.onClick.AddListener(() => PatchSimulationSettings.FailDownloadOnce = !PatchSimulationSettings.FailDownloadOnce);
+            _patchModeButton.onClick.AddListener(FakeContent.CycleMode);
+            _patchFailButton.onClick.AddListener(() => FakeContent.FailDownloadOnce = !FakeContent.FailDownloadOnce);
             _clearCacheButton.onClick.AddListener(ClearCache);
             _contentBadgeButton.onClick.AddListener(CycleContentBadge);
             _rebootButton.onClick.AddListener(() => SceneFlow.Load(SceneFlow.Boot));
@@ -93,7 +94,7 @@ namespace LobbyFlow.UI
                 }
             }
 
-            LobbyServices.PatchService.ClearCache(labels);
+            LobbyServices.Resources.ClearCache(labels);
             LobbyLog.Info($"다운로드 캐시 삭제: {string.Join(", ", labels)}");
         }
 
@@ -117,15 +118,17 @@ namespace LobbyFlow.UI
                 _ => "실패: 없음",
             });
             SetLabel(_ignoreCancelButton, LoadFaultSettings.IgnoreCancellation ? "취소 무시: 켬" : "취소 무시: 끔");
-            SetLabel(_patchModeButton, PatchSimulationSettings.Mode switch
+            // 시나리오는 리소스 제공사가 fake일 때만 듣는다. 실제 제공사(addressables)면 버튼이 그 사실을 보여 준다.
+            var fake = LobbyServices.Resources.ActiveProviders.Contains(FakeContentProvider.Id);
+            SetLabel(_patchModeButton, !fake ? $"패치: {string.Join(", ", LobbyServices.Resources.ActiveProviders)} (시나리오 없음)" : FakeContent.Mode switch
             {
-                PatchSimulationMode.UpToDate => "모의 패치: 최신",
-                PatchSimulationMode.OfflineWithCache => "모의 패치: 오프라인(캐시 있음)",
-                PatchSimulationMode.OfflineFirstRun => "모의 패치: 오프라인(첫 실행)",
-                PatchSimulationMode.UpdateAvailable => "모의 패치: 업데이트 있음",
+                FakeContentMode.UpToDate => "모의 패치: 최신",
+                FakeContentMode.OfflineWithCache => "모의 패치: 오프라인(캐시 있음)",
+                FakeContentMode.OfflineFirstRun => "모의 패치: 오프라인(첫 실행)",
+                FakeContentMode.UpdateAvailable => "모의 패치: 업데이트 있음",
                 _ => "패치: 실제 Addressables",
             });
-            SetLabel(_patchFailButton, PatchSimulationSettings.FailDownloadOnce ? "다운로드 끊김: 다음 1회" : "다운로드 끊김: 없음");
+            SetLabel(_patchFailButton, FakeContent.FailDownloadOnce ? "다운로드 끊김: 다음 1회" : "다운로드 끊김: 없음");
             SetLabel(_clearCacheButton, "다운로드 캐시 삭제");
             SetLabel(_contentBadgeButton, CcdLocation.TestBadge == CcdLocation.Badge
                 ? $"CCD 콘텐츠: {CcdLocation.Badge}"
@@ -137,8 +140,8 @@ namespace LobbyFlow.UI
             _repeatSceneButton.interactable = !RepeatRunner.IsRunning;
 
             // 같은 값이면 TMP_Text 에 다시 쓰지 않아 매 프레임 메시 재생성을 막는다.
-            var text = $"보유 리소스 {ResourceCounters.LiveAssets} · 인스턴스 {ResourceCounters.LiveInstances}\n" +
-                       $"누적 로드 {ResourceCounters.TotalAcquired} · 늦은 결과 반환 {ResourceCounters.StaleReleased}";
+            var text = $"보유 리소스 {ContentCounters.LiveAssets} · 인스턴스 {ContentCounters.LiveInstances}\n" +
+                       $"누적 로드 {ContentCounters.TotalAcquired} · 늦은 결과 반환 {ContentCounters.StaleReleased}";
             if (!string.IsNullOrEmpty(RepeatRunner.Status))
                 text += $"\n{RepeatRunner.Status}";
             if (text != _shown)

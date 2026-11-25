@@ -261,7 +261,7 @@ Addressables 배포에 쓰는 코드는 다른 프로젝트에서 가져다 쓸 
 
 | 위치 | 내용 |
 |---|---|
-| 패키지 Runtime | 설정 에셋 `DeliverySettings`, CCD 위치 `CcdLocation`, 패치 서비스(`IPatchService`, Addressables·모의 구현), `AssetHandleSet`, `ResourceCounters`, `DeliveryLog` |
+| 패키지 Runtime | 설정 에셋 `DeliverySettings`, CCD 위치 `CcdLocation`, `DeliveryLog`. 패치 확인, 다운로드, 리소스 로드와 보유 수는 플랫폼 서비스 리소스 카테고리(`IContentService`, `ContentHandleSet`, `ContentCounters`)로 옮겼다(2026-11-25) |
 | 패키지 Editor | 프로젝트에 적용(`DeliveryProjectSetup`), 빌드 창, Addressables·플레이어 빌드, 콘텐츠 서버, 업로드(CCD, Custom 명령), CI 진입점, CI 파일 내보내기, 동적 폰트 저장 보정 |
 | 패키지 Tests | 설정·그룹 규칙(`DeliverySetupTests`), 번들 구성(`BundleLayoutTests`) |
 | 데모(`Assets/LobbyFlow`) | 화면, 씬 흐름, 데이터 테이블(CSV), 미리보기, 반복 계측, 콘텐츠와 그룹 구성, v1/v2 콘텐츠 릴리스(Jenkinsfile `content-release`) |
@@ -370,7 +370,7 @@ Boot 씬 (빌드 내장)
 |---|---|---|
 | Addressables Profiler 모듈 | 로드된 번들·에셋 수와 참조 수 | 팝업 열기 → 캐릭터 전환 → 닫기 구간 캡처 또는 영상 |
 | Memory Profiler 스냅샷 | 반복 전후 객체·메모리 비교 | 팝업 30회, 씬 왕복 30회 전후 비교표 |
-| `ResourceCounters`(테스트 메뉴) | 이 프로젝트가 소유한 핸들·인스턴스 수 | Profiler 수치와 대조 |
+| `ContentCounters`(테스트 메뉴) | 이 프로젝트가 소유한 핸들·인스턴스 수 | Profiler 수치와 대조 |
 | 반복 계측(`RepeatRunner`, 테스트 메뉴) | 상세 팝업 열기·닫기 30회, 로비↔챕터 1 왕복 30회를 자동으로 돌리고 매 회 보유 리소스·인스턴스·로드된 번들 수, Mono·할당·예약 메모리, 걸린 시간을 기록 | 로그와 `persistentDataPath/repeat-popup-<시각>.csv`, `repeat-scene-<시각>.csv`, 시작과 끝 값이 같은지 판정 |
 
 - Addressables Profiler는 개발 빌드와 Addressables 진단 설정(프로파일러 이벤트, 빌드 레이아웃)이 필요하다. 설정 이름은 설치 버전 문서로 확인한다.

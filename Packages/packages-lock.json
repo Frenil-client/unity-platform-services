@@ -13,7 +13,9 @@
       "version": "file:com.frenil.platform-services",
       "depth": 0,
       "source": "embedded",
-      "dependencies": {}
+      "dependencies": {
+        "com.unity.modules.unitywebrequest": "1.0.0"
+      }
     },
     "com.frenil.platform-services.achievements": {
       "version": "file:com.frenil.platform-services.achievements",
@@ -41,6 +43,12 @@
     },
     "com.frenil.platform-services.cloudsave": {
       "version": "file:com.frenil.platform-services.cloudsave",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {}
+    },
+    "com.frenil.platform-services.content": {
+      "version": "file:com.frenil.platform-services.content",
       "depth": 0,
       "source": "embedded",
       "dependencies": {}

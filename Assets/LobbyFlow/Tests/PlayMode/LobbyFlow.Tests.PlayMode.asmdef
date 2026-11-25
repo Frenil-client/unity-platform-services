@@ -3,7 +3,10 @@
     "rootNamespace": "LobbyFlow.Tests",
     "references": [
         "LobbyFlow.Runtime",
-        "AddressablesDelivery.Runtime",
+        "Frenil.PlatformServices.Core",
+        "Frenil.PlatformServices",
+        "Frenil.PlatformServices.Content.Core",
+        "Frenil.PlatformServices.Content",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

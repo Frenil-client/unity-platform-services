@@ -15,6 +15,7 @@ namespace PlatformServicesSample
             ("analytics", "분석"),
             ("cloudsave", "저장"),
             ("achievements", "업적"),
+            ("content", "리소스"),
         };
 
         /// <summary>
@@ -42,6 +43,9 @@ namespace PlatformServicesSample
 #endif
 #if PS_SAMPLE_HAS_ACHIEVEMENTS
                 case "achievements": return true;
+#endif
+#if PS_SAMPLE_HAS_CONTENT
+                case "content": return true;
 #endif
                 default: return false;
             }

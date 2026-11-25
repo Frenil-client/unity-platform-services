@@ -35,6 +35,7 @@ namespace Frenil.PlatformServices.Editor
             new CategoryInfo("analytics", "분석", CompositionMode.Broadcast),
             new CategoryInfo("cloudsave", "저장", CompositionMode.Single),
             new CategoryInfo("achievements", "업적", CompositionMode.Single),
+            new CategoryInfo("content", "리소스", CompositionMode.Single),
         };
 
         public static CategoryInfo Find(string id)

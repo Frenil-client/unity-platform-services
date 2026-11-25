@@ -1,12 +1,12 @@
 # Platform Services Test (샘플)
 
-여섯 카테고리의 엣지케이스를 골라 재현하는 테스트 씬이다. 카테고리를 누르면 그 기능의 테스트 창이 열리고, 시나리오 버튼 하나로 fake 제공사, 가짜 서버, 시간 값을 그 상황으로 바꾼다.
+일곱 카테고리의 엣지케이스를 골라 재현하는 테스트 씬이다. 카테고리를 누르면 그 기능의 테스트 창이 열리고, 시나리오 버튼 하나로 fake 제공사, 가짜 서버, 시간 값을 그 상황으로 바꾼다.
 
 ## 필요한 것
 
 | 패키지 | 이유 |
 |---|---|
-| 카테고리 패키지 (`auth`, `analytics`, `ads`, `purchase`, `cloudsave`, `achievements`) | 설치된 카테고리의 창만 켜진다. 창마다 그 카테고리의 fake 제공사를 직접 다룬다 |
+| 카테고리 패키지 (`auth`, `analytics`, `ads`, `purchase`, `cloudsave`, `achievements`, `content`) | 설치된 카테고리의 창만 켜진다. 창마다 그 카테고리의 fake 제공사를 직접 다룬다 |
 | `com.frenil.uisystem` (필수) | 창과 팝업을 여는 UI 스택. 없으면 샘플 코드를 컴파일하지 않는다. Package Manager ▸ Install package from git URL: `https://github.com/Frenil-client/unity-ui-system.git?path=/Assets/UISystem#v0.3.1` |
 | Input System (선택) | 있으면 `InputSystemUIInputModule`, 없으면 기본 입력 모듈을 쓴다 |
 
@@ -32,7 +32,7 @@
 | 폴더 | 내용 |
 |---|---|
 | `Scenes` | 테스트 씬 |
-| `Runtime` | 화면, 카테고리별 창과 시나리오(광고 20, 결제 18, 계정 15, 분석 12, 저장 11, 업적 8), 샘플 서버 묶음 |
+| `Runtime` | 화면, 카테고리별 창과 시나리오(광고 20, 결제 18, 계정 15, 분석 12, 저장 11, 업적 8, 리소스 9), 샘플 서버 묶음 |
 | `Generated` | 창 프리팹, UI 층 설정, 프리팹 표 |
 | `Profiles`, `Settings` | 샘플 프로필, 가짜 광고 설정, UI 부팅 설정 원본 |
 | `Fonts` | 나눔고딕(WebGL 한글 표시용, SIL OFL 1.1, `OFL.txt`) |

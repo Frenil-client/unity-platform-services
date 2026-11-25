@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
-using AddressablesDelivery.Loading;
-using AddressablesDelivery.Patching;
+using Frenil.PlatformServices.Content;
 using LobbyFlow.Audio;
 using LobbyFlow.Content;
 using LobbyFlow.Platform;
@@ -15,7 +14,7 @@ namespace LobbyFlow.UI
 {
     /// <summary>
     /// 로비 주 화면. 캐릭터 목록에서 상세 팝업을 열고, 고른 챕터에 선택한 캐릭터로 들어간다.
-    /// 초상·챕터 아이콘·BGM·이벤트 배너는 이 화면이 Addressables 로 로드해 소유하고, 화면이 사라질 때 반환한다(SPEC 7.2).
+    /// 초상·챕터 아이콘·BGM·이벤트 배너는 이 화면이 리소스 카테고리로 로드해 소유하고, 화면이 사라질 때 반환한다(SPEC 7.2).
     /// </summary>
     public sealed class LobbyScreen : UIScreen
     {
@@ -32,14 +31,14 @@ namespace LobbyFlow.UI
 
         private readonly List<CharacterSlotView> _slots = new();
         private readonly List<ChapterButtonView> _chapterButtons = new();
-        private AssetHandleSet _assets;
+        private ContentHandleSet _assets;
         private ContentTables _content;
         private AudioClip _bgm;
         private bool _openingDetail;
 
         private void Awake()
         {
-            _assets = new AssetHandleSet("Lobby");
+            _assets = LobbyServices.Resources.CreateHandleSet("Lobby");
             _slotTemplate.gameObject.SetActive(false);
             _chapterTemplate.gameObject.SetActive(false);
             _eventGroup.SetActive(false);
@@ -131,20 +130,13 @@ namespace LobbyFlow.UI
                 if (!chapter.RequiresDownload)
                     continue;
 
-                bool required;
-                try
-                {
-                    required = await LobbyServices.PatchService.GetDownloadSizeAsync(chapter.DownloadLabel, cancellationToken) > 0;
-                }
-                catch (OperationCanceledException)
-                {
+                var size = await LobbyServices.Resources.GetDownloadSizeAsync(chapter.DownloadLabel);
+                if (cancellationToken.IsCancellationRequested)
                     return;
-                }
-                catch (PatchNetworkException e)
-                {
-                    LobbyLog.Warning($"챕터 받을 크기 확인 실패 {chapter.Id}: {e.Message}");
-                    required = true;
-                }
+
+                var required = !size.IsSuccess || size.Value > 0;
+                if (!size.IsSuccess)
+                    LobbyLog.Warning($"챕터 받을 크기 확인 실패 {chapter.Id}: {size.Error}");
 
                 _chapterButtons[i].SetDownloadRequired(required);
             }

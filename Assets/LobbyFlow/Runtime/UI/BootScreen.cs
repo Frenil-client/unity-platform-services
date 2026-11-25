@@ -1,7 +1,7 @@
 using System;
 using System.Threading;
 using AddressablesDelivery;
-using AddressablesDelivery.Patching;
+using Frenil.PlatformServices.Content;
 using Frenil.PlatformServices;
 using Frenil.PlatformServices.Auth;
 using LobbyFlow.Content;
@@ -51,8 +51,8 @@ namespace LobbyFlow.UI
 
         private async Awaitable RunAsync(CancellationToken cancellationToken)
         {
-            var patch = LobbyServices.PatchService;
-            LobbyLog.Info($"Boot 시작, 패치 서비스 {patch.GetType().Name}, CCD 배지 {DescribeBadge()}");
+            var patch = LobbyServices.Resources;
+            LobbyLog.Info($"Boot 시작, 리소스 제공사 {string.Join(", ", patch.ActiveProviders)}, CCD 배지 {DescribeBadge()}");
 
             var check = await CheckWithRetryAsync(patch, cancellationToken);
             if (check == BootStep.Quit)
@@ -74,41 +74,41 @@ namespace LobbyFlow.UI
         private static string DescribeBadge() =>
             CcdLocation.PendingBadge == CcdLocation.Badge ? CcdLocation.Badge : $"{CcdLocation.Badge} → {CcdLocation.PendingBadge}";
 
-        private async Awaitable<BootStep> CheckWithRetryAsync(IPatchService patch, CancellationToken cancellationToken)
+        private async Awaitable<BootStep> CheckWithRetryAsync(IContentService patch, CancellationToken cancellationToken)
         {
             while (true)
             {
                 _status.text = "업데이트 확인 중…";
-                try
+                var check = await patch.CheckAsync();
+                cancellationToken.ThrowIfCancellationRequested();
+                if (check.IsSuccess)
                 {
-                    var result = await patch.CheckAsync(cancellationToken);
+                    var result = check.Value;
                     LobbyLog.Info($"Boot 카탈로그 확인 완료, 갱신 {result.CatalogUpdated}, 받을 크기 {ByteFormat.Format(result.DownloadBytes)}({result.DownloadBytes}바이트)");
                     _downloadBytes = result.DownloadBytes;
                     return result.HasUpdate ? BootStep.Download : BootStep.Skip;
                 }
-                catch (PatchNetworkException e)
+
+                LobbyLog.Warning($"Boot 카탈로그 확인 실패: {check.Error}");
+
+                // 시작 패치를 이미 다 받아 두었으면 저장된 콘텐츠로 들어간다(SPEC 6.4).
+                if (await patch.HasCachedAsync())
                 {
-                    LobbyLog.Warning($"Boot 카탈로그 확인 실패: {e.Message}");
+                    LobbyServices.PendingNotice = "서버에 연결할 수 없어 저장된 콘텐츠로 시작합니다.";
+                    return BootStep.Skip;
+                }
 
-                    // 시작 패치를 이미 다 받아 두었으면 저장된 콘텐츠로 들어간다(SPEC 6.4).
-                    if (await patch.HasCachedContentAsync(cancellationToken))
-                    {
-                        LobbyServices.PendingNotice = "서버에 연결할 수 없어 저장된 콘텐츠로 시작합니다.";
-                        return BootStep.Skip;
-                    }
-
-                    _status.text = "서버에 연결할 수 없습니다.";
-                    if (!await ErrorPopup.AskRetryAsync("서버에 연결할 수 없습니다.\n네트워크 연결을 확인해 주세요.", cancellationToken))
-                    {
-                        AppQuit.Quit();
-                        return BootStep.Quit;
-                    }
+                _status.text = "서버에 연결할 수 없습니다.";
+                if (!await ErrorPopup.AskRetryAsync("서버에 연결할 수 없습니다.\n네트워크 연결을 확인해 주세요.", cancellationToken))
+                {
+                    AppQuit.Quit();
+                    return BootStep.Quit;
                 }
             }
         }
 
         /// <summary>받기를 마쳤으면 true, 종료를 골랐으면 false.</summary>
-        private async Awaitable<bool> DownloadAsync(IPatchService patch, CancellationToken cancellationToken)
+        private async Awaitable<bool> DownloadAsync(IContentService patch, CancellationToken cancellationToken)
         {
             var manager = UIManager.Instance;
             var popup = manager != null ? await manager.OpenAsync<PatchPopup>(cancellationToken) : null;
@@ -129,20 +129,17 @@ namespace LobbyFlow.UI
 
             while (true)
             {
-                try
-                {
-                    LobbyLog.Info("Boot 패치 다운로드 시작");
-                    await patch.DownloadAsync(ContentAddresses.PatchBootLabel, popup.ShowProgress, cancellationToken);
+                LobbyLog.Info("Boot 패치 다운로드 시작");
+                var download = await patch.DownloadAsync(ContentAddresses.PatchBootLabel, popup.ShowProgress);
+                cancellationToken.ThrowIfCancellationRequested();
+                if (download.IsSuccess)
                     break;
-                }
-                catch (PatchNetworkException e)
+
+                LobbyLog.Warning($"Boot 패치 다운로드 실패: {download.Error}");
+                if (!await ErrorPopup.AskRetryAsync("다운로드가 중단됐습니다.\n다시 시도하면 받은 부분부터 이어서 받습니다.", cancellationToken))
                 {
-                    LobbyLog.Warning($"Boot 패치 다운로드 실패: {e.Message}");
-                    if (!await ErrorPopup.AskRetryAsync("다운로드가 중단됐습니다.\n다시 시도하면 받은 부분부터 이어서 받습니다.", cancellationToken))
-                    {
-                        AppQuit.Quit();
-                        return false;
-                    }
+                    AppQuit.Quit();
+                    return false;
                 }
             }
 

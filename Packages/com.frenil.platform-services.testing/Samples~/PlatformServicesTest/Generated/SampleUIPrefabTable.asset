@@ -29,3 +29,5 @@ MonoBehaviour:
     Prefab: {fileID: 3831687123333371415, guid: ce517ddf5cfa4ae4580f43675c98ad78, type: 3}
   - TypeName: PlatformServicesSample.AchievementsTestWindow
     Prefab: {fileID: 4124195652067712989, guid: bcdd2a805bf9ef242916611dd4835a49, type: 3}
+  - TypeName: PlatformServicesSample.ContentTestWindow
+    Prefab: {fileID: 1144534938986058838, guid: 77b69d02a314d7444b2b97f6f92aa1d5, type: 3}

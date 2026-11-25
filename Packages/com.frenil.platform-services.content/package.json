@@ -1,0 +1,10 @@
+{
+  "name": "com.frenil.platform-services.content",
+  "version": "0.1.0",
+  "displayName": "Frenil Platform Services - Content",
+  "description": "Content (resources) category: remote catalog check, label download with resume, offline start with cached content, asset handle sets with leak counters, Addressables provider and fake provider for patch scenarios. Requires com.frenil.platform-services.",
+  "unity": "6000.3",
+  "author": {
+    "name": "Frenil"
+  }
+}

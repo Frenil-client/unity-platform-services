@@ -4,7 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
-using AddressablesDelivery.Loading;
+using Frenil.PlatformServices.Content;
 using LobbyFlow.Content;
 using LobbyFlow.Preview;
 using LobbyFlow.Scenes;
@@ -19,7 +19,7 @@ namespace LobbyFlow.Diagnostics
     /// <summary>
     /// 상세 팝업 열기·닫기와 챕터 1 왕복을 정해진 횟수만큼 자동으로 반복하고, 매 회 끝난 뒤의 리소스 집계와 메모리를 기록한다(SPEC 11).
     /// 결과는 로그와 <c>persistentDataPath/repeat-*.csv</c> 에 남긴다. 판정은 마지막 회의 보유 리소스·인스턴스·번들 수가 시작과 같은지다.
-    /// 이 프로젝트가 소유한 객체 수(<see cref="ResourceCounters"/>)와 엔진 메모리를 함께 적고, Memory Profiler 스냅샷 비교는 사람이 한다.
+    /// 이 프로젝트가 소유한 객체 수(<see cref="ContentCounters"/>)와 엔진 메모리를 함께 적고, Memory Profiler 스냅샷 비교는 사람이 한다.
     /// 개발 빌드의 테스트 메뉴에서만 부른다.
     /// </summary>
     public static class RepeatRunner
@@ -181,13 +181,13 @@ namespace LobbyFlow.Diagnostics
         private static async Awaitable SettleAsync()
         {
             var stable = 0;
-            var last = ResourceCounters.LiveAssets;
+            var last = ContentCounters.LiveAssets;
             var deadline = Time.realtimeSinceStartup + WaitTimeoutSeconds;
             while (stable < SettleFrames && Time.realtimeSinceStartup < deadline)
             {
                 await Awaitable.NextFrameAsync();
-                stable = ResourceCounters.LiveAssets == last && !SceneFlow.IsLoading ? stable + 1 : 0;
-                last = ResourceCounters.LiveAssets;
+                stable = ContentCounters.LiveAssets == last && !SceneFlow.IsLoading ? stable + 1 : 0;
+                last = ContentCounters.LiveAssets;
             }
         }
 
@@ -212,10 +212,10 @@ namespace LobbyFlow.Diagnostics
                 Iteration = iteration;
                 ElapsedMs = elapsedMs;
                 Note = note;
-                LiveAssets = ResourceCounters.LiveAssets;
-                LiveInstances = ResourceCounters.LiveInstances;
-                TotalAcquired = ResourceCounters.TotalAcquired;
-                StaleReleased = ResourceCounters.StaleReleased;
+                LiveAssets = ContentCounters.LiveAssets;
+                LiveInstances = ContentCounters.LiveInstances;
+                TotalAcquired = ContentCounters.TotalAcquired;
+                StaleReleased = ContentCounters.StaleReleased;
                 LoadedBundles = AssetBundle.GetAllLoadedAssetBundles().Count();
                 MonoUsed = Profiler.GetMonoUsedSizeLong();
                 Allocated = Profiler.GetTotalAllocatedMemoryLong();

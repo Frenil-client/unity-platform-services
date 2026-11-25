@@ -8,7 +8,7 @@ Addressables 원격 콘텐츠를 만들고, 올리고, 앱에서 받는 과정�
 | 빌드 창 | 프로필 전환, 전체 빌드와 콘텐츠 업데이트 빌드, 개발 플레이어 빌드, 로컬 콘텐츠 서버, 업로드. 순서를 어기는 버튼은 막는다 |
 | 빌드 검사 | 컴파일 중, JSON 심볼 불일치, 비어 있는 CCD ID, 현재 프로필과 다른 Addressables 빌드로 만드는 플레이어 빌드를 거부한다 |
 | 업로드 | CCD(UGS CLI, 플랫폼별 버킷, 배지) 또는 직접 적은 명령(S3, R2, 자체 서버 등). 업로드 뒤 공개 주소의 카탈로그 해시와 파일 크기를 확인한다 |
-| 런타임 | 시작 패치 서비스(카탈로그 확인과 갱신, 라벨 다운로드, 진행률, 오프라인 판정), 모의 패치, 화면 단위 핸들 묶음, 보유 리소스 수 |
+| 런타임 | CCD 주소와 배지(CcdLocation). 패치, 다운로드, 로드는 플랫폼 서비스 리소스 카테고리(com.frenil.platform-services.content)로 옮겼다 |
 | 테스트 | 설정 검사, 그룹 규칙, Analyze 번들 중복, 빌드 씬과 Resources의 원격 에셋 직접 참조 |
 | CI | Jenkins 배치 진입점과 템플릿(Jenkinsfile, Unity 실행, 저장소 무결성 검사) 내보내기 |
 
@@ -69,35 +69,16 @@ Addressables 원격 콘텐츠를 만들고, 올리고, 앱에서 받는 과정�
 
 ## 런타임 사용
 
+실행 중 확인, 다운로드, 로드는 플랫폼 서비스의 리소스 카테고리(`com.frenil.platform-services.content`)가 맡는다. 이 패키지의 실행 코드는 CCD 주소(`CcdLocation`), 설정 에셋, 로그만 남았다.
+
 ```csharp
-using AddressablesDelivery.Patching;
-
-const string BootLabel = "patch_boot"; // 시작할 때 받아야 하는 원격 콘텐츠의 라벨
-IPatchService patch = new AddressablesPatchService(BootLabel);
-
-try
-{
-    var check = await patch.CheckAsync(token);          // 원격 카탈로그 확인과 갱신, 받을 크기 계산
-    if (check.HasUpdate)
-        await patch.DownloadAsync(BootLabel, p => bar.value = p.Ratio, token);
-}
-catch (PatchNetworkException)
-{
-    // 서버에 닿지 못했다. 이미 받아 둔 콘텐츠가 있으면 오프라인으로 시작하고, 없으면 재시도를 안내한다.
-    var canStartOffline = await patch.HasCachedContentAsync(token);
-}
-
-// 챕터처럼 들어갈 때 받는 콘텐츠
-var bytes = await patch.GetDownloadSizeAsync("chapter02", token);
+PlatformContent.Configure("patch_boot", new CcdBadgeGuard());   // 시작 라벨, CCD 배지 확인 앞뒤 처리
+var check = await PlatformContent.Service.CheckAsync();          // 원격 카탈로그 확인과 갱신, 받을 크기
 ```
 
 - 시작할 때 Addressables가 카탈로그를 자동으로 갱신하지 않게 설정되므로(프로젝트에 적용), `CheckAsync` 를 한 번 부르기 전에는 원격 변경이 반영되지 않는다.
-- 모든 Addressables 핸들은 서비스 안에서 반환한다. 취소 요청을 받아도 진행 중인 작업이 끝나기를 기다린 뒤 반환하고 취소 예외를 던진다.
-- `SimulatedPatchService` 와 `PatchSimulationSettings` 는 네트워크 없이 최신, 업데이트 있음, 오프라인(캐시 있음/없음), 다운로드 끊김을 흉내 낸다. 화면 흐름 검증용이며 실제 네트워크 장애 검증이 아니다.
-- `AssetHandleSet` 은 화면 하나가 로드한 리소스를 묶어 `Dispose` 한 번으로 반환한다. 반환 뒤 도착한 결과는 null 로 돌려준다. `ResourceCounters` 로 반복 뒤 보유 수가 시작 값으로 돌아오는지 본다.
+- 개발 빌드는 `CcdLocation.TestBadge` 로 받을 배지를 고를 수 있다. 고른 배지는 다음 카탈로그 확인에서 적용된다. 리소스 카테고리의 `IContentCatalogGuard` 로 `CcdLocation.BeginBadgeCheck` / `CommitBadge` / `RestoreBadge` 를 확인 앞뒤에 끼운다(요청 주소의 배지 부분을 `Addressables.InternalIdTransformFunc` 로 바꾼다. 프로젝트가 이미 넣은 변환이 있으면 그 결과에 이어서 적용한다).
 - `DeliveryLog.Handler` 로 패키지 로그를 프로젝트 로그 형식에 맞출 수 있다.
-- 개발 빌드는 `CcdLocation.TestBadge` 로 받을 배지를 고를 수 있다. 고른 배지는 다음 `CheckAsync` 에서 적용되므로 앱을 다시 시작하지 않아도 된다(요청 주소의 배지 부분을 `Addressables.InternalIdTransformFunc` 로 바꾼다. 프로젝트가 이미 넣은 변환이 있으면 그 결과에 이어서 적용한다). `CheckAsync` 는 원격 번들을 쓰는 화면이 없을 때 부른다.
-
 ## CI 진입점
 
 `AddressablesDelivery.Editor.CiBuild` 의 정적 메서드를 `-executeMethod` 로 부른다. 메서드가 종료 코드를 돌려주므로 `-quit` 는 붙이지 않는다.

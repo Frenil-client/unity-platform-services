@@ -6,7 +6,7 @@
 
 ## 1. 한 줄 소개 (후보)
 
-- 계정, 분석, 광고, 결제, 저장, 업적을 **카테고리 패키지**로 나누고, 카테고리 안에서 AdMob, Yandex, Unity IAP, Steam, Firebase 같은 **제공사를 골라 끼우는** Unity UPM 패키지 묶음.
+- 계정, 분석, 광고, 결제, 저장, 업적, 리소스(Addressables)를 **카테고리 패키지**로 나누고, 카테고리 안에서 AdMob, Yandex, Unity IAP, Steam, Firebase 같은 **제공사를 골라 끼우는** Unity UPM 패키지 묶음.
 - 게임 코드는 `IAdService`, `IPurchaseService` 같은 인터페이스만 알고, 어떤 SDK와 플랫폼 위에서 도는지는 프로필 에셋이 정한다.
 - 실패 상황(응답 유실, 콜백 누락, 지급 전 앱 종료, 결과를 돌려주지 않는 웹 결제, 한 제공사만 실패)을 가짜 제공사로 골라 재현하고 테스트로 고정했다.
 
@@ -20,6 +20,7 @@
 | 결제 | `IPurchaseService` | fake, Unity IAP(에디터 가짜 스토어 검증), web-sim(WebGL 브라우저 검증) | 하나만 |
 | 저장 | `ICloudSaveService` | fake, local-file, Steam Cloud(앱 480 검증) | 하나만 |
 | 업적 | `IAchievementService` | fake, Steam(앱 480 검증) | 하나만 |
+| 리소스 | `IContentService` | Addressables(로비 데모, Windows/Android/CCD 검증), fake(패치 시나리오, 기본은 실제 통과) | 하나만 |
 
 플랫폼별 프로필 예: Windows = Steam 계정·업적·Steam Cloud, Android = AdMob > Yandex·Unity IAP·local-file, WebGL = web-sim·local-file·local-log.
 
@@ -95,7 +96,7 @@ UISystem을 설치하고 Package Manager ▸ `Frenil Platform Services - Testing
 - **카테고리 = 패키지, 제공사 = 어셈블리.** 제공사 asmdef는 SDK 패키지가 있을 때만 `versionDefines` 심볼로 컴파일된다. SDK를 빼면 그 제공사만 조용히 빠지고, 프로필에 남은 제공사는 경고 뒤 건너뛴다.
 - **게임 코드는 제공사를 모른다.** 제공사는 실행 시 등록(`ProviderRegistry`)으로 연결되고 프로필이 고른다. 새 제공사 = 폴더 하나(asmdef, 어댑터, 매뉴얼).
 - **"지급은 서버가 확인한 뒤에만."** 광고 보상은 시청 ID, 결제는 거래 ID로 한 번만 지급하고, 요청을 먼저 디스크에 저장해 앱이 죽어도 다음 로그인 때 스스로 다시 보낸다.
-- **실패를 재현할 수 있게.** 모든 카테고리에 fake 제공사와 가짜 서버가 있고, 테스트 씬에서 엣지케이스 시나리오를 골라 적용한다(광고 20, 결제 18, 계정 15, 분석 12, 저장 11, 업적 8).
+- **실패를 재현할 수 있게.** 모든 카테고리에 fake 제공사와 가짜 서버가 있고, 테스트 씬에서 엣지케이스 시나리오를 골라 적용한다(광고 20, 결제 18, 계정 15, 분석 12, 저장 11, 업적 8, 리소스 9).
 - **멈춘 시간은 시간 제한에서 뺀다.** 광고, 결제 창, Steam 오버레이로 앱이 멈춘 동안은 타임아웃이 흐르지 않는다(`AppLifecycle`).
 
 ## 5. 검증 수치
@@ -104,7 +105,7 @@ UISystem을 설치하고 Package Manager ▸ `Frenil Platform Services - Testing
 |---|---|---|
 | EditMode | 296개 통과 | 개발 프로젝트, Windows 대상 |
 | Steam PlayMode | 4개 통과 | 실제 Steam 클라이언트, 앱 480 |
-| 카테고리 조합 컴파일 | 7개 통과 | 빈 프로젝트에 카테고리 하나씩 + 전체 (`ci/package-combos.ps1`) |
+| 카테고리 조합 컴파일 | 9개 통과 | 빈 프로젝트에 카테고리 하나씩, 리소스 + Addressables, 전체 (`ci/package-combos.ps1`) |
 | 빈 프로젝트 빠른 시작 | 1개 통과 | 여섯 카테고리, Git 주소 설치 |
 | WebGL 빌드 | 23.8MB, 브라우저에서 동작 | 개발 빌드 아님, gzip + 압축 풀기 대체 |
 | 광고 실제 SDK | AdMob·Yandex 테스트 광고, 양방향 우선순위 대체 | BlueStacks |

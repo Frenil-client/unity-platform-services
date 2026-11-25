@@ -1,6 +1,6 @@
 using System;
 using System.Threading;
-using AddressablesDelivery.Loading;
+using Frenil.PlatformServices.Content;
 using LobbyFlow.Loading;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -116,7 +116,7 @@ namespace LobbyFlow.Preview
             if (!IsCurrent(requestId))
             {
                 asset.Release();
-                ResourceCounters.StaleResultReleased();
+                ContentCounters.StaleResultReleased();
                 LobbyLog.Info($"{_owner} #{requestId} 늦게 도착한 결과 반환 {source.PreviewKey}");
                 return;
             }
@@ -131,7 +131,7 @@ namespace LobbyFlow.Preview
 
             _asset = asset;
             _instance = Object.Instantiate(asset.Prefab, _anchor, false);
-            ResourceCounters.InstanceCreated();
+            ContentCounters.InstanceCreated();
             LobbyLog.Info($"{_owner} #{requestId} 표시 {source.PreviewKey}");
             SetState(PreviewState.Ready);
         }
@@ -157,7 +157,7 @@ namespace LobbyFlow.Preview
                     Object.Destroy(_instance);
 
                 _instance = null;
-                ResourceCounters.InstanceDestroyed();
+                ContentCounters.InstanceDestroyed();
             }
 
             if (_asset != null)

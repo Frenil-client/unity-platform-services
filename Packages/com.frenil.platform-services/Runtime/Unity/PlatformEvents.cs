@@ -45,6 +45,9 @@ namespace Frenil.PlatformServices
 
             /// <summary>이 기기에서 업적을 달성했다. achievement_id, provider.</summary>
             public const string AchievementUnlocked = "achievement_unlocked";
+
+            /// <summary>리소스 라벨을 끝까지 받았다. label, provider, bytes.</summary>
+            public const string ContentDownloaded = "content_downloaded";
         }
 
         /// <summary>기록자가 없을 때 쌓아 두는 최대 개수. 넘으면 오래된 것부터 버린다.</summary>

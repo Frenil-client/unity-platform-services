@@ -1,4 +1,5 @@
-using AddressablesDelivery.Patching;
+using AddressablesDelivery;
+using Frenil.PlatformServices.Content;
 using LobbyFlow.Content;
 using LobbyFlow.Loading;
 using UnityEngine;
@@ -7,21 +8,17 @@ namespace LobbyFlow
 {
     /// <summary>
     /// Boot·로비·챕터가 함께 쓰는 서비스, 데이터, 선택 상태의 조립 지점.
-    /// 로더와 패치 서비스 교체는 여기서만 한다.
+    /// 로더 교체와 리소스 카테고리(시작 라벨, CCD 배지) 연결은 여기서만 한다. 패치와 리소스 로드는 <see cref="PlatformContent.Service"/>를 쓴다.
     /// </summary>
     public static class LobbyServices
     {
         private static IPreviewAssetLoader _previewLoader;
-        private static IPatchService _addressablesPatch;
-        private static IPatchService _simulatedPatch;
         private static bool _contentLoading;
 
         public static IPreviewAssetLoader PreviewLoader => _previewLoader ??= CreatePreviewLoader();
 
-        /// <summary>테스트 메뉴의 모의 패치 조건에 따라 실제·모의 서비스를 고른다. 호출할 때마다 현재 조건을 따른다.</summary>
-        public static IPatchService PatchService => PatchSimulationSettings.IsSimulated
-            ? _simulatedPatch ??= new SimulatedPatchService(ContentAddresses.PatchBootLabel)
-            : _addressablesPatch ??= new AddressablesPatchService(ContentAddresses.PatchBootLabel);
+        /// <summary>리소스 서비스(프로필의 content 제공사). 첫 호출이 이 서비스만 먼저 초기화하므로 Boot 패치가 로그인보다 먼저 돈다.</summary>
+        public static IContentService Resources => PlatformContent.Service;
 
         /// <summary>Boot 가 패치를 마친 뒤 읽은 데이터. 로비를 직접 실행했으면 <see cref="EnsureContentAsync"/> 가 채운다.</summary>
         public static ContentTables Content { get; private set; }
@@ -42,14 +39,31 @@ namespace LobbyFlow
         private static void ResetOnPlay()
         {
             _previewLoader = null;
-            _addressablesPatch = null;
-            _simulatedPatch = null;
             _contentLoading = false;
             Content = null;
             SelectedCharacterId = null;
             SelectedCostumeId = null;
             SelectedChapterId = null;
             PendingNotice = null;
+        }
+
+        /// <summary>시작 라벨과 CCD 배지 처리를 리소스 카테고리에 넣는다. 첫 씬의 어떤 코드보다 먼저 돈다.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void ConfigureContent() => PlatformContent.Configure(ContentAddresses.PatchBootLabel, new CcdBadgeGuard());
+
+        /// <summary>
+        /// 개발 빌드에서 고른 CCD 배지(<see cref="CcdLocation.TestBadge"/>)는 카탈로그 확인 때만 적용한다. 카탈로그와 번들이 함께 바뀌는 곳이 이 확인뿐이라
+        /// 원격 번들을 쓰는 화면이 없는 Boot에서만 부른다. 확인이 실패하면 받아 둔 카탈로그에 맞게 이전 배지로 되돌린다.
+        /// </summary>
+        private sealed class CcdBadgeGuard : IContentCatalogGuard
+        {
+            private string _previous;
+
+            public void BeginCheck() => _previous = CcdLocation.BeginBadgeCheck();
+
+            public void Restore() => CcdLocation.RestoreBadge(_previous);
+
+            public void Commit() => CcdLocation.CommitBadge();
         }
 
         /// <summary>데이터를 다시 읽는다. Boot 가 패치 뒤에 부른다. 실패하면 <see cref="ContentDataException"/>.</summary>
@@ -99,7 +113,7 @@ namespace LobbyFlow
 
         private static IPreviewAssetLoader CreatePreviewLoader()
         {
-            IPreviewAssetLoader loader = new AddressablesPreviewAssetLoader();
+            IPreviewAssetLoader loader = new ContentPreviewAssetLoader();
 
             // 지연·실패 주입은 개발 빌드에서만 끼운다. 릴리스 빌드에는 테스트 메뉴도 없다.
             if (Debug.isDebugBuild)
