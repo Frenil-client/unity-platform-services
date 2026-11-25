@@ -1,132 +1,147 @@
-# Unity Lobby Flow
+# Unity Platform Services
 
-캐릭터 로비와 챕터 세 개로 **비동기 로딩의 리소스 수명과 Addressables 콘텐츠 업데이트**를 검증한 Unity 클라이언트 기술 데모입니다. 캐릭터 미리보기와 시즌 코스튬을 선택하고, 필요한 콘텐츠를 받은 뒤 챕터에 진입합니다.
+계정, 분석, 광고, 결제, 저장, 업적, 리소스를 **카테고리 패키지**로 나눠, 게임에 필요한 기능만 골라 붙이는 Unity UPM 패키지 묶음입니다. 카테고리 안에서는 AdMob, Unity IAP, Firebase, Steam 같은 **제공사를 골라 끼웁니다.** 게임 코드는 `IAdService`, `IPurchaseService` 같은 인터페이스만 알고, 어떤 SDK 위에서 도는지는 빌드 대상별 프로필 에셋이 정합니다.
 
-![겨울 v1에서 봄 v2로 콘텐츠 업데이트](docs/lobby-flow/media/winter-to-spring.gif)
+붙인 기능은 두 씬으로 확인합니다.
 
-Windows 개발 빌드에서 CCD 콘텐츠를 v1에서 v2로 고르고 Boot를 다시 실행하면, 앱을 다시 시작하지 않고 카탈로그를 갱신한 뒤 바뀐 시작 콘텐츠 17KB를 받아 봄 로비로 들어갑니다.
+| | [테스트 씬](docs/platform-services/test-scene.md) | [Lobby Flow](docs/lobby-flow/lobby-demo.md) |
+|---|---|---|
+| 역할 | 카테고리를 하나씩 떼어 기능과 실패 상황을 재현하는 도구 | 일곱 카테고리를 한 게임 흐름에 붙인 데모 게임 |
+| 보여 주는 것 | 응답 유실, 콜백 누락, 결제 직후 앱 종료 같은 엣지케이스 93개를 버튼 하나로 재현 | 로그인 → 광고 보상 → 상점 → 업적 → 챕터 콘텐츠 받기를 플레이어 입장에서 |
+| 제공사 | 시나리오는 fake, 같은 씬을 실제 SDK 프로필로도 빌드 | Windows는 fake, Android는 AdMob·Yandex·Unity IAP·Addressables |
+| 위치 | testing 패키지 샘플 | `Assets/LobbyFlow` |
 
-| v1 겨울 | v2 봄 |
+| 테스트 씬 (Android) | Lobby Flow (Android) |
 |---|---|
-| ![v1 로비](docs/lobby-flow/media/lobby-v1-winter.png) | ![v2 로비](docs/lobby-flow/media/lobby-v2-spring.png) |
+| <img src="docs/platform-services/media/test-scene-android.png" width="420" alt="Android 테스트 앱: 카테고리마다 지원 여부, 상태, 적용된 제공사"> | <img src="docs/lobby-flow/media/platform-lobby.png" width="420" alt="Android 로비: AdMob 테스트 광고를 보고 보석 30을 받은 뒤"> |
+| 카테고리마다 상태와 적용된 제공사 | AdMob 테스트 광고를 보고 서버 지급으로 보석 30 |
 
-| 대표 결과 | 확인 방법 |
-|---|---|
-| Windows v1 플레이어에서 봄 콘텐츠로 업데이트 | 서버 요청 로그에서 바뀐 시작 패치 번들과 챕터 2만 다시 받고, 챕터 3과 로컬 번들은 요청하지 않음(기록의 후속 2절). [패치 기록](docs/lobby-flow/records/2026-11-04-content-update-v2.md) |
-| 챕터 2 다운로드 약 2.9MB → 79KB → 21KB | 중복 폰트를 로컬 그룹으로, 중복 셰이더를 공유 그룹으로 분리했습니다. [폰트 개선 기록](docs/lobby-flow/records/2026-11-04-content-update-v2.md), [공유 그룹 개선 기록](docs/lobby-flow/records/2026-11-05-ccd-v1-v2.md) |
-| 미리보기 요청이 겹쳐도 최신 요청만 표시 | PlayMode 테스트에서 완료 순서를 제어해 늦은 응답 반환, 닫은 뒤 도착한 결과 반환, 실패 후 재시도, 교체 시 반환을 확인했습니다. [테스트 코드](Assets/LobbyFlow/Tests/PlayMode/PreviewPresenterTests.cs) |
+## 카테고리와 제공사
 
-## 직접 재현하기
+| 카테고리 | 인터페이스 | 제공사 | 여러 제공사를 넣으면 |
+|---|---|---|---|
+| 계정 | `IAuthService` | fake, Steam, Firebase(Android), Firebase JS(WebGL) | 하나만 |
+| 분석 | `IAnalyticsService` | fake, local-log, Firebase(Android), Firebase JS(WebGL) | 모두에 동시 전송 |
+| 광고(보상형) | `IAdService` | fake, AdMob, Yandex Mobile Ads | 우선순위 대체 |
+| 결제 | `IPurchaseService` | fake, Unity IAP, 웹 결제 흉내(web-sim) | 하나만 |
+| 저장 | `ICloudSaveService` | fake, local-file, Steam Cloud | 하나만 |
+| 업적 | `IAchievementService` | fake, Steam | 하나만 |
+| 리소스 | `IContentService` | Addressables, fake | 하나만 |
 
-Windows와 Unity 6000.3.9f1에서 로컬 콘텐츠 서버로 겨울 v1에서 봄 v2로 바뀌는 과정을 재현할 수 있습니다. Unity CCD 계정이나 키는 필요 없습니다.
+실제 SDK 제공사는 모두 실행해서 확인했습니다. 어디서 무엇을 봤는지는 [검증 결과](#검증-결과)에 있습니다.
 
-1. 저장소를 복제하고 `git fetch origin content/v2`를 실행합니다.
-2. Unity의 **Tools ▸ Addressables Delivery ▸ 빌드 창**에서 `LocalServer` 프로필을 선택합니다. **전체 빌드 (기준 갱신)** 후 **Windows 개발 빌드**를 만듭니다.
-3. 빌드 창에서 **콘텐츠 서버 ▸ 시작**을 누르고 `Builds/Windows/LobbyFlow.exe`를 실행합니다. 겨울 배너와 챕터 2 다운로드를 확인한 뒤 앱을 닫습니다.
-4. 다음 명령으로 원격 콘텐츠를 바꿉니다.
+## 필요한 것만 골라 붙이기
 
-   ```bash
-   git restore --source=origin/content/v2 -- Assets/LobbyFlowContent/Remote
-   ```
+### 1. 카테고리 설치
 
-   Unity 창을 눌러 바뀐 파일을 다시 읽게 한 뒤 **콘텐츠 업데이트 빌드**를 실행합니다. **주의:** **전체 빌드**를 누르면 2단계에서 만든 기준이 지워집니다.
-5. 2단계에서 만든 플레이어를 다시 실행합니다. 봄 배너와 신규 코스튬을 확인하고, 챕터 2에 들어가 서버 로그에서 어떤 번들이 다시 요청되는지 확인합니다.
+공통 패키지와 쓸 카테고리만 `Packages/manifest.json`에 넣습니다. 광고만 쓰는 게임이라면 두 줄입니다.
 
-테스트용 파일을 정리하는 방법과 CCD 공개 주소 연결 확인은 [패치 재현 가이드](docs/lobby-flow/guides/local-patch-test.md)에 있습니다.
-
-<img src="docs/lobby-flow/media/build-window.png" width="360" alt="빌드 창: 프로필, 빌드 상태, 플레이어 빌드, 콘텐츠 서버, CCD 업로드">
-
-빌드 창은 Addressables 빌드가 현재 프로필과 맞지 않으면 플레이어 빌드와 업로드를 막습니다.
-
-## 로딩과 리소스 수명
-
-```text
-Boot → 카탈로그 확인 → 필요한 시작 콘텐츠 다운로드 → Lobby
-Lobby → 캐릭터 상세 팝업 → 미리보기 또는 시즌 코스튬 선택
-Lobby → 챕터 1(내장) 또는 챕터 2/3(진입 시 필요한 콘텐츠 다운로드) → Lobby
+```json
+"com.frenil.platform-services": "https://github.com/Frenil-client/unity-platform-services.git?path=Packages/com.frenil.platform-services#main",
+"com.frenil.platform-services.ads": "https://github.com/Frenil-client/unity-platform-services.git?path=Packages/com.frenil.platform-services.ads#main"
 ```
 
-| 받을 크기 확인 | 받는 중 |
+UPM 패키지 의존성에는 Git 주소를 적을 수 없어, 공통 패키지 줄을 항상 함께 넣습니다. 설정 창(**Window ▸ Frenil ▸ Platform Services**)에서 카테고리를 누르면 같은 저장소, 같은 리비전으로 설치합니다. 카테고리 패키지끼리는 서로 참조하지 않아 하나만 설치해도 컴파일됩니다(빈 프로젝트에 카테고리를 하나씩 넣어 9개 조합 컴파일 확인).
+
+### 2. 플랫폼마다 제공사 고르기
+
+설정 창에서 빌드 대상별 프로필을 만들고 카테고리마다 제공사를 고릅니다. 제공사 어셈블리는 그 SDK 패키지가 있을 때만 컴파일되므로, SDK를 빼면 그 제공사만 조용히 빠집니다. 이 저장소의 프로필은 다음과 같습니다.
+
+| 프로필 | 광고 | 결제 | 계정 | 분석 | 저장 | 업적 | 리소스 |
+|---|---|---|---|---|---|---|---|
+| Windows | fake | fake | fake | fake, local-log | fake | fake | fake |
+| Steam | fake | fake | Steam | fake, local-log | Steam Cloud | Steam | fake |
+| Android | AdMob > Yandex | Unity IAP | fake | fake, local-log | local-file | fake | Addressables |
+| WebGL | fake | web-sim | Firebase JS | local-log, Firebase JS | local-file | 없음 | 없음 |
+
+fake는 시나리오용으로 광고에 둘(`fake-a > fake`), 분석에 둘(`fake`, `fake-b`)이 들어 있습니다. 정확한 구성은 [테스트 씬 문서](docs/platform-services/test-scene.md#실제-제공사로-돌리기)에 있습니다.
+
+카테고리가 프로필에 없으면 `IsSupported == false`인 빈 서비스가 돌아옵니다. 게임 코드는 분기 없이 그대로 둡니다.
+
+### 3. 게임 코드
+
+```csharp
+// 초기화 전에: 게임 서버 연결과 이벤트 정의
+PlatformAuth.Configure(myServer);              // 제공사 토큰 검증, 게임 사용자 ID
+PlatformAds.ConfigureRewards(myServer);        // 시청 ID로 한 번만 보상
+PlatformPurchase.Configure(myServer);          // 주문, 영수증 확인, 거래 ID로 한 번만 지급
+PlatformAnalytics.Configure(schema);
+
+await PlatformServices.InitializeAsync();      // 계정 → 자동 로그인 → 나머지 카테고리
+
+var shown = await PlatformAds.Service.ShowRewardedAsync("reward_daily");
+var claim = await PlatformAds.ClaimRewardAsync(shown.Value);           // 서버가 지급을 확인한 뒤에만 보상
+var bought = await PlatformPurchase.Service.PurchaseAsync("gem_100");  // 주문 → 결제 → 디스크 저장 → 지급 → 구매 확정
+await PlatformAchievements.Service.UnlockAsync("first_purchase");
+await PlatformCloudSave.Service.SaveAsync("main", json);
+```
+
+계정, 광고 보상, 결제는 게임 서버 API를 연결해야 동작합니다(`IAuthBackend`, `IAdRewardBackend`, `IPurchaseBackend`). 붙이는 동안에는 `com.frenil.platform-services.testing`의 가짜 서버로 확인합니다. 설치부터 실행까지는 [공통 패키지 README](Packages/com.frenil.platform-services/README.md)와 [빈 프로젝트에 적용하기](docs/platform-services/quickstart-check.md)에, 제공사별 SDK 연결은 각 패키지의 `Documentation~/providers`에 있습니다.
+
+## 설계에서 정한 것
+
+- **카테고리 = 패키지, 제공사 = 어셈블리.** 제공사는 실행 시 등록으로 연결되고 프로필이 고릅니다. 새 제공사는 폴더 하나(asmdef, 어댑터, 매뉴얼)입니다.
+- **지급은 서버가 확인한 뒤에만.** 광고 보상은 시청 ID, 결제는 거래 ID로 한 번만 지급합니다. 요청을 먼저 디스크에 남겨, 앱이 죽어도 다음 로그인 때 스스로 다시 보냅니다.
+- **여러 제공사의 규칙을 카테고리가 정합니다.** 광고는 1순위가 실패하면 같은 요청에서 2순위로, 분석은 모두에 동시에 보내고 한 곳이 실패해도 나머지는 계속합니다.
+- **결과를 공통 이벤트로 내보냅니다.** 로그인, 광고 보상, 구매, 업적, 다운로드 결과를 각 카테고리가 내보내고 분석이 게임의 이벤트 정의에 있는 것만 기록합니다. 카테고리끼리는 참조하지 않습니다.
+- **멈춘 시간은 시간 제한에서 뺍니다.** 광고, 결제 창, Steam 오버레이로 앱이 멈춘 동안은 타임아웃이 흐르지 않습니다.
+
+## 검증 결과
+
+| 무엇 | 결과 | 조건 |
+|---|---|---|
+| EditMode | 311개 통과 | 개발 프로젝트 |
+| PlayMode | 18개 통과 | 광고 타이밍, 로비 장애 주입과 미리보기, Steam(실제 클라이언트, 앱 480) |
+| 카테고리 조합 컴파일 | 9개 통과 | 빈 프로젝트에 카테고리 하나씩, 리소스 + Addressables, 전체 |
+| 빈 프로젝트 적용 | 통과 | Git 주소 설치, 여섯 카테고리, 테스트 씬 샘플 가져오기 |
+| AdMob, Yandex | 테스트 광고 표시, 양방향 우선순위 대체 | BlueStacks |
+| Firebase (Android) | 익명 로그인(다시 켜도 같은 uid), 이벤트 업로드. AdMob·Yandex·Unity IAP와 Gradle 충돌 없음 | BlueStacks, SDK 14.2.0 |
+| Firebase JS (WebGL) | 익명 로그인, 이벤트 전송 | 로컬 웹 서버 |
+| Steam | 티켓 로그인, 업적, Steam Cloud(충돌 보호 포함), 오버레이 동안 시간 제한 멈춤 | Windows 빌드, 앱 480, Steam 클라이언트로 실행 |
+| Unity IAP | 상품 조회, 소모품·비소모품 구매, 서버 지급 뒤 구매 확정 | 에디터 가짜 스토어 |
+| 웹 결제 흉내 | 결제 페이지, 탭 복귀, 폴링, 지급과 확정 | WebGL 브라우저 |
+| Lobby Flow 여정 | 일곱 카테고리를 한 흐름으로(게스트 → 광고 → 구매 → 업적 → 계정 연결과 전환 → 로그아웃) | PlayMode |
+
+## 만들면서 찾아 고친 문제
+
+| 증상 | 원인 | 해결 |
+|---|---|---|
+| WebGL 빌드에서 `local-file` 저장이 "미지원" | 프로필로만 고르는 제공사 어셈블리를 게임 코드가 참조하지 않아 IL2CPP 코드 제거가 통째로 뺌 | 제공사 어셈블리마다 `[assembly: AlwaysLinkAssembly]` |
+| Windows 빌드 시작 때 "스크립트 없음" 오류 7개 | 설정 에셋이 모든 플랫폼 프로필을 참조해 Android SDK 설정 에셋이 빌드에 들어감 | 빌드 동안만 다른 플랫폼 칸을 비우는 빌드 처리기 |
+| Firebase Android 초기화 실패(`Failed to read Firebase options`) | `google-services.json`에 Player Settings 기본 패키지 이름이 없으면 에디터 도구가 batchmode에서 경고 없이 설정을 만들지 않음 | 두 앱을 모두 등록한 파일 사용, 매뉴얼에 기록 |
+| Android 로비 UI가 비고 번들 오류가 쏟아짐 | 같은 PC에 전체 빌드 결과 없이 콘텐츠 업데이트 빌드만 해서, 바뀌지 않은 로컬 번들이 만들어지지 않은 채 앱에 들어감 | 플레이어 빌드 전 검사가 카탈로그의 로컬 번들이 모두 있는지 확인 |
+| 자동 로그인보다 늦게 초기화된 분석이 `login` 이벤트를 놓침 | 계정이 분석보다 먼저 초기화됨 | 공통 이벤트 대기열(분석 초기화 전 이벤트 보존) |
+| Steam 티켓을 서버 키 없이 확인할 수 없음 | 앱 480에는 퍼블리셔 Web API 키가 없음 | 같은 클라이언트의 `BeginAuthSession`으로 확인하는 검증 서버 |
+
+## 하지 않은 것
+
+- **실결제와 실제 게임 서버는 없습니다.** Unity IAP 가짜 스토어, 웹 결제 흉내, 가짜 서버(`testing` 패키지)와 데모 서버로 흐름을 재현합니다.
+- Steam은 Valve 테스트 앱(480)만 썼습니다. 출시와 업로드는 하지 않았습니다.
+- 광고는 에뮬레이터(BlueStacks)까지 확인했습니다. 실제 휴대폰은 확인 전입니다.
+- 광고 동의(UMP), 전면·배너 광고, iOS는 범위 밖입니다.
+- 버전 태그(`v0.1.0`)는 아직 없습니다. 설치 주소는 `#main`을 씁니다.
+
+## 저장소 구성
+
+```text
+Packages/
+  com.frenil.platform-services            공통: 결과 타입, 제공사 등록, 프로필, 초기화, 설정 창
+  com.frenil.platform-services.<카테고리>   auth, analytics, ads, purchase, cloudsave, achievements, content
+  com.frenil.platform-services.testing    가짜 서버와 테스트 씬 샘플
+  com.frenil.addressables-delivery        Addressables 빌드, CCD 업로드, 그룹 검사 (Lobby Flow)
+Assets/
+  LobbyFlow, LobbyFlowContent             데모 게임과 원격 콘텐츠
+  PlatformServices                        이 저장소의 설정 에셋과 플랫폼별 프로필
+ci/, Jenkinsfile                          테스트, 조합 컴파일, 빌드, 릴리스
+```
+
+## 문서
+
+| 문서 | 내용 |
 |---|---|
-| ![업데이트 팝업, 17KB](docs/lobby-flow/media/patch-popup.png) | ![진행률 59%, 10KB / 17KB](docs/lobby-flow/media/patch-progress.png) |
+| [테스트 씬](docs/platform-services/test-scene.md) | 카테고리 창, 엣지케이스 시나리오, 실제 제공사로 빌드하기 |
+| [Lobby Flow 플랫폼 기능](docs/lobby-flow/lobby-demo.md) | 게임 흐름, 화면별 카테고리, 데모 서버, 출시라면 바뀌는 것 |
+| [Lobby Flow 콘텐츠 업데이트](docs/lobby-flow/content-update.md) | Addressables 겨울 v1 → 봄 v2, CCD 배포, 리소스 수명 계측 |
+| [플랫폼 서비스 사양](docs/platform-services/SPEC.md), [Lobby Flow 사양](docs/lobby-flow/SPEC.md) | 동작 규칙, 결정과 진행 기록 |
 
-카탈로그 확인에 실패하면 `patch_boot` 콘텐츠를 이미 다 받아 두었는지 확인합니다. 받아 두었으면 저장된 콘텐츠로 로비를 열고, 아니면 오류와 재시도를 표시합니다.
-
-| 네트워크를 끊고 시작 | 연결 후 재시도 |
-|---|---|
-| ![서버에 연결할 수 없습니다 오류 팝업](docs/lobby-flow/media/offline-error.png) | ![재시도 뒤 시작 콘텐츠 다운로드](docs/lobby-flow/media/offline-retry.png) |
-
-위 화면은 Windows 개발 빌드에서 네트워크를 실제로 끊고 시작한 결과입니다. 연결을 되살린 뒤 재시도하면 카탈로그 확인과 시작 콘텐츠 다운로드가 이어집니다.
-
-다운로드가 도중에 끊기면 재시도를 표시하고, 다시 시도할 때 이미 받은 번들은 건너뜁니다. 이 경로는 모의 패치(PlayMode 테스트와 테스트 메뉴)로 확인했습니다.
-
-<img src="docs/lobby-flow/media/preview-costume.png" width="640" alt="캐릭터 상세 팝업의 겨울 축제 코스튬 미리보기">
-
-미리보기는 요청마다 번호를 붙입니다. 사용자가 다른 항목을 고르거나 팝업을 닫아도 진행 중인 Addressables 작업은 완료될 수 있습니다. 로더는 취소된 작업의 핸들을 완료 후 반환하고, 프레젠터는 전달받은 결과가 이미 지난 요청이면 인스턴스를 만들기 전에 반환합니다. [미리보기 프레젠터](Assets/LobbyFlow/Runtime/Preview/CharacterPreviewPresenter.cs), [Addressables 로더](Assets/LobbyFlow/Runtime/Loading/AddressablesPreviewAssetLoader.cs)
-
-| 리소스 | 소유권과 반환 시점 |
-|---|---|
-| 미리보기 프리팹과 인스턴스 | 프레젠터가 소유하고, 미리보기 교체 또는 화면 닫기 시 반환 |
-| 로비 초상, BGM, 배너 | 로비의 `AssetHandleSet`이 소유하고, 로비 화면 파괴 시 반환 |
-| 챕터 씬 | 정상 로드 후에는 씬 언로드 시 Addressables가 반환하고, 로드 실패 시 씬 전환 코드가 반환 |
-| 카탈로그와 다운로드 작업 | 패치 서비스가 결과를 읽은 뒤 반환 |
-
-Windows 개발 빌드에서 로비와 챕터 1을 30회 왕복하는 동안 보유 리소스 8, 인스턴스 0, 로드된 번들 3이 매 회 같았습니다. 할당 메모리는 첫 왕복에서 늘어난 뒤 114.6~115.2MB 사이에 머물렀습니다. [반복 계측 기록](docs/lobby-flow/records/2026-11-09-repeat-30.md)
-
-## 콘텐츠 업데이트와 빌드 검증
-
-UI, 폰트, 기본 캐릭터와 데이터, 챕터 1은 로컬 그룹에 둡니다. 시즌 배너와 코스튬, 챕터 2와 3은 원격 그룹에 둡니다. v2에서는 원격 CSV와 프리팹을 추가해 앱 업데이트 없이 코스튬을 3개에서 4개로 늘렸습니다.
-
-<img src="docs/lobby-flow/media/chapter-download.png" width="640" alt="챕터 2 진입 시 21KB 다운로드 팝업">
-
-원격 챕터는 들어갈 때 받을 것이 남아 있으면 크기를 보여 주고 받은 뒤 진입합니다.
-
-`main`의 v1 전체 빌드에서 만든 `addressables_content_state.bin`을 기준으로, `content/v2`의 원격 폴더 변경분을 콘텐츠 업데이트 빌드에 사용합니다.
-
-Jenkins의 `content-release`는 플랫폼마다 v1 전체 빌드부터 v2 업데이트까지 한 실행에 묶고, CCD 업로드 후 공개 주소에서 카탈로그 해시와 파일 존재 및 크기를 검사합니다. [배포 파이프라인](Jenkinsfile), [Jenkins 설정 가이드](docs/lobby-flow/guides/jenkins-setup.md)
-
-![Jenkins #14 content-release 단계: Windows v1, v2, Android v1, v2](docs/lobby-flow/media/jenkins-content-release.png)
-
-![CCD Windows 버킷 릴리스: 릴리스 9에 v1, 릴리스 10에 v2와 latest 배지](docs/lobby-flow/media/ccd-releases.png)
-
-| 검증 범위 | 확인 결과 |
-|---|---|
-| Windows, 로컬 콘텐츠 서버 | v1 플레이어에서 v2 카탈로그 갱신과 변경된 번들만 다시 받는 동작을 서버 요청 로그로 확인 |
-| Windows, Unity CCD | 카탈로그 갱신, 코스튬 추가, 챕터 2 재다운로드를 `Player.log`와 화면으로 확인. 개발 빌드의 v1/v2 배지 전환으로 양방향 갱신도 확인 |
-| Android 실기기, Unity CCD | 겨울에서 봄으로 바뀐 배너, 신규 코스튬, 챕터 2 변경을 화면으로 확인. 기기별 번들 요청 내역은 미계측 |
-| Windows 빌드 비교 | 동일 PC의 로컬 빌드와 Jenkins 작업 폴더에서 로컬 번들 13개, 원격 파일 9개 및 카탈로그 해시 일치 |
-| Jenkins | Windows와 Android 콘텐츠 릴리스 실행 확인(#11, #14). 패키지 분리 후 검사 전용 실행에서 EditMode 27개, PlayMode 13개 통과(#17) |
-
-[LocalServer 검증 기록](docs/lobby-flow/records/2026-11-04-content-update-v2.md), [CCD 검증 기록](docs/lobby-flow/records/2026-11-05-ccd-v1-v2.md)
-
-## 문제를 좁힌 과정
-
-동작 규칙과 완료 기준은 직접 정하고, AI는 반복 코드와 테스트 도구, CI 초안, 로그 분석에 활용했습니다. 다음 세 사례는 빌드 결과와 실행 기록을 바탕으로 검증 방법이나 설계를 바꾼 경우입니다.
-
-1. **v1 플레이어를 고정해 업데이트를 검증했습니다.** 에디터에서 콘텐츠 업데이트를 빌드하면 로컬 카탈로그도 v2로 바뀌었습니다. v1 전체 빌드 직후 만든 Windows 플레이어를 보존하고, 서버 콘텐츠만 v2로 교체해 카탈로그 갱신과 요청 번들을 확인했습니다. [패치 검증 기록](docs/lobby-flow/records/2026-11-04-content-update-v2.md)
-2. **Windows 번들 차이를 셰이더까지 좁혔습니다.** 로컬과 Jenkins의 폰트 에셋은 같았지만 Windows 폰트 번들만 달랐습니다. 두 번들을 풀어 셰이더 블록을 비교해 DX11 디버그 정보에서 차이를 찾았습니다. TMP 셰이더에서 해당 지시문을 제거하고 무결성 검사로 재유입을 막았습니다. [CCD 검증 기록](docs/lobby-flow/records/2026-11-05-ccd-v1-v2.md)
-3. **변경하지 않은 챕터의 의존성도 확인했습니다.** v2 카탈로그를 비교하다 챕터 1 재질이 기존 재질 번들 대신 씬 번들을 가리키는 것을 발견했습니다. 씬과 재질을 묶었던 폴더 항목을 분리하고, 그룹 구성 규칙을 테스트로 추가했습니다. [그룹 구성 테스트](Packages/com.frenil.addressables-delivery/Tests/Editor/DeliverySetupTests.cs)
-
-## 테스트와 패키지
-
-- **EditMode와 CI 무결성 검사**에서 CSV와 Addressables 주소 및 라벨, 번들 중복, 원격 에셋 직접 참조, v2 변경 범위, 빌드 설정을 검사합니다. [EditMode 테스트](Assets/LobbyFlow/Tests/EditMode), [CI 무결성 검사](ci/integrity.ps1)
-- **PlayMode**에서 미리보기 요청 경합, 실패 주입, 모의 패치 중단과 재시도, 캐시 유무 판정을 검사합니다. [PlayMode 테스트](Assets/LobbyFlow/Tests/PlayMode)
-- 패키지 `com.frenil.addressables-delivery`에 시작 패치 서비스, 빌드와 업로드 도구, 그룹 검사, Jenkins 템플릿을 분리했습니다. [패키지 README](Packages/com.frenil.addressables-delivery/README.md), [새 프로젝트 적용 가이드](docs/lobby-flow/guides/new-project-setup.md)
-
-![Jenkins #17 테스트 결과: 40개 통과](docs/lobby-flow/media/jenkins-tests.png)
-
-## 남은 검증
-
-- 반복 계측은 챕터 1 왕복 30회만 기록했습니다. 상세 팝업 열고 닫기 30회, Addressables Profiler와 Memory Profiler 캡처는 수집하지 않았습니다. Mono 사용량은 GC 없이 잰 값이라 관리 힙 누수 여부는 판단하지 않았습니다. [반복 계측 도구](Assets/LobbyFlow/Runtime/Diagnostics/RepeatRunner.cs)
-- 네트워크 중단은 Windows에서 시작 전에 끊은 경우만 실제로 확인했습니다. 다운로드 도중 끊김과 Android 실기기의 끊김은 검증 전입니다.
-- 새 빈 프로젝트에 git 주소로 패키지를 설치하고 프로젝트에 적용과 설정 검사까지 확인했습니다. 그 프로젝트에서 원격 그룹 구성, 빌드, 업로드까지는 해 보지 않았습니다.
-- iOS 빌드, 다른 PC에서의 번들 일치, Custom 저장소 실계정 업로드는 검증 전입니다.
-- Windows와 Android 개발 빌드 다운로드는 공개 전입니다.
-
-## 환경과 문서
-
-Unity 6000.3.9f1, URP, Addressables 2.8.1, TextMeshPro, Input System, `com.frenil.uisystem`, Unity CCD, Jenkins.
-
-- [프로젝트 사양](docs/lobby-flow/SPEC.md)
-- [MIT 라이선스](LICENSE)
-- [전체 포트폴리오](https://github.com/Frenil-client/frenil-portfolio)
+Unity 6000.3.9f1, URP, Addressables 2.8.1, Steamworks.NET 2025.165.0, Firebase Unity SDK 14.2.0, Google Mobile Ads, Yandex Mobile Ads 8.6.0, Unity IAP 5.5.1, Jenkins. [MIT 라이선스](LICENSE)

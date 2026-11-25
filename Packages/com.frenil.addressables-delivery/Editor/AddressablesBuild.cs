@@ -87,8 +87,34 @@ namespace AddressablesDelivery.Editor
                 return false;
             }
 
+            // 콘텐츠 업데이트 빌드는 바뀌지 않은 번들을 다시 만들지 않는다. 같은 PC에 전체 빌드 결과가 없던 상태에서 업데이트만 하면
+            // 카탈로그는 로컬 번들을 가리키는데 파일이 없어, 플레이어가 시작하자마자 그 번들을 열지 못한다.
+            var missing = MissingLocalBundles();
+            if (missing.Length > 0)
+            {
+                message = $"카탈로그의 로컬 번들 {missing.Length}개가 없다({missing[0]}{(missing.Length > 1 ? " 외" : string.Empty)}). 전체 빌드를 한다.";
+                return false;
+            }
+
             message = $"현재 프로필({ActiveProfileName})로 빌드됨 ({File.GetLastWriteTime(runtimeSettingsPath):MM-dd HH:mm})";
             return true;
+        }
+
+        private const string RuntimePathToken = "{UnityEngine.AddressableAssets.Addressables.RuntimePath}";
+
+        /// <summary>빌드 결과 카탈로그가 가리키는 로컬 번들(앱에 들어갈 것) 중 빌드 폴더에 없는 파일 이름.</summary>
+        internal static string[] MissingLocalBundles()
+        {
+            var catalogPath = Path.Combine(Addressables.BuildPath, "catalog.json");
+            if (!File.Exists(catalogPath)) return new string[0];
+
+            var catalog = File.ReadAllText(catalogPath);
+            return System.Text.RegularExpressions.Regex.Matches(catalog, System.Text.RegularExpressions.Regex.Escape(RuntimePathToken) + @"[/\\]+([^""]+?\.bundle)")
+                .Select(m => m.Groups[1].Value.Replace("\\\\", "/").Replace('\\', '/'))
+                .Distinct()
+                .Where(relative => !File.Exists(Path.Combine(Addressables.BuildPath, relative)))
+                .Select(Path.GetFileName)
+                .ToArray();
         }
 
         /// <returns>성공하면 true.</returns>

@@ -36,7 +36,7 @@ namespace LobbyFlow.UI
 
         protected override void OnOpened()
         {
-            _status.text = "실제 결제는 일어나지 않습니다(가짜 스토어).";
+            _status.text = StoreNote(PlatformPurchase.Service);
             Refresh();
         }
 
@@ -65,6 +65,19 @@ namespace LobbyFlow.UI
                 owned ? "보유 중" : "구매", ready && !owned);
 
             _restoreButton.interactable = ready;
+        }
+
+        /// <summary>창을 열 때의 안내. 스토어에 연결하지 못했으면 버튼이 꺼진 이유를 알린다.</summary>
+        private static string StoreNote(IPurchaseService service)
+        {
+            if (!service.IsSupported) return "이 플랫폼에서는 상점을 쓸 수 없습니다.";
+            if (service.State != ServiceState.Ready)
+            {
+                return "<color=#ffb74d>스토어에 연결하지 못했습니다.</color> 네트워크와 스토어 로그인을 확인한 뒤 게임을 다시 시작해 주세요.";
+            }
+
+            var store = service.ActiveProviders.Count > 0 ? service.ActiveProviders[0] : string.Empty;
+            return store == "fake" ? "실제 결제는 일어나지 않습니다(가짜 스토어)." : $"스토어: {store}. 데모라 서버 지급은 데모 서버가 흉내 냅니다.";
         }
 
         private static string Price(IPurchaseService service, string productId)
