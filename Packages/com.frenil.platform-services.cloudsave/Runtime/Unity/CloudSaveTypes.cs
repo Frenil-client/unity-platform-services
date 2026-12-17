@@ -18,6 +18,11 @@ namespace Frenil.PlatformServices.CloudSave
     public sealed class SaveData
     {
         public SaveData(string slot, SaveEnvelope envelope, string payload, SaveSource source, int migratedSteps, bool offline)
+            : this(slot, envelope, payload, source, migratedSteps, offline, false)
+        {
+        }
+
+        public SaveData(string slot, SaveEnvelope envelope, string payload, SaveSource source, int migratedSteps, bool offline, bool restoredFromBackup)
         {
             Slot = slot;
             Payload = payload;
@@ -28,6 +33,7 @@ namespace Frenil.PlatformServices.CloudSave
             Source = source;
             MigratedSteps = migratedSteps;
             Offline = offline;
+            RestoredFromBackup = restoredFromBackup;
         }
 
         public string Slot { get; }
@@ -51,7 +57,13 @@ namespace Frenil.PlatformServices.CloudSave
         /// <summary>클라우드에 닿지 못해 로컬 사본만 봤다.</summary>
         public bool Offline { get; }
 
-        public override string ToString() => $"{Slot} rev {Revision} ({Source}{(Offline ? ", offline" : string.Empty)})";
+        /// <summary>
+        /// 이번 불러오기에서 본 파일이 깨져 바로 전 저장(백업)을 골랐다. 마지막 저장의 진행이 빠졌을 수 있으니 게임이 유저에게 알린다.
+        /// 이 호출에서만 표시한다. 고친 뒤 결과를 받기 전에 앱이 꺼지면 다음 불러오기는 고친 본 파일을 읽어 표시하지 않는다.
+        /// </summary>
+        public bool RestoredFromBackup { get; }
+
+        public override string ToString() => $"{Slot} rev {Revision} ({Source}{(Offline ? ", offline" : string.Empty)}{(RestoredFromBackup ? ", from backup" : string.Empty)})";
     }
 
     /// <summary>저장 결과. 로컬 저장은 항상 먼저 끝나고, 클라우드 업로드는 실패해도 다음 동기화 때 다시 한다.</summary>

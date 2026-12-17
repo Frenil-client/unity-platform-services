@@ -103,7 +103,9 @@ namespace Frenil.PlatformServices.CloudSave
         private async Awaitable<Result<SaveData>> LoadLockedAsync(string slot)
         {
             var player = PlayerKey;
-            var local = ReadLocal(player, slot, out var localBroken);
+            var local = ReadLocal(player, slot, out var localBroken, out var readError);
+            if (readError != null) return Result<SaveData>.Fail(ErrorKind.Sdk, "Cannot read the local save: " + readError.Message, _provider.ProviderId, "SAVE_IO");
+            var fromBackup = localBroken && local != null;
 
             SaveEnvelope cloud = null;
             var offline = false;
@@ -130,7 +132,10 @@ namespace Frenil.PlatformServices.CloudSave
                 {
                     // 같은 버전이라 그대로 두면 다음에도 묻는다. 로컬 내용을 새 버전으로 다시 저장해 클라우드를 앞선다.
                     var resaved = new SaveEnvelope(local.FormatVersion, SaveConflictRule.NextRevision(local, cloud), _deps.Now(), _deps.DeviceId(), PlayerId, local.Payload);
-                    WriteLocal(player, slot, resaved);
+                    // 못 쓴 버전을 고른 것으로 치면 기기에 없는 버전이 클라우드에 올라간다.
+                    if (!TryWriteLocal(player, slot, resaved, localBroken))
+                        return Result<SaveData>.Fail(ErrorKind.Sdk, "Cannot write the local save after the conflict choice.", _provider.ProviderId, "SAVE_IO");
+                    localBroken = false;
                     local = resaved;
                 }
             }
@@ -142,14 +147,14 @@ namespace Frenil.PlatformServices.CloudSave
                 case SaveDecision.UseCloud:
                     chosen = cloud;
                     source = SaveSource.Cloud;
-                    WriteLocal(player, slot, cloud);
+                    TryWriteLocal(player, slot, cloud, localBroken);
                     SafeSetDirty(player, slot, false);
                     break;
                 default:
                     chosen = local ?? cloud;
                     source = local != null ? SaveSource.Local : SaveSource.Cloud;
                     // 사본이 깨져 백업을 읽었으면 본 파일을 고친다.
-                    if (localBroken && local != null) WriteLocal(player, slot, local);
+                    if (localBroken && local != null) TryWriteLocal(player, slot, local, mainBroken: true);
                     break;
             }
 
@@ -171,7 +176,7 @@ namespace Frenil.PlatformServices.CloudSave
             }
 
             if (source == SaveSource.Cloud) RaiseChanged(slot);
-            return Result<SaveData>.Ok(new SaveData(slot, chosen, migrated.Payload, source, migrated.Steps, offline));
+            return Result<SaveData>.Ok(new SaveData(slot, chosen, migrated.Payload, source, migrated.Steps, offline, fromBackup && source == SaveSource.Local));
         }
 
         private async Awaitable<ConflictChoice> AskAsync(SaveConflict conflict)
@@ -215,7 +220,9 @@ namespace Frenil.PlatformServices.CloudSave
         private async Awaitable<Result<SaveWriteResult>> SaveLockedAsync(string slot, string payload)
         {
             var player = PlayerKey;
-            var local = ReadLocal(player, slot, out _);
+            var local = ReadLocal(player, slot, out var localBroken, out var readError);
+            // 본 파일을 못 읽었을 뿐 깨졌는지 모른다. 이대로 쓰면 백업 기준 버전으로 최신 저장을 덮는다.
+            if (readError != null) return Result<SaveWriteResult>.Fail(ErrorKind.Sdk, "Cannot read the local save: " + readError.Message, _provider.ProviderId, "SAVE_IO");
 
             SaveEnvelope cloud = null;
             var reachable = false;
@@ -236,7 +243,7 @@ namespace Frenil.PlatformServices.CloudSave
             var envelope = new SaveEnvelope(_format.CurrentVersion, SaveConflictRule.NextRevision(local, cloud), _deps.Now(), _deps.DeviceId(), PlayerId, payload);
             try
             {
-                WriteLocal(player, slot, envelope);
+                WriteLocal(player, slot, envelope, localBroken);
                 if (IsCloud) _store.SetDirty(player, slot, true);
             }
             catch (Exception e)
@@ -301,7 +308,8 @@ namespace Frenil.PlatformServices.CloudSave
                 var uploaded = 0;
                 foreach (var slot in SafeDirty(player))
                 {
-                    var local = ReadLocal(player, slot, out _);
+                    var local = ReadLocal(player, slot, out _, out var readError);
+                    if (readError != null) continue; // 못 읽었으면 올릴 표시를 지우지 않는다. 다음 동기화 때 다시.
                     if (local == null)
                     {
                         SafeSetDirty(player, slot, false);
@@ -345,18 +353,21 @@ namespace Frenil.PlatformServices.CloudSave
         }
 
         /// <summary>사본을 읽는다. 본 파일이 깨졌으면 백업을 읽는다. 다른 사용자 저장은 쓰지 않는다.</summary>
-        private SaveEnvelope ReadLocal(string player, string slot, out bool broken)
+        private SaveEnvelope ReadLocal(string player, string slot, out bool broken, out Exception readError)
         {
             broken = false;
-            string main = null, backup = null;
+            readError = null;
+            string main, backup = null;
             try
             {
                 main = _store.ReadMain(player, slot);
             }
             catch (Exception e)
             {
+                // 잠금 같은 일시적 실패를 손상으로 보면 성한 최신 저장 위에 백업을 덮는다. 아무것도 쓰지 않고 실패로 돌려준다.
                 Debug.LogException(e);
-                broken = true;
+                readError = e;
+                return null;
             }
 
             var envelope = Usable(SaveEnvelope.Deserialize(main));
@@ -370,7 +381,10 @@ namespace Frenil.PlatformServices.CloudSave
             }
             catch (Exception e)
             {
+                // 백업을 못 읽은 것도 "백업 없음"과 다르다. 이대로 저장하면 백업 진행을 버린 새 저장이 된다.
                 Debug.LogException(e);
+                readError = e;
+                return null;
             }
 
             var fallback = Usable(SaveEnvelope.Deserialize(backup));
@@ -386,7 +400,31 @@ namespace Frenil.PlatformServices.CloudSave
             return envelope;
         }
 
-        private void WriteLocal(string player, string slot, SaveEnvelope envelope) => _store.Write(player, slot, envelope.Serialize());
+        /// <summary>본 파일이 깨졌으면 백업을 그대로 두고 본 파일만 바꾼다. 아니면 지금 본 파일이 백업이 된다.</summary>
+        private void WriteLocal(string player, string slot, SaveEnvelope envelope, bool mainBroken)
+        {
+            if (mainBroken) _store.Repair(player, slot, envelope.Serialize());
+            else _store.Write(player, slot, envelope.Serialize());
+        }
+
+        /// <summary>
+        /// 불러오기 중 사본 갱신. 쓰는 내용은 이미 기기나 클라우드에 있는 성한 저장 그대로라, 실패해도 잃는 진행이 없다.
+        /// 그래서 불러오기는 성공시키고 다음 저장이 다시 쓴다(본 파일이 깨진 채면 저장이 Repair로 고친다).
+        /// </summary>
+        private bool TryWriteLocal(string player, string slot, SaveEnvelope envelope, bool mainBroken)
+        {
+            try
+            {
+                WriteLocal(player, slot, envelope, mainBroken);
+                return true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                _deps.LogWarning($"Could not update the local copy of '{slot}': {e.Message}");
+                return false;
+            }
+        }
 
         /// <summary>클라우드 저장. 없으면 성공에 null, 깨졌거나 다른 사용자 것이면 성공에 null(없는 것으로 본다).</summary>
         private async Awaitable<Result<SaveEnvelope>> ReadCloudAsync(string player, string slot)

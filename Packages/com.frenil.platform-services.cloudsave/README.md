@@ -23,14 +23,15 @@ SaveAsync(slot, payload)
  3. 클라우드에 올리면 표시를 지운다. 못 올리면(오프라인, 실패) 다음 동기화(초기화, SyncAsync) 때 다시
 
 LoadAsync(slot)
- 1. 사본을 읽는다. 체크섬이 맞지 않으면 백업을 읽고 본 파일을 고친다
+ 1. 사본을 읽는다. 체크섬이 맞지 않으면 백업을 읽고, 백업은 그대로 둔 채 본 파일만 고친다(RestoredFromBackup)
+    사본을 읽지 못하면(잠금 등) 아무것도 쓰지 않고 Sdk(SAVE_IO)
  2. 클라우드를 읽는다(제한 시간 10초). 닿지 않으면 사본만 쓴다(Offline)
  3. 저장 버전(Revision)이 높은 쪽. 같은 버전에 내용이 다르면 ConflictHandler로 묻는다
  4. 형식 변환: 이전 형식은 변환해서 돌려주고, 미래 형식은 NotSupported(SAVE_FUTURE_FORMAT)
 ```
 
 - 저장은 사용자(`PlatformServices.Player`)마다 따로 둔다. 한 기기에서 계정을 바꿔도 섞이지 않고, 다른 사용자 저장은 쓰지 않는다.
-- 같은 서비스의 저장 작업은 한 번에 하나씩 한다.
+- 같은 서비스의 저장 작업은 한 번에 하나씩 한다. 같은 저장 폴더를 서비스 여러 개나 프로세스 여러 개가 함께 쓰는 경우는 지원하지 않는다.
 - 충돌을 물을 곳(`ConflictHandler`)이 없으면 나중에 저장한 쪽을 쓰고 개발 빌드에서 경고한다.
 - 충돌에서 이 기기 것을 고르면 새 버전으로 다시 올려 다음에 또 묻지 않는다.
 
@@ -66,4 +67,4 @@ if (!saved.IsSuccess && saved.Error.SdkCode == "SAVE_CONFLICT") { /* 다시 불�
 | `SAVE_FUTURE_FORMAT` | NotSupported | 이 게임보다 새 형식. 게임 업데이트 안내 |
 | `SAVE_MIGRATION` | Sdk | 형식 변환 단계가 없거나 실패 |
 | `SAVE_CORRUPT` | Sdk / Network | 사본이 깨졌고 백업도, 닿는 클라우드 사본도 없다 |
-| `SAVE_IO` | Sdk | 기기 사본에 쓸 수 없다(디스크 가득, 권한) |
+| `SAVE_IO` | Sdk | 기기 사본을 읽거나 쓸 수 없다(잠금, 디스크 가득, 권한) |

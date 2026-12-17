@@ -19,6 +19,9 @@ namespace Frenil.PlatformServices.CloudSave
 
         void Write(string playerKey, string slot, string text);
 
+        /// <summary>본 파일만 바꾼다. 백업은 그대로 둔다. 본 파일이 깨졌을 때 쓴다(깨진 파일을 백업 자리로 돌리면 성한 백업을 잃는다).</summary>
+        void Repair(string playerKey, string slot, string text);
+
         void Delete(string playerKey, string slot);
 
         bool IsDirty(string playerKey, string slot);
@@ -52,16 +55,19 @@ namespace Frenil.PlatformServices.CloudSave
 
         public string ReadBackup(string playerKey, string slot) => ReadOrNull(Path.ChangeExtension(PathOf(playerKey, slot), BackupExt));
 
-        public void Write(string playerKey, string slot, string text)
+        public void Write(string playerKey, string slot, string text) => Swap(PathOf(playerKey, slot), text, keepBackup: true);
+
+        public void Repair(string playerKey, string slot, string text) => Swap(PathOf(playerKey, slot), text, keepBackup: false);
+
+        private static void Swap(string main, string text, bool keepBackup)
         {
-            var main = PathOf(playerKey, slot);
             Directory.CreateDirectory(Path.GetDirectoryName(main));
             var temp = Path.ChangeExtension(main, TempExt);
             File.WriteAllText(temp, text, new UTF8Encoding(false));
 
             if (File.Exists(main))
             {
-                File.Replace(temp, main, Path.ChangeExtension(main, BackupExt), true);
+                File.Replace(temp, main, keepBackup ? Path.ChangeExtension(main, BackupExt) : null, true);
             }
             else
             {
@@ -143,6 +149,8 @@ namespace Frenil.PlatformServices.CloudSave
             if (_main.TryGetValue(key, out var old)) _backup[key] = old;
             _main[key] = text;
         }
+
+        public void Repair(string playerKey, string slot, string text) => _main[Key(playerKey, slot)] = text;
 
         /// <summary>본 파일만 바꾼다(깨짐 흉내).</summary>
         public void Corrupt(string playerKey, string slot, string text) => _main[Key(playerKey, slot)] = text;

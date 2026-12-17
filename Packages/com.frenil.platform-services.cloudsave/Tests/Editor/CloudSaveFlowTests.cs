@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Text.RegularExpressions;
 using Frenil.PlatformServices.CloudSave.Fake;
 using Frenil.PlatformServices.CloudSave.LocalFile;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace Frenil.PlatformServices.CloudSave.Tests
 {
@@ -20,6 +23,7 @@ namespace Frenil.PlatformServices.CloudSave.Tests
         private DateTime _now;
         private string _device;
         private List<string> _warnings;
+        private string _fileRoot;
 
         [SetUp]
         public void SetUp()
@@ -35,7 +39,12 @@ namespace Frenil.PlatformServices.CloudSave.Tests
         }
 
         [TearDown]
-        public void TearDown() => FakeCloud.Clear();
+        public void TearDown()
+        {
+            FakeCloud.Clear();
+            if (_fileRoot != null && Directory.Exists(_fileRoot)) Directory.Delete(_fileRoot, true);
+            _fileRoot = null;
+        }
 
         private CloudSaveService Launch(bool cloud = true, Action<FakeCloudSaveProvider> configure = null, ISlotStore store = null)
         {
@@ -118,8 +127,243 @@ namespace Frenil.PlatformServices.CloudSave.Tests
             var data = Load(Launch(cloud: false));
 
             Assert.AreEqual("gems=10", data.Payload, "바로 전 저장(백업)");
+            Assert.IsTrue(data.RestoredFromBackup, "게임이 유저에게 알릴 수 있다");
             Assert.AreEqual(1, _warnings.FindAll(w => w.Contains("corrupted")).Count);
             Assert.IsTrue(SaveEnvelope.Deserialize(_disk.ReadMain("player-1", Slot)).IsIntact, "본 파일을 고쳤다");
+            Assert.AreEqual("gems=10", SaveEnvelope.Deserialize(_disk.ReadBackup("player-1", Slot))?.Payload, "고칠 때 성한 백업을 깨진 본 파일로 바꾸지 않는다");
+        }
+
+        // ---------------------------------------------------------------- 실제 파일 (FileSlotStore)
+
+        private FileSlotStore FileStore()
+        {
+            _fileRoot ??= Path.Combine(Path.GetTempPath(), "cloudsave-tests-" + Guid.NewGuid().ToString("N"));
+            return new FileSlotStore(_fileRoot);
+        }
+
+        private static SaveEnvelope ReadFile(string path) => File.Exists(path) ? SaveEnvelope.Deserialize(File.ReadAllText(path)) : null;
+
+        [Test]
+        public void File_CorruptedTwice_BackupSurvivesRepair()
+        {
+            var store = FileStore();
+            var service = Launch(cloud: false, store: store);
+            Save(service, "gems=10");
+            Save(service, "gems=20");
+            var main = store.PathOf("player-1", Slot);
+            var backup = Path.ChangeExtension(main, ".bak");
+
+            File.WriteAllText(main, "half written garbage");
+            var first = Load(Launch(cloud: false, store: store));
+            Assert.AreEqual("gems=10", first.Payload);
+            Assert.IsTrue(first.RestoredFromBackup);
+            Assert.AreEqual("gems=10", ReadFile(main)?.Payload, "본 파일을 백업 내용으로 고쳤다");
+            Assert.IsTrue(ReadFile(backup)?.IsIntact == true, "백업은 성한 채로 남는다");
+
+            // 고친 뒤 다음 저장 전에 또 깨져도 백업이 남아 있어야 한다.
+            File.WriteAllText(main, "garbage again");
+            var second = Run(Launch(cloud: false, store: store).LoadAsync(Slot));
+            Assert.IsTrue(second.IsSuccess, second.ToString());
+            Assert.AreEqual("gems=10", second.Value.Payload);
+        }
+
+        [Test]
+        public void File_CorruptedThenSavedWithoutLoad_BackupStaysGood()
+        {
+            var store = FileStore();
+            var service = Launch(cloud: false, store: store);
+            Save(service, "gems=10");
+            Save(service, "gems=20");
+            var main = store.PathOf("player-1", Slot);
+            File.WriteAllText(main, "garbage");
+
+            Assert.AreEqual(2, Save(service, "gems=30").Revision, "백업(rev 1) 다음 버전");
+            Assert.AreEqual("gems=30", ReadFile(main)?.Payload);
+            Assert.AreEqual("gems=10", ReadFile(Path.ChangeExtension(main, ".bak"))?.Payload, "깨진 본 파일이 백업 자리로 가지 않았다");
+        }
+
+        [Test]
+        public void File_LeftoverTemp_Ignored()
+        {
+            var store = FileStore();
+            var service = Launch(cloud: false, store: store);
+            Save(service, "gems=10");
+            var main = store.PathOf("player-1", Slot);
+            var temp = Path.ChangeExtension(main, ".tmp");
+            File.WriteAllText(temp, "half written");
+
+            var restarted = Launch(cloud: false, store: store);
+            var data = Load(restarted);
+            Assert.AreEqual("gems=10", data.Payload, "쓰다 꺼진 임시 파일은 읽지 않는다");
+            Assert.IsFalse(data.RestoredFromBackup);
+
+            Save(restarted, "gems=20");
+            Assert.IsFalse(File.Exists(temp), "다음 저장이 임시 파일을 치운다");
+            Assert.AreEqual("gems=20", ReadFile(main)?.Payload);
+        }
+
+        [Test]
+        public void File_OnlyTemp_BeforeFirstSave_IsNoSave()
+        {
+            var store = FileStore();
+            var main = store.PathOf("player-1", Slot);
+            Directory.CreateDirectory(Path.GetDirectoryName(main));
+            File.WriteAllText(Path.ChangeExtension(main, ".tmp"), "half written");
+
+            var service = Launch(cloud: false, store: store);
+            Assert.IsNull(Load(service), "첫 저장이 끝나기 전에 꺼졌으면 저장 없음");
+            Assert.AreEqual(1, Save(service, "gems=10").Revision);
+            Assert.AreEqual("gems=10", ReadFile(main)?.Payload);
+        }
+
+        // ---------------------------------------------------------------- 읽기와 쓰기 실패
+
+        /// <summary>메모리 저장소에 읽기 실패(잠금)와 복구 쓰기 실패(용량)를 끼운다.</summary>
+        private sealed class FlakyStore : ISlotStore
+        {
+            private readonly ISlotStore _inner;
+
+            public FlakyStore(ISlotStore inner) => _inner = inner;
+
+            public bool FailRead { get; set; }
+
+            public bool FailBackupRead { get; set; }
+
+            public bool FailRepair { get; set; }
+
+            public bool FailWrite { get; set; }
+
+            public string ReadMain(string playerKey, string slot) => FailRead ? throw new IOException("locked") : _inner.ReadMain(playerKey, slot);
+
+            public string ReadBackup(string playerKey, string slot) => FailBackupRead ? throw new IOException("locked") : _inner.ReadBackup(playerKey, slot);
+
+            public void Write(string playerKey, string slot, string text)
+            {
+                if (FailWrite) throw new IOException("disk full");
+                _inner.Write(playerKey, slot, text);
+            }
+
+            public void Repair(string playerKey, string slot, string text)
+            {
+                if (FailRepair) throw new IOException("disk full");
+                _inner.Repair(playerKey, slot, text);
+            }
+
+            public void Delete(string playerKey, string slot) => _inner.Delete(playerKey, slot);
+
+            public bool IsDirty(string playerKey, string slot) => _inner.IsDirty(playerKey, slot);
+
+            public void SetDirty(string playerKey, string slot, bool dirty) => _inner.SetDirty(playerKey, slot, dirty);
+
+            public IReadOnlyList<string> DirtySlots(string playerKey) => _inner.DirtySlots(playerKey);
+        }
+
+        [Test]
+        public void ReadFails_LoadAndSaveFail_LatestKept()
+        {
+            var flaky = new FlakyStore(_disk);
+            var service = Launch(cloud: false, store: flaky);
+            Save(service, "gems=10");
+            Save(service, "gems=20");
+
+            flaky.FailRead = true;
+            LogAssert.Expect(LogType.Exception, new Regex("locked"));
+            Assert.AreEqual("SAVE_IO", Run(service.LoadAsync(Slot)).Error.SdkCode, "못 읽은 것을 깨진 것으로 보지 않는다");
+            LogAssert.Expect(LogType.Exception, new Regex("locked"));
+            Assert.AreEqual("SAVE_IO", Run(service.SaveAsync(Slot, "gems=30")).Error.SdkCode);
+
+            flaky.FailRead = false;
+            Assert.AreEqual("gems=20", Load(service).Payload, "잠금이 풀리면 최신 저장 그대로");
+            Assert.AreEqual("gems=10", SaveEnvelope.Deserialize(_disk.ReadBackup("player-1", Slot))?.Payload);
+        }
+
+        [Test]
+        public void RepairFails_LoadStillReturnsBackup()
+        {
+            var flaky = new FlakyStore(_disk);
+            var service = Launch(cloud: false, store: flaky);
+            Save(service, "gems=10");
+            Save(service, "gems=20");
+            _disk.Corrupt("player-1", Slot, "garbage");
+
+            flaky.FailRepair = true;
+            LogAssert.Expect(LogType.Exception, new Regex("disk full"));
+            var restarted = Launch(cloud: false, store: flaky);
+            var data = Load(restarted);
+            Assert.AreEqual("gems=10", data.Payload);
+            Assert.IsTrue(data.RestoredFromBackup);
+            Assert.AreEqual(1, _warnings.FindAll(w => w.Contains("local copy")).Count);
+            Assert.AreEqual("gems=10", SaveEnvelope.Deserialize(_disk.ReadBackup("player-1", Slot))?.Payload, "백업은 그대로");
+
+            flaky.FailRepair = false;
+            Assert.AreEqual(2, Save(restarted, "gems=30").Revision, "다음 저장이 본 파일을 고친다");
+            Assert.AreEqual("gems=10", SaveEnvelope.Deserialize(_disk.ReadBackup("player-1", Slot))?.Payload);
+        }
+
+        [Test]
+        public void BackupReadFails_LoadAndSaveFail_BackupKept()
+        {
+            var flaky = new FlakyStore(_disk);
+            var service = Launch(cloud: false, store: flaky);
+            Save(service, "gems=10");
+            Save(service, "gems=20");
+            _disk.Corrupt("player-1", Slot, "garbage");
+
+            flaky.FailBackupRead = true;
+            LogAssert.Expect(LogType.Exception, new Regex("locked"));
+            Assert.AreEqual("SAVE_IO", Run(service.LoadAsync(Slot)).Error.SdkCode, "백업을 못 읽은 것은 백업 없음이 아니다");
+            LogAssert.Expect(LogType.Exception, new Regex("locked"));
+            Assert.AreEqual("SAVE_IO", Run(service.SaveAsync(Slot, "gems=30")).Error.SdkCode, "백업 진행을 버린 rev 1 저장을 만들지 않는다");
+
+            flaky.FailBackupRead = false;
+            var data = Load(service);
+            Assert.AreEqual("gems=10", data.Payload);
+            Assert.IsTrue(data.RestoredFromBackup);
+        }
+
+        [Test]
+        public void Conflict_KeepLocal_WriteFails_NothingUploaded()
+        {
+            var flaky = new FlakyStore(_disk);
+            Save(Launch(configure: c => c.Offline = true, store: flaky), "mine");
+            FakeCloud.WriteFromOtherDevice("player-1", "player-1", Slot, "theirs", 1);
+
+            var online = Launch(store: flaky);
+            online.ConflictHandler = _ => AwaitableUtil.Completed(ConflictChoice.KeepLocal);
+            flaky.FailWrite = true;
+            LogAssert.Expect(LogType.Exception, new Regex("disk full"));
+            Assert.AreEqual("SAVE_IO", Run(online.LoadAsync(Slot)).Error.SdkCode);
+            Assert.AreEqual("theirs", SaveEnvelope.Deserialize(FakeCloud.Peek("player-1", Slot))?.Payload, "기기에 못 쓴 버전을 올리지 않았다");
+            Assert.AreEqual("mine", SaveEnvelope.Deserialize(_disk.ReadMain("player-1", Slot))?.Payload);
+        }
+
+        [Test]
+        public void Cloud_CorruptedMain_CloudNewer_BackupKept()
+        {
+            var service = Launch();
+            Save(service, "gems=10");
+            Save(service, "gems=20");
+            _disk.Corrupt("player-1", Slot, "garbage");
+
+            var data = Load(Launch());
+            Assert.AreEqual("gems=20", data.Payload, "백업(rev 1)보다 클라우드(rev 2)가 새롭다");
+            Assert.AreEqual(SaveSource.Cloud, data.Source);
+            Assert.IsFalse(data.RestoredFromBackup);
+            Assert.AreEqual("gems=20", SaveEnvelope.Deserialize(_disk.ReadMain("player-1", Slot))?.Payload);
+            Assert.AreEqual("gems=10", SaveEnvelope.Deserialize(_disk.ReadBackup("player-1", Slot))?.Payload, "깨진 본 파일이 백업 자리로 가지 않았다");
+        }
+
+        [Test]
+        public void ReadFails_Sync_KeepsPendingUpload()
+        {
+            var flaky = new FlakyStore(_disk);
+            Save(Launch(configure: c => c.Offline = true, store: flaky), "gems=40");
+
+            flaky.FailRead = true;
+            LogAssert.Expect(LogType.Exception, new Regex("locked"));
+            var online = Launch(store: flaky);
+            Assert.AreEqual(1, online.PendingUploadCount, "못 읽었다고 올릴 표시를 지우지 않는다");
+            Assert.IsNull(FakeCloud.Peek("player-1", Slot));
         }
 
         [Test]
