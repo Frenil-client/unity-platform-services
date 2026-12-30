@@ -234,7 +234,7 @@ Get-ChildItem "$env:USERPROFILE\AppData\LocalLow\DefaultCompany\ps-try\PlatformS
 
 1. Package Manager(In Project)에서 `Frenil Platform Services - Testing`을 고르고 상세 화면의 **Samples** 탭 ▸ `Platform Services Test` ▸ **Import**.
 2. UISystem이 없으면 콘솔에 `[PlatformServicesTest] UISystem 패키지가 없어 테스트 씬 코드를 컴파일하지 않았습니다. …`가 나온다. **Tools ▸ Platform Services ▸ 테스트 씬 필요 패키지 설치** ▸ **설치**.
-   - 메뉴 대신 직접 설치해도 된다: `https://github.com/Frenil-client/unity-ui-system.git?path=/Assets/UISystem#v0.3.1`
+   - 메뉴 대신 직접 설치해도 된다: `https://github.com/Frenil-client/unity-ui-system.git?path=/Assets/UISystem#v0.3.2`
 
 **기대 결과**
 - [ ] `Assets/Samples/Frenil Platform Services - Testing/0.1.0/Platform Services Test/`가 생긴다.

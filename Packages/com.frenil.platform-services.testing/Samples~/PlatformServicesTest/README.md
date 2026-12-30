@@ -7,7 +7,7 @@
 | 패키지 | 이유 |
 |---|---|
 | 카테고리 패키지 (`auth`, `analytics`, `ads`, `purchase`, `cloudsave`, `achievements`, `content`) | 설치된 카테고리의 창만 켜진다. 창마다 그 카테고리의 fake 제공사를 직접 다룬다 |
-| `com.frenil.uisystem` (필수) | 창과 팝업을 여는 UI 스택. 없으면 샘플 코드를 컴파일하지 않는다. Package Manager ▸ Install package from git URL: `https://github.com/Frenil-client/unity-ui-system.git?path=/Assets/UISystem#v0.3.1` |
+| `com.frenil.uisystem` (필수) | 창과 팝업을 여는 UI 스택. 없으면 샘플 코드를 컴파일하지 않는다. Package Manager ▸ Install package from git URL: `https://github.com/Frenil-client/unity-ui-system.git?path=/Assets/UISystem#v0.3.2` |
 | Input System (선택) | 있으면 `InputSystemUIInputModule`, 없으면 기본 입력 모듈을 쓴다 |
 
 ## 가져오기

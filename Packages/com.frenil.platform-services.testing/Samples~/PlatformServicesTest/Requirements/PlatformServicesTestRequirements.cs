@@ -18,7 +18,7 @@ namespace PlatformServicesSample.Editor
         private const string LogPrefix = "[PlatformServicesTest]";
         private const string TestingPackage = "com.frenil.platform-services.testing";
         private const string UISystemPackage = "com.frenil.uisystem";
-        private const string UISystemUrl = "https://github.com/Frenil-client/unity-ui-system.git?path=/Assets/UISystem#v0.3.1";
+        private const string UISystemUrl = "https://github.com/Frenil-client/unity-ui-system.git?path=/Assets/UISystem#v0.3.2";
         private const string ReportedKey = "PlatformServicesTest.RequirementsReported";
 
         private static readonly (string Name, string Label)[] Required =

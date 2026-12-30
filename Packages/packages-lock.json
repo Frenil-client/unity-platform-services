@@ -66,13 +66,13 @@
       "dependencies": {}
     },
     "com.frenil.uisystem": {
-      "version": "https://github.com/Frenil-client/unity-ui-system.git?path=/Assets/UISystem#v0.3.1",
+      "version": "https://github.com/Frenil-client/unity-ui-system.git?path=/Assets/UISystem#v0.3.2",
       "depth": 0,
       "source": "git",
       "dependencies": {
         "com.unity.ugui": "2.0.0"
       },
-      "hash": "6c80884cb4b9580e09c089a2a045720ba63b4636"
+      "hash": "f96990cc98c466822fba9332f5b60dd38f8e770c"
     },
     "com.google.external-dependency-manager": {
       "version": "file:com.google.external-dependency-manager",
